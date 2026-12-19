@@ -1,7 +1,7 @@
 {
   "name": "Lingua Studio — استاد هوشمند زبان (Tactics، News in Levels، آهنگ، فیلم)",
   "short_name": "LinguaStudio",
-  "description": "اپلیکیشن یادگیری لیسنینگ و ریدینگ انگلیسی با کتاب Tactics، آزمون پایان یونیت، News in Levels سه سطحی، آهنگ، فیلم و AnkiDroid",
+  "description": "اپلیکیشن یادگیری لیسنینگ و ریدینگ انگلیسی با کتاب Tactics، آزمون پایان یونیت، News in Levels سه سطحی، آهنگ دوزبانه، فیلم و AnkiDroid",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

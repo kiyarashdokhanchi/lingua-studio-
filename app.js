@@ -401,8 +401,8 @@
   ];
 
   // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v2";
-  const LEGACY_KEY = "lingua_studio_pwa_state_v1";
+  const STORAGE_KEY = "lingua_studio_pwa_state_v3";
+  const LEGACY_KEYS = ["lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
 
   const DEFAULT_STATE = {
     settings: {
@@ -434,7 +434,7 @@
       translations: {},  // `${id}_${lvl}`: "Persian text"
       quizzes: {}        // `${id}_${lvl}`: { questions: [...] }
     },
-    songs: { lastSong: null, analyses: {} },
+    songs: { lastSong: null, analyses: {}, lineTranslations: {} },
     anki: []             // [{ id, front, back, example, exampleFa, source, tag, savedAt }]
   };
 
@@ -591,7 +591,7 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || LEGACY_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
       if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
       const p = JSON.parse(raw);
       const merged = {
@@ -609,6 +609,7 @@
       if (!merged.tactics.photosMeta) merged.tactics.photosMeta = {};
       if (!merged.news.translations) merged.news.translations = {};
       if (!merged.news.quizzes) merged.news.quizzes = {};
+      if (!merged.songs.lineTranslations) merged.songs.lineTranslations = {};
       return merged;
     } catch (_) {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -859,7 +860,7 @@
     const w = tok.dataset.w;
     const src = tok.dataset.src || "news";
     const tag = tok.dataset.tag || "Lingua::General";
-    const container = tok.closest("p, .lyric-line, .script-line, .movie-live-sub");
+    const container = tok.closest(".bi-sent-en, .lyric-en-txt, p, .script-line, .movie-live-sub");
     const ctx = container ? container.textContent.replace(/^\d{1,2}:\d{2}\s*/, "").trim() : "";
     openWordSheet(w, ctx, src, tag);
   });
@@ -2117,14 +2118,14 @@ Return ONLY valid JSON:
   document.querySelectorAll(".unit-chip").forEach(btn => { btn.onclick = () => sendUnitChat(btn.dataset.prompt); });
 
   // =========================================================================
-  // MODULE 2: NEWS IN LEVELS (3 LEVELS + CATEGORIES + FLUENT FA + QUIZ)
+  // MODULE 2: NEWS IN LEVELS (CHRONOLOGICAL LIVE FEED + FAITHFUL LINE-BY-LINE)
   // =========================================================================
   const newsListWrap = document.getElementById("newsListWrap");
+  const newsSyncMeta = document.getElementById("newsSyncMeta");
   const newsReaderCard = document.getElementById("newsReaderCard");
   const newsReaderHeroImg = document.getElementById("newsReaderHeroImg");
   const newsReaderTitle = document.getElementById("newsReaderTitle");
   const newsReaderMeta = document.getElementById("newsReaderMeta");
-  const newsReaderCategoryBadge = document.getElementById("newsReaderCategoryBadge");
   const newsReaderBody = document.getElementById("newsReaderBody");
   const newsFullFaBox = document.getElementById("newsFullFaBox");
   const newsDifficultWordsWrap = document.getElementById("newsDifficultWordsWrap");
@@ -2134,37 +2135,100 @@ Return ONLY valid JSON:
   const newsAudioStatus = document.getElementById("newsAudioStatus");
   const readNewsAloudBtn = document.getElementById("readNewsAloudBtn");
 
+  let newsTranslationDisplayMode = "unified"; // "unified" (faithful sentence-by-sentence in cohesive paragraphs) | "bilingual" (inline under each sentence)
+
   function stripHtml(html) {
     const tmp = document.createElement("div");
     tmp.innerHTML = html || "";
     return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
   }
 
-  async function fetchViaCorsProxies(targetUrl) {
-    const proxies = [
-      u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-      u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-      u => `https://corsproxy.io/?${encodeURIComponent(u)}`
-    ];
-    for (const makeUrl of proxies) {
-      try {
-        const res = await fetch(makeUrl(targetUrl));
-        if (res.ok) {
-          const txt = await res.text();
-          if (txt && txt.length > 80) return txt;
+  function splitIntoSentences(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [];
+    // Protect common abbreviations (Mr., Mrs., Dr., U.S., p.m., a.m., etc.)
+    const safe = clean
+      .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Inc|Ltd|U\.S|U\.K|E\.U|a\.m|p\.m)\./gi, m => m.replace(/\./g, "§§"))
+      .replace(/(\d)\.(\d)/g, "$1§§$2");
+    const rawParts = safe.split(/(?<=[.!?]["'”’)\]]*)\s+(?=[A-Z0-9"“‘(\[])/);
+    return rawParts
+      .map(s => s.replace(/§§/g, ".").trim())
+      .filter(Boolean);
+  }
+
+  async function fetchTextWithTimeout(url, timeoutMs = 11000, headers = {}) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store", headers });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.text();
+    } finally {
+      clearTimeout(tid);
+    }
+  }
+
+  async function fetchViaCorsProxies(targetUrl, onTry = null) {
+    const sep = targetUrl.includes("?") ? "&" : "?";
+    const bustUrl = `${targetUrl}${sep}_ts=${Date.now()}`;
+    const strategies = [
+      {
+        name: "AllOrigins JSON",
+        run: async () => {
+          const raw = await fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(bustUrl)}`, 10000);
+          const obj = JSON.parse(raw);
+          if (!obj.contents || obj.contents.length < 120) throw new Error("Empty contents");
+          return obj.contents;
         }
+      },
+      {
+        name: "CodeTabs Proxy",
+        run: async () => {
+          const txt = await fetchTextWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 10000);
+          if (txt.length < 120) throw new Error("Short response");
+          return txt;
+        }
+      },
+      {
+        name: "CorsProxy.io",
+        run: async () => {
+          const txt = await fetchTextWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, 10000);
+          if (txt.length < 120) throw new Error("Short response");
+          return txt;
+        }
+      },
+      {
+        name: "AllOrigins Raw",
+        run: async () => {
+          const txt = await fetchTextWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(bustUrl)}`, 10000);
+          if (txt.length < 120) throw new Error("Short response");
+          return txt;
+        }
+      }
+    ];
+
+    for (const st of strategies) {
+      try {
+        if (onTry) onTry(st.name);
+        return await st.run();
       } catch (_) {}
     }
-    throw new Error("CORS proxy unavailable");
+    throw new Error("All CORS proxies failed");
+  }
+
+  function titleFromSlug(slug) {
+    const clean = String(slug || "").replace(/-level-[123]$/i, "").replace(/-/g, " ").trim();
+    return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "News Article";
   }
 
   function parseNilPostHtml(htmlStr) {
     const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
+    const root = doc.querySelector("#nContent, .news-content, .entry-content, article") || doc.body;
     const paragraphs = [];
     const difficultWords = [];
     let inDiff = false;
 
-    for (const p of Array.from(doc.querySelectorAll("p"))) {
+    for (const p of Array.from(root.querySelectorAll("p"))) {
       const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
       if (!txt) continue;
       if (/^difficult words\s*:?/i.test(txt)) {
@@ -2178,13 +2242,13 @@ Return ONLY valid JSON:
         }
         continue;
       }
-      if (/watch the video|you can watch|subscribe|test your english|level \d/i.test(txt) && txt.length < 95) continue;
-      if (!inDiff) paragraphs.push(txt);
+      if (/watch the video|you can watch|subscribe|test your english|original video|level \d\s*$/i.test(txt) && txt.length < 110) continue;
+      if (/^\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}/.test(txt) && txt.length < 30) continue;
+      if (!inDiff && txt.length > 18) paragraphs.push(txt);
     }
 
-    // Also detect bolded words in text if difficultWords list wasn't explicit
     if (!difficultWords.length) {
-      const bolds = Array.from(doc.querySelectorAll("strong, b"))
+      const bolds = Array.from(root.querySelectorAll("strong, b"))
         .map(el => (el.textContent || "").trim())
         .filter(w => /^[A-Za-z][A-Za-z\s'-]{1,24}$/.test(w) && !/^difficult words/i.test(w));
       Array.from(new Set(bolds)).slice(0, 8).forEach(w => difficultWords.push({ word: w, def: "" }));
@@ -2193,121 +2257,380 @@ Return ONLY valid JSON:
     return { paragraphs: paragraphs.length ? paragraphs : [stripHtml(htmlStr)], difficultWords };
   }
 
-  function detectNilCategory(catsArray, title) {
-    const joined = (catsArray || []).join(" ").toLowerCase() + " " + String(title || "").toLowerCase();
-    if (/nature|animal|earth|planet|climate|ocean|salmon|forest|tree|bird/.test(joined)) return "nature";
-    if (/history|ancient|century|roman|war|museum|king|queen/.test(joined)) return "history";
-    if (/sport|football|soccer|olympic|tennis|marathon|race|golf/.test(joined)) return "sport";
-    if (/funny|cat|dog|comedy|laugh|joke|weird/.test(joined)) return "funny";
-    if (/interesting|science|space|brain|tech|robot|study|research/.test(joined)) return "interesting";
-    return "news";
+  function parseJinaArticleMarkdown(mdText) {
+    const text = String(mdText || "");
+    const lines = text.split(/\r?\n/);
+    const paragraphs = [];
+    const difficultWords = [];
+    let inBody = false;
+    let inDiff = false;
+    let detectedTitle = "";
+    let detectedDate = "";
+    let detectedImg = "";
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (line.startsWith("Title:")) {
+        detectedTitle = line.replace(/^Title:\s*/, "").replace(/\s*[-–—]\s*level\s*[123].*$/i, "").replace(/\s*[-|].*News in Levels.*$/i, "").trim();
+        continue;
+      }
+      if (line.startsWith("URL Source:") || line.startsWith("Published Time:") || line.startsWith("Markdown Content:")) {
+        if (line.startsWith("Markdown Content:")) inBody = true;
+        continue;
+      }
+      if (!inBody) continue;
+
+      if (!detectedImg) {
+        const im = line.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+newsinlevels\.com\/wp-content\/uploads\/[^)\s]+)\)/i);
+        if (im) detectedImg = im[1];
+      }
+      if (!detectedDate) {
+        const dm = line.match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
+        if (dm) { detectedDate = dm[1]; continue; }
+      }
+
+      if (/^#+\s*difficult words/i.test(line) || /^\*{0,2}difficult words\s*:?\*{0,2}/i.test(line)) {
+        inDiff = true;
+        const after = line.replace(/^#*\s*\*{0,2}difficult words\s*:?\*{0,2}/i, "").trim();
+        if (after) {
+          after.split(/,\s*(?=[a-zA-Z]+\s*\()/).forEach(ch => {
+            const m = ch.match(/^[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
+            if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
+          });
+        }
+        continue;
+      }
+
+      if (inDiff) {
+        if (/^(#|you can|watch|more news|level [123]|\[)/i.test(line)) { inDiff = false; continue; }
+        const m = line.match(/^[-*•]?\s*[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
+        if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
+        continue;
+      }
+
+      // Skip navigation, ads, links-only lines, images, footer
+      if (/^(#|!\[|\[!\[|\*\s*\[|-\s*\[|Level\s+[123]$|Search|Menu|Home|News in Levels|Share|Subscribe|More news|Related)/i.test(line)) continue;
+      if (/^\[[^\]]+\]\(https?:\/\/[^)]+\)$/.test(line)) continue;
+
+      const cleaned = line
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (cleaned.length > 35 && !/cookie|privacy policy|copyright|all rights reserved|test your english|watch the video/i.test(cleaned)) {
+        paragraphs.push(cleaned);
+        // Capture bolded words from original markdown line as difficult words fallback
+        const bm = line.matchAll(/\*\*([A-Za-z][A-Za-z\s'-]{1,22})\*\*/g);
+        for (const x of bm) {
+          if (!difficultWords.some(d => d.word.toLowerCase() === x[1].toLowerCase())) {
+            difficultWords.push({ word: x[1].trim(), def: "" });
+          }
+        }
+      }
+    }
+
+    return {
+      title: detectedTitle,
+      date: detectedDate,
+      image: detectedImg,
+      paragraphs,
+      difficultWords: difficultWords.slice(0, 10)
+    };
   }
 
-  async function fetchLiveNewsInLevels() {
-    // News in Levels runs WordPress -> /wp-json/wp/v2/posts returns clean JSON with title, slug, content, categories & featured image!
-    const raw = await fetchViaCorsProxies("https://www.newsinlevels.com/wp-json/wp/v2/posts?per_page=36&_embed");
-    const posts = JSON.parse(raw);
-    if (!Array.isArray(posts) || !posts.length) throw new Error("No posts");
+  function parseJinaHomepageMarkdown(mdText) {
+    const text = String(mdText || "");
+    const articlesMap = new Map();
 
+    // Find every newsinlevels.com/products/<slug>-level-<1|2|3>/ occurrence in order
+    const re = /https?:\/\/(?:www\.)?newsinlevels\.com\/products\/([a-z0-9-]+?)-level-([123])\/?/gi;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const slug = m[1].toLowerCase();
+      const lvl = m[2];
+      if (!slug || slug.length < 3 || /test|grammar|book|app|video-lessons/.test(slug)) continue;
+
+      if (!articlesMap.has(slug)) {
+        // Look at surrounding text window before this link for image, title, date, snippet
+        const winStart = Math.max(0, m.index - 700);
+        const winEnd = Math.min(text.length, m.index + 320);
+        const before = text.slice(winStart, m.index);
+        const around = text.slice(winStart, winEnd);
+
+        const imgMatches = Array.from(before.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+wp-content\/uploads\/[^)\s]+)\)/gi));
+        const img = imgMatches.length ? imgMatches[imgMatches.length - 1][1] : "";
+
+        const dateMatches = Array.from(around.matchAll(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/g));
+        const dateStr = dateMatches.length ? dateMatches[dateMatches.length - 1][1] : todayISO();
+
+        // Try extracting markdown heading or bold title near link
+        const hMatches = Array.from(before.matchAll(/###?\s+\[?([^\]\n]+?)\]?(?:\([^)]*\))?\s*$/gm));
+        let title = hMatches.length ? hMatches[hMatches.length - 1][1].replace(/\*\*/g, "").trim() : "";
+        if (!title || /^level\s*[123]$/i.test(title) || title.length < 5) title = titleFromSlug(slug);
+        title = title.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").trim();
+
+        // Extract clean snippet line
+        const linesBefore = before.split(/\n+/).map(l => l.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/!\[[^\]]*\]\([^)]+\)/g, "").replace(/[#*`]/g, "").trim());
+        const snippet = linesBefore.reverse().find(l => l.length > 45 && !/^https?:\/\//.test(l) && !/^\d{2}-\d{2}-\d{4}/.test(l) && !/level 1.*level 2/i.test(l)) || "";
+
+        articlesMap.set(slug, {
+          id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
+          baseSlug: slug,
+          title,
+          date: dateStr,
+          image: img,
+          snippet: snippet.slice(0, 175),
+          levels: {}
+        });
+      }
+    }
+    return Array.from(articlesMap.values()).slice(0, 24);
+  }
+
+  function parseNilHomepageHtml(htmlStr) {
+    const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
+    const map = new Map();
+
+    // News in Levels homepage uses .news-block or links to /products/...-level-1/
+    const blocks = Array.from(doc.querySelectorAll(".news-block, article, .recent-news .news-block"));
+    for (const blk of blocks) {
+      const linkEl = blk.querySelector('a[href*="/products/"]');
+      if (!linkEl) continue;
+      const href = linkEl.getAttribute("href") || "";
+      const m = href.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
+      if (!m) continue;
+      const slug = m[1].toLowerCase();
+      if (map.has(slug)) continue;
+
+      const titleEl = blk.querySelector("h3, h2, .title a, .title");
+      const rawTitle = (titleEl?.textContent || "").replace(/\s+/g, " ").trim().replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "");
+      const imgEl = blk.querySelector("img");
+      const img = imgEl?.getAttribute("data-src") || imgEl?.getAttribute("src") || "";
+      const pEl = blk.querySelector(".news-excerpt p, .news-excerpt, p");
+      const rawTxt = (pEl?.textContent || "").replace(/\s+/g, " ").trim();
+      const dm = (blk.textContent || "").match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
+
+      map.set(slug, {
+        id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
+        baseSlug: slug,
+        title: rawTitle || titleFromSlug(slug),
+        date: dm ? dm[1] : todayISO(),
+        image: img.startsWith("http") ? img : "",
+        snippet: rawTxt.replace(/^\d{2}-\d{2}-\d{4}\s*\d{2}:\d{2}\s*/, "").slice(0, 175),
+        levels: {}
+      });
+    }
+
+    // Fallback scan of all /products/...-level- links if .news-block structure changed
+    if (!map.size) {
+      for (const a of Array.from(doc.querySelectorAll('a[href*="/products/"]'))) {
+        const href = a.getAttribute("href") || "";
+        const m = href.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
+        if (!m) continue;
+        const slug = m[1].toLowerCase();
+        if (map.has(slug)) continue;
+        const txt = (a.textContent || "").trim();
+        const title = (txt.length > 10 && !/^level\s*[123]$/i.test(txt))
+          ? txt.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "")
+          : titleFromSlug(slug);
+        map.set(slug, {
+          id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
+          baseSlug: slug,
+          title,
+          date: todayISO(),
+          image: "",
+          snippet: "",
+          levels: {}
+        });
+      }
+    }
+    return Array.from(map.values()).slice(0, 24);
+  }
+
+  function groupRssOrWpItems(items) {
     const grouped = new Map();
-    for (const post of posts) {
-      const rawTitle = stripHtml(post.title?.rendered || "");
-      const lvlMatch = rawTitle.match(/[-–—]\s*level\s*([123])\s*$/i) || String(post.slug || "").match(/-level-([123])$/i);
-      const lvl = lvlMatch ? lvlMatch[1] : "2";
-      const cleanTitle = rawTitle.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").trim() || rawTitle;
-      const baseSlug = String(post.slug || cleanTitle.toLowerCase()).replace(/-level-[123]$/, "");
+    for (const it of items) {
+      const rawTitle = stripHtml(it.title || "");
+      const link = String(it.link || it.guid || "");
+      const slugMatch = link.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
+      const lvlMatch = slugMatch ? slugMatch[2] : (rawTitle.match(/[-–—]\s*level\s*([123])\s*$/i)?.[1] || "2");
+      const baseSlug = slugMatch
+        ? slugMatch[1].toLowerCase()
+        : rawTitle.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!baseSlug) continue;
 
-      const terms = (post._embedded?.["wp:term"]?.[0] || []).map(t => t.slug || t.name || "");
-      const img = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url || "";
-      const parsedBody = parseNilPostHtml(post.content?.rendered || post.excerpt?.rendered || "");
+      const cleanTitle = rawTitle.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").trim() || titleFromSlug(baseSlug);
+      const parsedBody = parseNilPostHtml(it.content || it.description || "");
+      const snip = (parsedBody.paragraphs?.[0] || stripHtml(it.description || "")).slice(0, 175);
 
       if (!grouped.has(baseSlug)) {
         grouped.set(baseSlug, {
-          id: "live_" + baseSlug.replace(/[^a-z0-9]+/gi, "_").slice(0, 32),
+          id: "nil_" + baseSlug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
           baseSlug,
           title: cleanTitle,
-          category: detectNilCategory(terms, cleanTitle),
-          date: (post.date || "").slice(0, 10) || todayISO(),
-          image: img,
+          date: (it.pubDate || it.date || "").slice(0, 16) || todayISO(),
+          image: it.thumbnail || it.image || "",
+          snippet: snip,
           levels: {}
         });
       }
       const entry = grouped.get(baseSlug);
-      if (!entry.image && img) entry.image = img;
-      entry.levels[lvl] = parsedBody;
+      if (!entry.image && (it.thumbnail || it.image)) entry.image = it.thumbnail || it.image;
+      if (!entry.snippet && snip) entry.snippet = snip;
+      if (parsedBody.paragraphs.join(" ").length > 140) {
+        entry.levels[lvlMatch] = parsedBody;
+      }
     }
+    return Array.from(grouped.values()).slice(0, 24);
+  }
 
-    return Array.from(grouped.values()).filter(a => Object.keys(a.levels).length > 0);
+  async function fetchLiveNewsInLevels(onProgress = null) {
+    const errors = [];
+
+    // 1. Jina Reader on newsinlevels.com homepage (CORS *, bypasses Cloudflare, exact site order!)
+    try {
+      if (onProgress) onProgress("مسیر ۱ از ۴: اتصال مستقیم به صفحه اول News in Levels...");
+      const md = await fetchTextWithTimeout(`https://r.jina.ai/https://www.newsinlevels.com/?_cb=${Date.now()}`, 12000);
+      const parsed = parseJinaHomepageMarkdown(md);
+      if (parsed.length >= 3) return { items: parsed, source: "سایت زنده News in Levels" };
+    } catch (e) { errors.push("Jina: " + e.message); }
+
+    // 2. Official RSS Feed via rss2json (fast server-side XML -> JSON, CORS *)
+    try {
+      if (onProgress) onProgress("مسیر ۲ از ۴: خواندن فید رسمی RSS سایت...");
+      const raw = await fetchTextWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://www.newsinlevels.com/feed/")}`, 10000);
+      const d = JSON.parse(raw);
+      if (d.status === "ok" && Array.isArray(d.items) && d.items.length) {
+        const grouped = groupRssOrWpItems(d.items);
+        if (grouped.length >= 2) return { items: grouped, source: "فید رسمی RSS سایت" };
+      }
+    } catch (e) { errors.push("RSS2JSON: " + e.message); }
+
+    // 3. Homepage HTML via CORS proxy chain
+    try {
+      if (onProgress) onProgress("مسیر ۳ از ۴: دریافت HTML صفحه اصلی...");
+      const htmlStr = await fetchViaCorsProxies("https://www.newsinlevels.com/");
+      const parsed = parseNilHomepageHtml(htmlStr);
+      if (parsed.length >= 2) return { items: parsed, source: "صفحه اصلی سایت" };
+    } catch (e) { errors.push("HTML: " + e.message); }
+
+    // 4. RSS XML via CORS proxy chain
+    try {
+      if (onProgress) onProgress("مسیر ۴ از ۴: دریافت XML فید سایت...");
+      const xmlStr = await fetchViaCorsProxies("https://www.newsinlevels.com/feed/");
+      const doc = new DOMParser().parseFromString(xmlStr, "text/xml");
+      const rawItems = Array.from(doc.querySelectorAll("item")).map(el => ({
+        title: el.querySelector("title")?.textContent || "",
+        link: el.querySelector("link")?.textContent || "",
+        pubDate: el.querySelector("pubDate")?.textContent || "",
+        description: el.querySelector("description")?.textContent || "",
+        content: el.getElementsByTagNameNS("*", "encoded")?.[0]?.textContent || ""
+      }));
+      const grouped = groupRssOrWpItems(rawItems);
+      if (grouped.length >= 2) return { items: grouped, source: "فید XML سایت" };
+    } catch (e) { errors.push("XML: " + e.message); }
+
+    throw new Error(errors.join(" | "));
   }
 
   async function loadNewsInLevels(forceRefresh = false) {
     newsReaderCard.style.display = "none";
     newsListWrap.style.display = "flex";
+    const refreshBtn = document.getElementById("refreshNewsBtn");
 
-    if (!forceRefresh && state.news.cachedLive?.date === todayISO() && state.news.cachedLive.items?.length) {
-      allNewsArticles = [...state.news.cachedLive.items, ...BUILTIN_NIL_ARTICLES];
+    if (!forceRefresh && state.news.cachedLive?.items?.length && state.news.cachedLive.date === todayISO()) {
+      allNewsArticles = state.news.cachedLive.items;
+      newsSyncMeta.textContent = `✅ آخرین آپدیت: امروز (${state.news.cachedLive.time || ""}) • ${allNewsArticles.length} خبر زنده`;
       renderNewsList();
       return;
     }
 
-    newsListWrap.innerHTML = `<div class="card" style="text-align:center;"><div class="spinner"></div><div class="muted-sm">در حال دریافت تازه‌ترین خبرهای ۳ سطحی از News in Levels...</div></div>`;
+    if (forceRefresh) {
+      state.news.cachedLive = null;
+      saveState();
+    }
+
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "⏳ در حال آپدیت...";
+    newsListWrap.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div id="newsFetchProg" class="muted-sm">در حال دریافت آخرین خبرهای امروز از newsinlevels.com...</div></div>`;
 
     try {
-      const liveItems = await fetchLiveNewsInLevels();
-      state.news.cachedLive = { date: todayISO(), items: liveItems };
+      const { items, source } = await fetchLiveNewsInLevels(msg => {
+        const el = document.getElementById("newsFetchProg");
+        if (el) el.textContent = msg;
+      });
+      const nowTime = new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+      state.news.cachedLive = { date: todayISO(), time: nowTime, source, items };
       saveState();
-      allNewsArticles = [...liveItems, ...BUILTIN_NIL_ARTICLES];
-      showToast(`✅ ${liveItems.length} خبر تازه از News in Levels دریافت شد!`);
+      allNewsArticles = items;
+      newsSyncMeta.textContent = `✅ آپدیت شد (${nowTime}) از ${source} • ${items.length} خبر`;
+      showToast(`✅ ${items.length} خبر تازه از News in Levels دریافت شد!`);
     } catch (_) {
       allNewsArticles = BUILTIN_NIL_ARTICLES.slice();
-      showToast("اتصال زنده به News in Levels برقرار نشد — آرشیو ۳ سطحی آماده نمایش داده شد");
+      newsSyncMeta.textContent = `⚠️ اتصال زنده برقرار نشد (VPN را چک کن) — ${allNewsArticles.length} خبر تمرینی آفلاین`;
+      showToast("اتصال زنده به newsinlevels.com برقرار نشد — VPN را بررسی کن و دوباره آپدیت بزن");
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "🔄 آپدیت خبرها";
+      renderNewsList();
     }
-    renderNewsList();
   }
 
   function renderNewsList() {
-    const cat = state.news.category || "all";
-    const list = cat === "all" ? allNewsArticles : allNewsArticles.filter(a => a.category === cat);
     newsListWrap.innerHTML = "";
-
-    if (!list.length) {
-      newsListWrap.innerHTML = `<div class="card muted-sm" style="text-align:center;">خبری در این دسته‌بندی یافت نشد — روی «همه خبرها» یا «🔄 خبرهای تازه» بزن.</div>`;
+    if (!allNewsArticles.length) {
+      newsListWrap.innerHTML = `<div class="card muted-sm" style="text-align:center;">خبری بارگذاری نشده — دکمه «🔄 آپدیت خبرها» را بزن.</div>`;
       return;
     }
 
-    const catNames = { news: "News", nature: "Nature", interesting: "Interesting", history: "History", sport: "Sport", funny: "Funny" };
-    list.slice(0, 16).forEach(art => {
-      const sampleLvl = art.levels["2"] || art.levels["1"] || art.levels["3"];
-      const snip = (sampleLvl?.paragraphs?.[0] || "").slice(0, 130) + "...";
+    allNewsArticles.forEach(art => {
+      const sampleLvl = art.levels?.["1"] || art.levels?.["2"] || art.levels?.["3"];
+      const snip = art.snippet || (sampleLvl?.paragraphs?.[0] || "").slice(0, 155);
       const card = document.createElement("div");
       card.className = "news-item-card";
       card.innerHTML = `
         ${art.image ? `<img class="news-card-img" src="${escapeHtml(art.image)}" loading="lazy" alt="" onerror="this.style.display='none'" />` : ""}
         <div class="news-card-body">
           <div class="news-item-meta">
-            <span class="tag-pill">${escapeHtml(catNames[art.category] || art.category)}</span>
-            <span>Level 1 • 2 • 3</span>
-            <span>${escapeHtml(art.date)}</span>
+            <span style="direction:ltr;">🕒 ${escapeHtml(art.date || todayISO())}</span>
+            <span>News in Levels</span>
           </div>
           <div class="news-item-title">${escapeHtml(art.title)}</div>
-          <div class="news-item-snip">${escapeHtml(snip)}</div>
+          ${snip ? `<div class="news-item-snip">${escapeHtml(snip)}</div>` : ""}
+          <div class="news-card-levels">
+            <button class="card-lvl-btn l1" data-lvl="1">📶 Level 1</button>
+            <button class="card-lvl-btn l2" data-lvl="2">📶 Level 2</button>
+            <button class="card-lvl-btn l3" data-lvl="3">📶 Level 3</button>
+          </div>
         </div>
       `;
-      card.onclick = () => openNewsArticle(art);
+
+      card.querySelectorAll(".card-lvl-btn").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          openNewsArticle(art, btn.dataset.lvl);
+        };
+      });
+      card.onclick = () => {
+        const defLvl = state.settings.level === "A2" ? "1" : (state.settings.level === "B2" ? "3" : "2");
+        openNewsArticle(art, defLvl);
+      };
       newsListWrap.appendChild(card);
     });
   }
 
-  function openNewsArticle(art) {
+  function openNewsArticle(art, preferredLvl = "1") {
     activeNewsArticle = art;
-    activeNewsLevel = state.settings.level === "A2" ? "1" : (state.settings.level === "B2" ? "3" : "2");
-    if (!art.levels[activeNewsLevel]) activeNewsLevel = Object.keys(art.levels)[0] || "1";
+    activeNewsLevel = String(preferredLvl || "1");
+    newsTranslationDisplayMode = "unified";
 
     newsListWrap.style.display = "none";
     newsReaderCard.style.display = "flex";
     newsReaderTitle.textContent = art.title;
-    newsReaderMeta.textContent = `News in Levels • ${art.date}`;
-    newsReaderCategoryBadge.textContent = (art.category || "news").toUpperCase();
+    newsReaderMeta.textContent = art.date || todayISO();
     if (art.image) {
       newsReaderHeroImg.src = art.image;
       newsReaderHeroImg.style.display = "block";
@@ -2320,43 +2643,143 @@ Return ONLY valid JSON:
 
   async function ensureNewsLevelLoaded(lvl) {
     if (!activeNewsArticle) return;
-    if (activeNewsArticle.levels[lvl]) return;
+    if (activeNewsArticle.levels?.[lvl]?.paragraphs?.length) return;
+    if (!activeNewsArticle.levels) activeNewsArticle.levels = {};
 
-    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div class="muted-sm">در حال دریافت Level ${lvl}...</div></div>`;
+    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div class="muted-sm">در حال دریافت متن کامل Level ${lvl} از سایت...</div></div>`;
 
-    // 1. Try live WP API for sibling slug-level-X
     if (activeNewsArticle.baseSlug) {
+      const targetPage = `https://www.newsinlevels.com/products/${activeNewsArticle.baseSlug}-level-${lvl}/`;
+
+      // 1. Jina Reader on exact article URL (super clean & fast!)
       try {
-        const raw = await fetchViaCorsProxies(`https://www.newsinlevels.com/wp-json/wp/v2/posts?slug=${encodeURIComponent(activeNewsArticle.baseSlug + "-level-" + lvl)}`);
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr[0]) {
-          activeNewsArticle.levels[lvl] = parseNilPostHtml(arr[0].content?.rendered || "");
+        const md = await fetchTextWithTimeout(`https://r.jina.ai/${targetPage}`, 12000);
+        const parsed = parseJinaArticleMarkdown(md);
+        if (parsed.paragraphs.length >= 1) {
+          if (parsed.title && activeNewsArticle.title === titleFromSlug(activeNewsArticle.baseSlug)) {
+            activeNewsArticle.title = parsed.title;
+            newsReaderTitle.textContent = parsed.title;
+          }
+          if (parsed.image && !activeNewsArticle.image) {
+            activeNewsArticle.image = parsed.image;
+            newsReaderHeroImg.src = parsed.image;
+            newsReaderHeroImg.style.display = "block";
+          }
+          activeNewsArticle.levels[lvl] = { paragraphs: parsed.paragraphs, difficultWords: parsed.difficultWords };
+          saveState();
+          return;
+        }
+      } catch (_) {}
+
+      // 2. HTML via CORS proxy chain
+      try {
+        const htmlStr = await fetchViaCorsProxies(targetPage);
+        const parsed = parseNilPostHtml(htmlStr);
+        if (parsed.paragraphs.length >= 1 && parsed.paragraphs.join(" ").length > 80) {
+          activeNewsArticle.levels[lvl] = parsed;
+          saveState();
           return;
         }
       } catch (_) {}
     }
 
-    // 2. Fallback: adapt existing level smoothly with Gemini if API key is present
+    // 3. Fallback: adapt another loaded level of the same article with Gemini
     const anyExisting = activeNewsArticle.levels["2"] || activeNewsArticle.levels["1"] || activeNewsArticle.levels["3"];
-    if (anyExisting && getGeminiKeyList().length) {
+    if (anyExisting?.paragraphs?.length && getGeminiKeyList().length) {
       try {
-        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short clear sentences)"
+        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short sentences)"
           : lvl === "2" ? "Level 2 (intermediate B1 English)"
           : "Level 3 (advanced B2/C1 journalistic English)";
         const { text } = await callGeminiSmart({
-          prompt: `Rewrite this short news article into ${lvlDesc} in the exact style of News in Levels, with 4-6 Difficult Words.
-Return ONLY valid JSON:
-{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "simple English definition" }] }
-Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
+          prompt: `Rewrite this short news article into ${lvlDesc} in the style of News in Levels with 4-6 Difficult Words. Return ONLY valid JSON:
+{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "short English definition" }] }
+Source:\n${anyExisting.paragraphs.join("\n\n")}`,
           jsonMode: true,
           temperature: 0.25
         });
         activeNewsArticle.levels[lvl] = JSON.parse(cleanJsonText(text));
+        saveState();
         return;
       } catch (_) {}
     }
 
-    showToast(`متن Level ${lvl} این خبر در دسترس نبود`);
+    newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5;">متن Level ${lvl} این خبر دریافت نشد — VPN را چک کن و دوباره امتحان کن.</div>`;
+  }
+
+  function renderNewsBodyAndTranslation() {
+    if (!activeNewsArticle) return;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+
+    const diffSet = new Set((lvlData.difficultWords || []).map(d => String(d.word || "").toLowerCase()));
+    const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
+    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
+    const savedTrans = state.news.translations[tKey];
+
+    // If bilingual inline mode is active AND we have sentence-by-sentence translation
+    if (newsTranslationDisplayMode === "bilingual" && savedTrans?.paragraphs?.length) {
+      let biHtml = "";
+      lvlData.paragraphs.forEach((para, pi) => {
+        const enSents = splitIntoSentences(para);
+        const faSents = savedTrans.paragraphs[pi] || [];
+        biHtml += `<div class="bilingual-para">`;
+        enSents.forEach((es, si) => {
+          const fs = faSents[si] || "";
+          biHtml += `
+            <div class="bi-sent-block">
+              <div class="bi-sent-en">${buildTappableHtml(es, "news", tag, diffSet)}</div>
+              ${fs ? `<div class="bi-sent-fa">${escapeHtml(fs)}</div>` : ""}
+            </div>`;
+        });
+        biHtml += `</div>`;
+      });
+      newsReaderBody.innerHTML = biHtml;
+    } else {
+      newsReaderBody.innerHTML = lvlData.paragraphs
+        .map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`)
+        .join("");
+    }
+
+    // Render translation box header + mode switcher + faithful unified text
+    if (savedTrans) {
+      newsFullFaBox.style.display = "block";
+      const unifiedHtml = savedTrans.paragraphs
+        ? savedTrans.paragraphs.map(faSents => `<p class="fa-trans-para">${escapeHtml((Array.isArray(faSents) ? faSents : [faSents]).join(" "))}</p>`).join("")
+        : `<div>${renderMd(savedTrans.rawText || savedTrans)}</div>`;
+
+      const modeToggleLabel = newsTranslationDisplayMode === "bilingual"
+        ? "📄 حالت متن یکپارچه فارسی"
+        : "🔀 بردن ترجمه زیر هر جمله انگلیسی";
+
+      newsFullFaBox.innerHTML = `
+        <div class="fa-trans-header">
+          <span style="font-weight:700; color:#fcd34d;">🌐 ترجمه دقیق خط‌به‌خط (Level ${activeNewsLevel})</span>
+          <div class="row gap-6">
+            ${savedTrans.paragraphs ? `<button class="mini-btn amber" id="toggleNewsBiModeBtn">${modeToggleLabel}</button>` : ""}
+            <button class="mini-btn" id="hideNewsTransBtn">✕</button>
+          </div>
+        </div>
+        ${savedTrans.titleFa ? `<div style="font-weight:700; color:#fde68a; margin-bottom:8px;">${escapeHtml(savedTrans.titleFa)}</div>` : ""}
+        ${newsTranslationDisplayMode === "bilingual"
+          ? `<div class="muted-xs" style="color:#a7f3d0;">✅ ترجمه فارسی هر جمله دقیقاً زیر جمله انگلیسی در کادر بالا نمایش داده شده است.</div>`
+          : unifiedHtml}
+      `;
+
+      const tgl = document.getElementById("toggleNewsBiModeBtn");
+      if (tgl) tgl.onclick = () => {
+        newsTranslationDisplayMode = newsTranslationDisplayMode === "bilingual" ? "unified" : "bilingual";
+        renderNewsBodyAndTranslation();
+      };
+      const hb = document.getElementById("hideNewsTransBtn");
+      if (hb) hb.onclick = () => {
+        newsTranslationDisplayMode = "unified";
+        newsFullFaBox.style.display = "none";
+        newsReaderBody.innerHTML = lvlData.paragraphs.map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`).join("");
+      };
+    } else {
+      newsFullFaBox.style.display = "none";
+      newsFullFaBox.innerHTML = "";
+    }
   }
 
   async function renderActiveNewsLevel() {
@@ -2370,17 +2793,12 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
     });
 
     await ensureNewsLevelLoaded(activeNewsLevel);
-    const lvlData = activeNewsArticle.levels[activeNewsLevel] || Object.values(activeNewsArticle.levels)[0];
-    if (!lvlData) return;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
 
-    const diffSet = new Set((lvlData.difficultWords || []).map(d => String(d.word || "").toLowerCase()));
+    renderNewsBodyAndTranslation();
+
     const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
-
-    newsReaderBody.innerHTML = (lvlData.paragraphs || [])
-      .map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`)
-      .join("");
-
-    // Render Difficult Words list with 1-tap Anki (opens Bottom Sheet pre-filled with sentence & Persian translation!)
     const dWords = lvlData.difficultWords || [];
     if (dWords.length) {
       newsDifficultWordsWrap.style.display = "block";
@@ -2408,17 +2826,7 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
       newsDifficultWordsWrap.style.display = "none";
     }
 
-    // Show cached fluent Persian translation if exists
     const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
-    if (state.news.translations[tKey]) {
-      newsFullFaBox.style.display = "block";
-      newsFullFaBox.innerHTML = `<div style="font-weight:700; color:#fcd34d; margin-bottom:6px;">🌐 ترجمه روان فارسی (Level ${activeNewsLevel}):</div><div>${renderMd(state.news.translations[tKey])}</div>`;
-    } else {
-      newsFullFaBox.style.display = "none";
-      newsFullFaBox.innerHTML = "";
-    }
-
-    // Show cached quiz if exists
     renderNewsQuiz(state.news.quizzes[tKey]);
   }
 
@@ -2443,9 +2851,9 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
       newsAudioStatus.textContent = "پخش متوقف شد";
       return;
     }
-    const lvlData = activeNewsArticle.levels[activeNewsLevel];
-    if (!lvlData) return;
-    const text = `${activeNewsArticle.title}. ${(lvlData.paragraphs || []).join(" ")}`;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+    const text = `${activeNewsArticle.title}. ${lvlData.paragraphs.join(" ")}`;
     readNewsAloudBtn.textContent = "⏸";
     newsAudioStatus.textContent = `🔊 در حال خواندن Level ${activeNewsLevel}...`;
     speakEnglish(text, Number(newsAudioSpeed.value) || 1, () => {
@@ -2454,50 +2862,82 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
     });
   };
 
-  // Fluent Full News Persian Translation (Gemini fluent Persian, free Google Translate fallback)
+  // Exact Sentence-by-Sentence Faithful Translation (NOT loose paraphrasing!)
   document.getElementById("translateNewsFullBtn").onclick = async () => {
     if (!activeNewsArticle) return;
     const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
-    if (newsFullFaBox.style.display === "block" && state.news.translations[tKey]) {
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+
+    // If already translated and visible, toggle visibility
+    if (state.news.translations[tKey]?.paragraphs && newsFullFaBox.style.display === "block") {
       newsFullFaBox.style.display = "none";
+      newsTranslationDisplayMode = "unified";
+      renderNewsBodyAndTranslation();
       return;
     }
-    const lvlData = activeNewsArticle.levels[activeNewsLevel];
-    if (!lvlData) return;
 
     newsFullFaBox.style.display = "block";
-    newsFullFaBox.innerHTML = `<div style="text-align:center;"><div class="spinner"></div>در حال ترجمه روان و طبیعی کل خبر...</div>`;
+    newsFullFaBox.innerHTML = `<div style="text-align:center;"><div class="spinner"></div>در حال ترجمه دقیق و خط‌به‌خط همه جملات خبر...</div>`;
 
-    const fullEn = `${activeNewsArticle.title}\n\n${(lvlData.paragraphs || []).join("\n\n")}`;
+    const structuredParas = lvlData.paragraphs.map(p => splitIntoSentences(p));
+
     try {
-      let faText = "";
+      let resultObj = null;
       if (getGeminiKeyList().length) {
-        const { text } = await callGeminiSmart({
-          prompt: `Translate the following English news article into very natural, fluent, journalistic Persian (ترجمه روان و طبیعی، نه ماشینی). Keep paragraph breaks clean.\n\n${fullEn}`,
-          temperature: 0.2
-        });
-        faText = text;
-      } else {
-        faText = await lookupSentence(fullEn);
+        const prompt = `Translate this English news article into Persian STRICTLY SENTENCE-BY-SENTENCE (ترجمه دقیق جمله به جمله، وفادار به متن اصلی و در عین حال روان).
+
+STRICT RULES:
+1. DO NOT paraphrase, summarize, merge two sentences into one, or add extra editorial words that are not in the English sentence!
+2. Translate EVERY single English sentence in the exact same order, preserving the EXACT number of paragraphs and the EXACT number of sentences inside each paragraph.
+3. Keep each Persian sentence natural and readable so the sentences flow smoothly together as a unified paragraph, while still matching each English sentence 1-to-1.
+4. Return ONLY valid JSON:
+{
+  "titleFa": "ترجمه دقیق عنوان",
+  "paragraphs": [
+    ["ترجمه دقیق جمله اول پاراگراف ۱", "ترجمه دقیق جمله دوم پاراگراف ۱"]
+  ]
+}
+
+Title: "${activeNewsArticle.title}"
+Structured English Paragraphs (array of sentence arrays):
+${JSON.stringify(structuredParas, null, 2)}`;
+
+        const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.15 });
+        const parsed = JSON.parse(cleanJsonText(text));
+        if (Array.isArray(parsed.paragraphs) && parsed.paragraphs.length === structuredParas.length) {
+          resultObj = { titleFa: parsed.titleFa || "", paragraphs: parsed.paragraphs };
+        }
       }
-      state.news.translations[tKey] = faText;
+
+      // Free sentence-by-sentence fallback (if no Gemini key or shape mismatch)
+      if (!resultObj) {
+        const titleFa = await lookupSentence(activeNewsArticle.title).catch(() => "");
+        const faParas = [];
+        for (const sents of structuredParas) {
+          const faSents = [];
+          for (const s of sents) {
+            faSents.push(await lookupSentence(s).catch(() => ""));
+          }
+          faParas.push(faSents);
+        }
+        resultObj = { titleFa, paragraphs: faParas };
+      }
+
+      state.news.translations[tKey] = resultObj;
       saveState();
       bumpStreak();
-      newsFullFaBox.innerHTML = `<div style="font-weight:700; color:#fcd34d; margin-bottom:6px;">🌐 ترجمه روان فارسی (Level ${activeNewsLevel}):</div><div>${renderMd(faText)}</div>`;
-    } catch (_) {
-      try {
-        const fb = await lookupSentence(fullEn);
-        newsFullFaBox.innerHTML = `<div style="font-weight:700; color:#fcd34d; margin-bottom:6px;">🌐 ترجمه فارسی:</div><div>${renderMd(fb)}</div>`;
-      } catch (e2) {
-        newsFullFaBox.textContent = "خطا در ترجمه — اتصال اینترنت را چک کن.";
-      }
+      renderNewsBodyAndTranslation();
+      showToast("✅ ترجمه دقیق خط‌به‌خط خبر آماده شد!");
+    } catch (err) {
+      newsFullFaBox.innerHTML = `<div style="color:#fca5a5;">❌ خطا در ترجمه: ${escapeHtml(err.message)}</div>`;
     }
   };
 
   function renderNewsQuiz(qData) {
     newsAiLessonBox.innerHTML = "";
     if (!qData?.questions?.length) return;
-    const html = `
+    newsAiLessonBox.innerHTML = `
       <div class="ai-section-card">
         <h4>🎯 آزمون درک مطلب این خبر (Level ${activeNewsLevel})</h4>
         ${qData.questions.map((q, qi) => `
@@ -2507,7 +2947,6 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
             <div class="muted-xs nil-q-exp" style="display:none; color:#fde68a; margin-top:4px;">💡 ${escapeHtml(q.explanationFa || "")}</div>
           </div>`).join("")}
       </div>`;
-    newsAiLessonBox.innerHTML = html;
     newsAiLessonBox.querySelectorAll(".mini-q-opt").forEach(opt => {
       opt.onclick = () => {
         const card = opt.closest(".mini-q-card");
@@ -2527,8 +2966,8 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
   document.getElementById("aiQuizNewsBtn").onclick = async () => {
     if (!activeNewsArticle) return;
     if (!getGeminiKeyList().length) { showToast("اول کلید Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const lvlData = activeNewsArticle.levels[activeNewsLevel];
-    if (!lvlData) return;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
 
     newsAiLessonBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال طراحی ۴ سوال درک مطلب...</div>`;
     try {
@@ -2539,7 +2978,7 @@ Source article:\n${anyExisting.paragraphs.join("\n\n")}`,
     { "question": "Clear English question", "options": ["Opt A", "Opt B", "Opt C"], "correctIndex": 0, "explanationFa": "توضیح کوتاه فارسی" }
   ]
 }
-Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
+Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
         jsonMode: true,
         temperature: 0.25
       });
@@ -2553,20 +2992,34 @@ Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
     }
   };
 
-  document.querySelectorAll("#newsCategoryTabs .pill-tab").forEach(b => {
-    b.onclick = () => {
-      state.news.category = b.dataset.cat;
-      saveState();
-      document.querySelectorAll("#newsCategoryTabs .pill-tab").forEach(x => x.classList.toggle("active", x === b));
-      newsReaderCard.style.display = "none";
-      newsListWrap.style.display = "flex";
-      renderNewsList();
-    };
-  });
   document.getElementById("refreshNewsBtn").onclick = () => loadNewsInLevels(true);
 
+  document.getElementById("openDirectNilUrlBtn").onclick = () => {
+    openManualModal("🔗 باز کردن مستقیم خبر از newsinlevels.com", [
+      { id: "mNilUrl", label: "لینک صفحه خبر را از سایت پیست کن:", placeholder: "https://www.newsinlevels.com/products/...-level-1/" }
+    ], vals => {
+      const url = (vals.mNilUrl || "").trim();
+      const m = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?$/i);
+      if (!m) { showToast("لینک معتبر newsinlevels.com/products/... وارد کن"); return false; }
+      const slug = m[1].toLowerCase();
+      const lvl = m[2] || "1";
+      const customArt = {
+        id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
+        baseSlug: slug,
+        title: titleFromSlug(slug),
+        date: todayISO(),
+        image: "",
+        snippet: "",
+        levels: {}
+      };
+      allNewsArticles.unshift(customArt);
+      openNewsArticle(customArt, lvl);
+      return true;
+    });
+  };
+
   // =========================================================================
-  // MODULE 3: SONGS & LYRICS (with Example + Persian Example Translation)
+  // MODULE 3: SONGS & LYRICS (Synced Line-by-Line Persian Translation Under Every Line!)
   // =========================================================================
   const songSearchInput = document.getElementById("songSearchInput");
   const songResultsList = document.getElementById("songResultsList");
@@ -2577,6 +3030,21 @@ Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
   const songAudio = document.getElementById("songAudio");
   const songLyricsContainer = document.getElementById("songLyricsContainer");
   const songAiAnalysisBox = document.getElementById("songAiAnalysisBox");
+  const translateSongLinesBtn = document.getElementById("translateSongLinesBtn");
+  const toggleSongFaBtn = document.getElementById("toggleSongFaBtn");
+
+  let songFaVisible = true;
+
+  function getSongKey(song = currentSong) {
+    if (!song) return "";
+    return `${song.title || ""}__${song.artist || ""}`;
+  }
+
+  function getSongLinesArray(song = currentSong) {
+    if (!song) return [];
+    if (song.syncedLines?.length) return song.syncedLines.map(l => ({ time: l.time, text: l.text }));
+    return String(song.plainLyrics || "").split(/\r?\n/).filter(l => l.trim()).map(t => ({ time: null, text: t.trim() }));
+  }
 
   function parseLrc(lrcText) {
     const lines = [];
@@ -2624,38 +3092,133 @@ Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
     }
   }
 
+  function renderSongLyrics() {
+    if (!currentSong) return;
+    const lines = getSongLinesArray(currentSong);
+    const sKey = getSongKey(currentSong);
+    const faLines = state.songs.lineTranslations?.[sKey] || [];
+    const hasFa = Array.isArray(faLines) && faLines.length > 0;
+    const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+
+    toggleSongFaBtn.style.display = hasFa ? "inline-flex" : "none";
+    toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
+    songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
+    songLyricsContainer.innerHTML = "";
+
+    const frag = document.createDocumentFragment();
+    lines.forEach((ln, idx) => {
+      const div = document.createElement("div");
+      div.className = "lyric-line" + (ln.time !== null ? " synced" : "") + (idx === currentSongLineIdx ? " current" : "");
+      div.dataset.idx = idx;
+      const fa = faLines[idx] || "";
+      div.innerHTML = `
+        <div class="lyric-en-row">
+          ${ln.time !== null ? `<span class="lyric-ts">${formatTime(ln.time)}</span>` : ""}
+          <span class="lyric-en-txt">${buildTappableHtml(ln.text, "songs", tag)}</span>
+        </div>
+        ${fa ? `<div class="lyric-fa-txt">${escapeHtml(fa)}</div>` : ""}
+      `;
+      div.onclick = e => {
+        if (e.target.closest(".w-tok")) return;
+        if (ln.time !== null && songAudio.src) {
+          songAudio.currentTime = ln.time;
+          songAudio.play().catch(() => {});
+        }
+      };
+      frag.appendChild(div);
+    });
+    songLyricsContainer.appendChild(frag);
+  }
+
   function loadSongIntoStudio(song) {
     currentSong = song;
     currentSongLineIdx = -1;
+    songFaVisible = true;
     state.songs.lastSong = song;
     saveState();
+
     songStudioCard.style.display = "flex";
     songTitleDisplay.textContent = song.title;
     songArtistDisplay.textContent = song.artist || "";
     songAiAnalysisBox.innerHTML = "";
-    songLyricsContainer.innerHTML = "";
+
+    renderSongLyrics();
 
     const tag = `Lingua::Songs::${song.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-    if (song.syncedLines?.length) {
-      song.syncedLines.forEach((ln, idx) => {
-        const div = document.createElement("div");
-        div.className = "lyric-line synced";
-        div.dataset.idx = idx;
-        div.innerHTML = `<span class="lyric-ts">${formatTime(ln.time)}</span>${buildTappableHtml(ln.text, "songs", tag)}`;
-        div.onclick = e => { if (!e.target.closest(".w-tok") && songAudio.src) { songAudio.currentTime = ln.time; songAudio.play().catch(() => {}); } };
-        songLyricsContainer.appendChild(div);
-      });
-    } else {
-      String(song.plainLyrics || "").split(/\r?\n/).filter(l => l.trim()).forEach(line => {
-        const div = document.createElement("div");
-        div.className = "lyric-line";
-        div.innerHTML = buildTappableHtml(line, "songs", tag);
-        songLyricsContainer.appendChild(div);
-      });
-    }
-    const cached = state.songs.analyses[`${song.title}__${song.artist}`];
+    const cached = state.songs.analyses[getSongKey(song)];
     if (cached) renderSongAnalysis(cached, tag);
   }
+
+  async function translateAllSongLines() {
+    if (!currentSong) return;
+    const lines = getSongLinesArray(currentSong);
+    if (!lines.length) { showToast("متن آهنگی برای ترجمه وجود ندارد"); return; }
+
+    const sKey = getSongKey(currentSong);
+    translateSongLinesBtn.disabled = true;
+    translateSongLinesBtn.textContent = "⏳ در حال ترجمه خط‌به‌خط...";
+
+    try {
+      const enTexts = lines.map(l => l.text);
+      const faOut = new Array(enTexts.length).fill("");
+
+      if (getGeminiKeyList().length) {
+        // Batch 40 lines at a time for fast, exact 1-to-1 lyric translation
+        const BATCH = 40;
+        for (let start = 0; start < enTexts.length; start += BATCH) {
+          const slice = enTexts.slice(start, start + BATCH);
+          translateSongLinesBtn.textContent = `⏳ ترجمه خط ${start + 1} تا ${Math.min(start + BATCH, enTexts.length)}...`;
+          const prompt = `Translate EVERY SINGLE lyric line from the song "${currentSong.title}" into natural, expressive Persian (respecting slang/contractions like "I'ma", "wanna", "ain't").
+STRICT RULE: Return an array "translations" with EXACTLY ${slice.length} strings, matching each input line 1-to-1 in exact order! For vocalizations like "Ooh, ooh" or "Yeah", keep them short ("اوه، اوه" / "آره").
+Return ONLY valid JSON:
+{ "translations": ["...", "..."] }
+
+Lines (${slice.length} items):
+${JSON.stringify(slice)}`;
+
+          const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25 });
+          const parsed = JSON.parse(cleanJsonText(text));
+          const arr = Array.isArray(parsed.translations) ? parsed.translations : [];
+          for (let j = 0; j < slice.length; j++) {
+            faOut[start + j] = arr[j] || "";
+          }
+        }
+      } else {
+        // 100% Free Google Translate chunk fallback (no Gemini key required!)
+        const BATCH = 15;
+        for (let start = 0; start < enTexts.length; start += BATCH) {
+          const slice = enTexts.slice(start, start + BATCH);
+          translateSongLinesBtn.textContent = `⏳ ترجمه رایگان خط ${start + 1} تا ${Math.min(start + BATCH, enTexts.length)}...`;
+          const joined = slice.join("\n");
+          const res = await translateGoogleFree(joined, false);
+          const splitFa = String(res.main || "").split(/\r?\n/);
+          for (let j = 0; j < slice.length; j++) {
+            faOut[start + j] = (splitFa[j] || "").trim();
+          }
+        }
+      }
+
+      if (!state.songs.lineTranslations) state.songs.lineTranslations = {};
+      state.songs.lineTranslations[sKey] = faOut;
+      saveState();
+      songFaVisible = true;
+      renderSongLyrics();
+      bumpStreak();
+      showToast(`✅ ترجمه فارسی زیر هر ${lines.length} خط آهنگ اضافه شد!`);
+    } catch (err) {
+      showToast(`❌ خطا در ترجمه آهنگ: ${err.message}`);
+    } finally {
+      translateSongLinesBtn.disabled = false;
+      translateSongLinesBtn.textContent = "🌐 ترجمه خط‌به‌خط زیر متن";
+    }
+  }
+
+  translateSongLinesBtn.onclick = translateAllSongLines;
+  toggleSongFaBtn.onclick = () => {
+    songFaVisible = !songFaVisible;
+    songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
+    toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
+  };
 
   songAudio.ontimeupdate = () => {
     if (!currentSong?.syncedLines?.length) return;
@@ -2686,7 +3249,7 @@ Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
   };
   document.getElementById("songManualPasteBtn").onclick = () => {
     openManualModal("📋 وارد کردن دستی متن آهنگ", [
-      { id: "mSongTitle", label: "نام آهنگ:", placeholder: "مثلاً: Lose Yourself" },
+      { id: "mSongTitle", label: "نام آهنگ:", placeholder: "مثلاً: Die With A Smile" },
       { id: "mSongLyrics", label: "متن انگلیسی آهنگ:", type: "textarea", placeholder: "متن آهنگ را اینجا پیست کن..." }
     ], vals => {
       if (!vals.mSongLyrics.trim()) { showToast("متن خالی است"); return false; }
@@ -2737,8 +3300,8 @@ Article:\n${activeNewsArticle.title}\n${(lvlData.paragraphs || []).join("\n")}`,
   document.getElementById("aiAnalyzeSongBtn").onclick = async () => {
     if (!currentSong) return;
     if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const rawLyrics = currentSong.syncedLines?.length ? currentSong.syncedLines.map(l => l.text).join("\n") : currentSong.plainLyrics;
-    if (!rawLyrics?.trim()) return;
+    const rawLyrics = getSongLinesArray(currentSong).map(l => l.text).join("\n");
+    if (!rawLyrics.trim()) return;
     songAiAnalysisBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال تحلیل اصطلاحات آهنگ...</div>`;
     try {
       const { text } = await callGeminiSmart({
@@ -2753,7 +3316,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
       });
       const parsed = JSON.parse(cleanJsonText(text));
       const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-      state.songs.analyses[`${currentSong.title}__${currentSong.artist}`] = parsed;
+      state.songs.analyses[getSongKey(currentSong)] = parsed;
       saveState();
       bumpStreak();
       renderSongAnalysis(parsed, tag);

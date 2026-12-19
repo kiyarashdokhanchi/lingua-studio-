@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-studio-pwa-v1";
+const CACHE_NAME = "lingua-studio-pwa-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

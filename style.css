@@ -1060,3 +1060,53 @@ input[type="text"], textarea, .form-select {
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
+
+
+/* ====== v5 Additions: Saved Song Library & Enhanced Synced Lyrics ====== */
+.song-lib-card {
+  background: rgba(11, 15, 23, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.song-lib-card.active {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: var(--accent);
+}
+.song-lib-meta {
+  flex: 1;
+  min-width: 0;
+  direction: ltr;
+  text-align: left;
+}
+.song-lib-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.song-lib-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.news-del-btn {
+  background: transparent;
+  border: none;
+  color: #f87171;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.news-del-btn:active { background: rgba(239, 68, 68, 0.2); }

@@ -401,8 +401,8 @@
   ];
 
   // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v4";
-  const LEGACY_KEYS = ["lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
+  const STORAGE_KEY = "lingua_studio_pwa_state_v5";
+  const LEGACY_KEYS = ["lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
 
   const DEFAULT_STATE = {
     settings: {
@@ -430,11 +430,11 @@
     },
     news: {
       category: "all",
-      cachedLive: null,  // { date, items }
+      userArticles: [],  // manually added articles via link or text
       translations: {},  // `${id}_${lvl}`: "Persian text"
       quizzes: {}        // `${id}_${lvl}`: { questions: [...] }
     },
-    songs: { lastSong: null, analyses: {}, lineTranslations: {} },
+    songs: { library: [], activeSongId: "", analyses: {}, lineTranslations: {} },
     anki: []             // [{ id, front, back, example, exampleFa, source, tag, savedAt }]
   };
 
@@ -610,6 +610,8 @@
       if (!merged.news.translations) merged.news.translations = {};
       if (!merged.news.quizzes) merged.news.quizzes = {};
       if (!merged.songs.lineTranslations) merged.songs.lineTranslations = {};
+      if (!Array.isArray(merged.songs.library)) merged.songs.library = [];
+      if (!Array.isArray(merged.news.userArticles)) merged.news.userArticles = [];
       return merged;
     } catch (_) {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1039,7 +1041,7 @@
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
       document.getElementById("mainViews").scrollTop = 0;
-      if (target === "viewNews" && !allNewsArticles.length) loadNewsInLevels(false);
+      if (target === "viewNews") renderNewsHome();
       if (target === "viewAnki") renderAnkiList();
     };
   });
@@ -2129,7 +2131,7 @@ Return ONLY valid JSON:
   document.querySelectorAll(".unit-chip").forEach(btn => { btn.onclick = () => sendUnitChat(btn.dataset.prompt); });
 
   // =========================================================================
-  // MODULE 2: NEWS IN LEVELS (CHRONOLOGICAL LIVE FEED + FAITHFUL LINE-BY-LINE)
+  // MODULE 2: NEWS IN LEVELS (MANUAL LINK / TEXT + ANTI-BOT BYPASS + 3 LEVELS)
   // =========================================================================
   const newsListWrap = document.getElementById("newsListWrap");
   const newsSyncMeta = document.getElementById("newsSyncMeta");
@@ -2146,7 +2148,7 @@ Return ONLY valid JSON:
   const newsAudioStatus = document.getElementById("newsAudioStatus");
   const readNewsAloudBtn = document.getElementById("readNewsAloudBtn");
 
-  let newsTranslationDisplayMode = "unified"; // "unified" (faithful sentence-by-sentence in cohesive paragraphs) | "bilingual" (inline under each sentence)
+  let newsTranslationDisplayMode = "unified";
 
   function stripHtml(html) {
     const tmp = document.createElement("div");
@@ -2154,24 +2156,38 @@ Return ONLY valid JSON:
     return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
   }
 
+  function isBotChallengeText(text) {
+    const low = String(text || "").toLowerCase();
+    return (
+      low.includes("quick security check") ||
+      low.includes("unusual automated traffic") ||
+      low.includes("confirm you are human") ||
+      low.includes("verify you are human") ||
+      low.includes("just a moment...") ||
+      low.includes("checking your browser") ||
+      low.includes("attention required! | cloudflare") ||
+      low.includes("enable javascript and cookies to continue") ||
+      low.includes("cf-browser-verification") ||
+      low.includes("ray id:") ||
+      low.includes("access denied")
+    );
+  }
+
   function splitIntoSentences(text) {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
     if (!clean) return [];
-    // Protect common abbreviations (Mr., Mrs., Dr., U.S., p.m., a.m., etc.)
     const safe = clean
       .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Inc|Ltd|U\.S|U\.K|E\.U|a\.m|p\.m)\./gi, m => m.replace(/\./g, "§§"))
       .replace(/(\d)\.(\d)/g, "$1§§$2");
     const rawParts = safe.split(/(?<=[.!?]["'”’)\]]*)\s+(?=[A-Z0-9"“‘(\[])/);
-    return rawParts
-      .map(s => s.replace(/§§/g, ".").trim())
-      .filter(Boolean);
+    return rawParts.map(s => s.replace(/§§/g, ".").trim()).filter(Boolean);
   }
 
-  async function fetchTextWithTimeout(url, timeoutMs = 11000, headers = {}) {
+  async function fetchTextWithTimeout(url, timeoutMs = 10000) {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store", headers });
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       return await res.text();
     } finally {
@@ -2179,52 +2195,24 @@ Return ONLY valid JSON:
     }
   }
 
-  async function fetchViaCorsProxies(targetUrl, onTry = null) {
-    const sep = targetUrl.includes("?") ? "&" : "?";
-    const bustUrl = `${targetUrl}${sep}_ts=${Date.now()}`;
+  async function fetchViaCorsProxies(targetUrl) {
     const strategies = [
-      {
-        name: "AllOrigins JSON",
-        run: async () => {
-          const raw = await fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(bustUrl)}`, 10000);
-          const obj = JSON.parse(raw);
-          if (!obj.contents || obj.contents.length < 120) throw new Error("Empty contents");
-          return obj.contents;
-        }
+      async () => {
+        const raw = await fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 9000);
+        const obj = JSON.parse(raw);
+        if (!obj.contents || isBotChallengeText(obj.contents)) throw new Error("Blocked");
+        return obj.contents;
       },
-      {
-        name: "CodeTabs Proxy",
-        run: async () => {
-          const txt = await fetchTextWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 10000);
-          if (txt.length < 120) throw new Error("Short response");
-          return txt;
-        }
-      },
-      {
-        name: "CorsProxy.io",
-        run: async () => {
-          const txt = await fetchTextWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, 10000);
-          if (txt.length < 120) throw new Error("Short response");
-          return txt;
-        }
-      },
-      {
-        name: "AllOrigins Raw",
-        run: async () => {
-          const txt = await fetchTextWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(bustUrl)}`, 10000);
-          if (txt.length < 120) throw new Error("Short response");
-          return txt;
-        }
+      async () => {
+        const txt = await fetchTextWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 9000);
+        if (txt.length < 150 || isBotChallengeText(txt)) throw new Error("Blocked");
+        return txt;
       }
     ];
-
-    for (const st of strategies) {
-      try {
-        if (onTry) onTry(st.name);
-        return await st.run();
-      } catch (_) {}
+    for (const run of strategies) {
+      try { return await run(); } catch (_) {}
     }
-    throw new Error("All CORS proxies failed");
+    throw new Error("Proxy blocked");
   }
 
   function titleFromSlug(slug) {
@@ -2233,6 +2221,7 @@ Return ONLY valid JSON:
   }
 
   function parseNilPostHtml(htmlStr) {
+    if (isBotChallengeText(htmlStr)) return { paragraphs: [], difficultWords: [] };
     const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
     const root = doc.querySelector("#nContent, .news-content, .entry-content, article") || doc.body;
     const paragraphs = [];
@@ -2241,7 +2230,7 @@ Return ONLY valid JSON:
 
     for (const p of Array.from(root.querySelectorAll("p"))) {
       const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt) continue;
+      if (!txt || isBotChallengeText(txt)) continue;
       if (/^difficult words\s*:?/i.test(txt)) {
         inDiff = true;
         const after = txt.replace(/^difficult words\s*:?/i, "").trim();
@@ -2255,7 +2244,7 @@ Return ONLY valid JSON:
       }
       if (/watch the video|you can watch|subscribe|test your english|original video|level \d\s*$/i.test(txt) && txt.length < 110) continue;
       if (/^\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}/.test(txt) && txt.length < 30) continue;
-      if (!inDiff && txt.length > 18) paragraphs.push(txt);
+      if (!inDiff && txt.length > 20) paragraphs.push(txt);
     }
 
     if (!difficultWords.length) {
@@ -2265,32 +2254,28 @@ Return ONLY valid JSON:
       Array.from(new Set(bolds)).slice(0, 8).forEach(w => difficultWords.push({ word: w, def: "" }));
     }
 
-    return { paragraphs: paragraphs.length ? paragraphs : [stripHtml(htmlStr)], difficultWords };
+    return { paragraphs, difficultWords };
   }
 
   function parseJinaArticleMarkdown(mdText) {
-    const text = String(mdText || "");
-    const lines = text.split(/\r?\n/);
+    if (isBotChallengeText(mdText)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
+    const lines = String(mdText || "").split(/\r?\n/);
     const paragraphs = [];
     const difficultWords = [];
-    let inBody = false;
-    let inDiff = false;
-    let detectedTitle = "";
-    let detectedDate = "";
-    let detectedImg = "";
+    let inBody = false, inDiff = false;
+    let detectedTitle = "", detectedDate = "", detectedImg = "";
 
     for (const rawLine of lines) {
       const line = rawLine.trim();
       if (!line) continue;
       if (line.startsWith("Title:")) {
-        detectedTitle = line.replace(/^Title:\s*/, "").replace(/\s*[-–—]\s*level\s*[123].*$/i, "").replace(/\s*[-|].*News in Levels.*$/i, "").trim();
+        const t = line.replace(/^Title:\s*/, "").replace(/\s*[-–—]\s*level\s*[123].*$/i, "").replace(/\s*[-|].*News in Levels.*$/i, "").trim();
+        if (!isBotChallengeText(t)) detectedTitle = t;
         continue;
       }
-      if (line.startsWith("URL Source:") || line.startsWith("Published Time:") || line.startsWith("Markdown Content:")) {
-        if (line.startsWith("Markdown Content:")) inBody = true;
-        continue;
-      }
+      if (line.startsWith("Markdown Content:")) { inBody = true; continue; }
       if (!inBody) continue;
+      if (isBotChallengeText(line)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
 
       if (!detectedImg) {
         const im = line.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+newsinlevels\.com\/wp-content\/uploads\/[^)\s]+)\)/i);
@@ -2300,7 +2285,6 @@ Return ONLY valid JSON:
         const dm = line.match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
         if (dm) { detectedDate = dm[1]; continue; }
       }
-
       if (/^#+\s*difficult words/i.test(line) || /^\*{0,2}difficult words\s*:?\*{0,2}/i.test(line)) {
         inDiff = true;
         const after = line.replace(/^#*\s*\*{0,2}difficult words\s*:?\*{0,2}/i, "").trim();
@@ -2312,15 +2296,12 @@ Return ONLY valid JSON:
         }
         continue;
       }
-
       if (inDiff) {
         if (/^(#|you can|watch|more news|level [123]|\[)/i.test(line)) { inDiff = false; continue; }
         const m = line.match(/^[-*•]?\s*[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
         if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
         continue;
       }
-
-      // Skip navigation, ads, links-only lines, images, footer
       if (/^(#|!\[|\[!\[|\*\s*\[|-\s*\[|Level\s+[123]$|Search|Menu|Home|News in Levels|Share|Subscribe|More news|Related)/i.test(line)) continue;
       if (/^\[[^\]]+\]\(https?:\/\/[^)]+\)$/.test(line)) continue;
 
@@ -2333,310 +2314,38 @@ Return ONLY valid JSON:
 
       if (cleaned.length > 35 && !/cookie|privacy policy|copyright|all rights reserved|test your english|watch the video/i.test(cleaned)) {
         paragraphs.push(cleaned);
-        // Capture bolded words from original markdown line as difficult words fallback
-        const bm = line.matchAll(/\*\*([A-Za-z][A-Za-z\s'-]{1,22})\*\*/g);
-        for (const x of bm) {
+        for (const x of line.matchAll(/\*\*([A-Za-z][A-Za-z\s'-]{1,22})\*\*/g)) {
           if (!difficultWords.some(d => d.word.toLowerCase() === x[1].toLowerCase())) {
             difficultWords.push({ word: x[1].trim(), def: "" });
           }
         }
       }
     }
-
-    return {
-      title: detectedTitle,
-      date: detectedDate,
-      image: detectedImg,
-      paragraphs,
-      difficultWords: difficultWords.slice(0, 10)
-    };
+    return { title: detectedTitle, date: detectedDate, image: detectedImg, paragraphs, difficultWords: difficultWords.slice(0, 10) };
   }
 
-  function parseJinaHomepageMarkdown(mdText) {
-    const text = String(mdText || "");
-    const articlesMap = new Map();
-
-    // Find every newsinlevels.com/products/<slug>-level-<1|2|3>/ occurrence in order
-    const re = /https?:\/\/(?:www\.)?newsinlevels\.com\/products\/([a-z0-9-]+?)-level-([123])\/?/gi;
-    let m;
-    while ((m = re.exec(text)) !== null) {
-      const slug = m[1].toLowerCase();
-      const lvl = m[2];
-      if (!slug || slug.length < 3 || /test|grammar|book|app|video-lessons/.test(slug)) continue;
-
-      if (!articlesMap.has(slug)) {
-        // Look at surrounding text window before this link for image, title, date, snippet
-        const winStart = Math.max(0, m.index - 700);
-        const winEnd = Math.min(text.length, m.index + 320);
-        const before = text.slice(winStart, m.index);
-        const around = text.slice(winStart, winEnd);
-
-        const imgMatches = Array.from(before.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+wp-content\/uploads\/[^)\s]+)\)/gi));
-        const img = imgMatches.length ? imgMatches[imgMatches.length - 1][1] : "";
-
-        const dateMatches = Array.from(around.matchAll(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/g));
-        const dateStr = dateMatches.length ? dateMatches[dateMatches.length - 1][1] : todayISO();
-
-        // Try extracting markdown heading or bold title near link
-        const hMatches = Array.from(before.matchAll(/###?\s+\[?([^\]\n]+?)\]?(?:\([^)]*\))?\s*$/gm));
-        let title = hMatches.length ? hMatches[hMatches.length - 1][1].replace(/\*\*/g, "").trim() : "";
-        if (!title || /^level\s*[123]$/i.test(title) || title.length < 5) title = titleFromSlug(slug);
-        title = title.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").trim();
-
-        // Extract clean snippet line
-        const linesBefore = before.split(/\n+/).map(l => l.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/!\[[^\]]*\]\([^)]+\)/g, "").replace(/[#*`]/g, "").trim());
-        const snippet = linesBefore.reverse().find(l => l.length > 45 && !/^https?:\/\//.test(l) && !/^\d{2}-\d{2}-\d{4}/.test(l) && !/level 1.*level 2/i.test(l)) || "";
-
-        articlesMap.set(slug, {
-          id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
-          baseSlug: slug,
-          title,
-          date: dateStr,
-          image: img,
-          snippet: snippet.slice(0, 175),
-          levels: {}
-        });
-      }
-    }
-    return Array.from(articlesMap.values()).slice(0, 24);
+  function getCombinedNewsArticles() {
+    const userList = (state.news.userArticles || []).filter(a => !isBotChallengeText(a.title));
+    return [...userList, ...BUILTIN_NIL_ARTICLES];
   }
 
-  function parseNilHomepageHtml(htmlStr) {
-    const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
-    const map = new Map();
-
-    // News in Levels homepage uses .news-block or links to /products/...-level-1/
-    const blocks = Array.from(doc.querySelectorAll(".news-block, article, .recent-news .news-block"));
-    for (const blk of blocks) {
-      const linkEl = blk.querySelector('a[href*="/products/"]');
-      if (!linkEl) continue;
-      const href = linkEl.getAttribute("href") || "";
-      const m = href.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
-      if (!m) continue;
-      const slug = m[1].toLowerCase();
-      if (map.has(slug)) continue;
-
-      const titleEl = blk.querySelector("h3, h2, .title a, .title");
-      const rawTitle = (titleEl?.textContent || "").replace(/\s+/g, " ").trim().replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "");
-      const imgEl = blk.querySelector("img");
-      const img = imgEl?.getAttribute("data-src") || imgEl?.getAttribute("src") || "";
-      const pEl = blk.querySelector(".news-excerpt p, .news-excerpt, p");
-      const rawTxt = (pEl?.textContent || "").replace(/\s+/g, " ").trim();
-      const dm = (blk.textContent || "").match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
-
-      map.set(slug, {
-        id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
-        baseSlug: slug,
-        title: rawTitle || titleFromSlug(slug),
-        date: dm ? dm[1] : todayISO(),
-        image: img.startsWith("http") ? img : "",
-        snippet: rawTxt.replace(/^\d{2}-\d{2}-\d{4}\s*\d{2}:\d{2}\s*/, "").slice(0, 175),
-        levels: {}
-      });
-    }
-
-    // Fallback scan of all /products/...-level- links if .news-block structure changed
-    if (!map.size) {
-      for (const a of Array.from(doc.querySelectorAll('a[href*="/products/"]'))) {
-        const href = a.getAttribute("href") || "";
-        const m = href.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
-        if (!m) continue;
-        const slug = m[1].toLowerCase();
-        if (map.has(slug)) continue;
-        const txt = (a.textContent || "").trim();
-        const title = (txt.length > 10 && !/^level\s*[123]$/i.test(txt))
-          ? txt.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "")
-          : titleFromSlug(slug);
-        map.set(slug, {
-          id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
-          baseSlug: slug,
-          title,
-          date: todayISO(),
-          image: "",
-          snippet: "",
-          levels: {}
-        });
-      }
-    }
-    return Array.from(map.values()).slice(0, 24);
-  }
-
-  function groupRssOrWpItems(items) {
-    const grouped = new Map();
-    for (const it of items) {
-      const rawTitle = stripHtml(it.title || "");
-      const link = String(it.link || it.guid || "");
-      const slugMatch = link.match(/\/products\/([a-z0-9-]+?)-level-([123])\/?/i);
-      const lvlMatch = slugMatch ? slugMatch[2] : (rawTitle.match(/[-–—]\s*level\s*([123])\s*$/i)?.[1] || "2");
-      const baseSlug = slugMatch
-        ? slugMatch[1].toLowerCase()
-        : rawTitle.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      if (!baseSlug) continue;
-
-      const cleanTitle = rawTitle.replace(/\s*[-–—]\s*level\s*[123]\s*$/i, "").trim() || titleFromSlug(baseSlug);
-      const parsedBody = parseNilPostHtml(it.content || it.description || "");
-      const snip = (parsedBody.paragraphs?.[0] || stripHtml(it.description || "")).slice(0, 175);
-
-      if (!grouped.has(baseSlug)) {
-        grouped.set(baseSlug, {
-          id: "nil_" + baseSlug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
-          baseSlug,
-          title: cleanTitle,
-          date: (it.pubDate || it.date || "").slice(0, 16) || todayISO(),
-          image: it.thumbnail || it.image || "",
-          snippet: snip,
-          levels: {}
-        });
-      }
-      const entry = grouped.get(baseSlug);
-      if (!entry.image && (it.thumbnail || it.image)) entry.image = it.thumbnail || it.image;
-      if (!entry.snippet && snip) entry.snippet = snip;
-      if (parsedBody.paragraphs.join(" ").length > 140) {
-        entry.levels[lvlMatch] = parsedBody;
-      }
-    }
-    return Array.from(grouped.values()).slice(0, 24);
-  }
-
-  async function fetchLiveNewsInLevels(onProgress = null) {
-    const errors = [];
-
-    // 1. Jina Reader on newsinlevels.com homepage (CORS *, bypasses Cloudflare, exact site order!)
-    try {
-      if (onProgress) onProgress("مسیر ۱ از ۴: اتصال مستقیم به صفحه اول News in Levels...");
-      const md = await fetchTextWithTimeout(`https://r.jina.ai/https://www.newsinlevels.com/?_cb=${Date.now()}`, 12000);
-      const parsed = parseJinaHomepageMarkdown(md);
-      if (parsed.length >= 3) return { items: parsed, source: "سایت زنده News in Levels" };
-    } catch (e) { errors.push("Jina: " + e.message); }
-
-    // 2. Official RSS Feed via rss2json (fast server-side XML -> JSON, CORS *)
-    try {
-      if (onProgress) onProgress("مسیر ۲ از ۴: خواندن فید رسمی RSS سایت...");
-      const raw = await fetchTextWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://www.newsinlevels.com/feed/")}`, 10000);
-      const d = JSON.parse(raw);
-      if (d.status === "ok" && Array.isArray(d.items) && d.items.length) {
-        const grouped = groupRssOrWpItems(d.items);
-        if (grouped.length >= 2) return { items: grouped, source: "فید رسمی RSS سایت" };
-      }
-    } catch (e) { errors.push("RSS2JSON: " + e.message); }
-
-    // 3. Homepage HTML via CORS proxy chain
-    try {
-      if (onProgress) onProgress("مسیر ۳ از ۴: دریافت HTML صفحه اصلی...");
-      const htmlStr = await fetchViaCorsProxies("https://www.newsinlevels.com/");
-      const parsed = parseNilHomepageHtml(htmlStr);
-      if (parsed.length >= 2) return { items: parsed, source: "صفحه اصلی سایت" };
-    } catch (e) { errors.push("HTML: " + e.message); }
-
-    // 4. RSS XML via CORS proxy chain
-    try {
-      if (onProgress) onProgress("مسیر ۴ از ۴: دریافت XML فید سایت...");
-      const xmlStr = await fetchViaCorsProxies("https://www.newsinlevels.com/feed/");
-      const doc = new DOMParser().parseFromString(xmlStr, "text/xml");
-      const rawItems = Array.from(doc.querySelectorAll("item")).map(el => ({
-        title: el.querySelector("title")?.textContent || "",
-        link: el.querySelector("link")?.textContent || "",
-        pubDate: el.querySelector("pubDate")?.textContent || "",
-        description: el.querySelector("description")?.textContent || "",
-        content: el.getElementsByTagNameNS("*", "encoded")?.[0]?.textContent || ""
-      }));
-      const grouped = groupRssOrWpItems(rawItems);
-      if (grouped.length >= 2) return { items: grouped, source: "فید XML سایت" };
-    } catch (e) { errors.push("XML: " + e.message); }
-
-    // 5. Gemini Live Web Search Grounding (works even when Cloudflare/VPN blocks all CORS proxies!)
-    if (getGeminiKeyList().length) {
-      try {
-        if (onProgress) onProgress("مسیر ۵ از ۵: دریافت خبرهای جدید امروز از طریق جست‌وجوی زنده Gemini...");
-        const prompt = `Search newsinlevels.com (and major today's world news) for the 6 MOST RECENT short English news stories from the past 7 days (around ${todayISO()}).
-Write EACH of the 6 news stories in the exact authentic style of "News in Levels" with ALL 3 levels (Level 1 = simple A2 sentences, Level 2 = B1 intermediate, Level 3 = B2/C1 advanced), 3 short paragraphs per level, plus 4-5 Difficult Words per level.
-Return ONLY valid JSON (no extra commentary):
-{
-  "articles": [
-    {
-      "title": "Short clear headline",
-      "date": "${todayISO()}",
-      "levels": {
-        "1": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "word", "def": "simple English definition" }] },
-        "2": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "word", "def": "simple English definition" }] },
-        "3": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "word", "def": "simple English definition" }] }
-      }
-    }
-  ]
-}`;
-        const { text } = await callGeminiSmart({ prompt, useGoogleSearch: true, temperature: 0.25 });
-        const parsed = JSON.parse(cleanJsonText(text));
-        if (Array.isArray(parsed.articles) && parsed.articles.length >= 2) {
-          const items = parsed.articles.map((a, idx) => ({
-            id: "gem_nil_" + Date.now() + "_" + idx,
-            baseSlug: "",
-            title: a.title || `News ${idx + 1}`,
-            date: a.date || todayISO(),
-            image: "",
-            snippet: (a.levels?.["1"]?.paragraphs?.[0] || a.levels?.["2"]?.paragraphs?.[0] || "").slice(0, 170),
-            levels: a.levels || {}
-          }));
-          return { items, source: "جست‌وجوی زنده Gemini" };
-        }
-      } catch (e) { errors.push("GeminiSearch: " + e.message); }
-    }
-
-    throw new Error(errors.join(" | "));
-  }
-
-  async function loadNewsInLevels(forceRefresh = false) {
+  function renderNewsHome() {
     newsReaderCard.style.display = "none";
     newsListWrap.style.display = "flex";
-    const refreshBtn = document.getElementById("refreshNewsBtn");
-
-    if (!forceRefresh && state.news.cachedLive?.items?.length && state.news.cachedLive.date === todayISO()) {
-      allNewsArticles = state.news.cachedLive.items;
-      newsSyncMeta.textContent = `✅ آخرین آپدیت: امروز (${state.news.cachedLive.time || ""}) • ${allNewsArticles.length} خبر زنده`;
-      renderNewsList();
-      return;
-    }
-
-    if (forceRefresh) {
-      state.news.cachedLive = null;
-      saveState();
-    }
-
-    refreshBtn.disabled = true;
-    refreshBtn.textContent = "⏳ در حال آپدیت...";
-    newsListWrap.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div id="newsFetchProg" class="muted-sm">در حال دریافت آخرین خبرهای امروز از newsinlevels.com...</div></div>`;
-
-    try {
-      const { items, source } = await fetchLiveNewsInLevels(msg => {
-        const el = document.getElementById("newsFetchProg");
-        if (el) el.textContent = msg;
-      });
-      const nowTime = new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
-      state.news.cachedLive = { date: todayISO(), time: nowTime, source, items };
-      saveState();
-      allNewsArticles = items;
-      newsSyncMeta.textContent = `✅ آپدیت شد (${nowTime}) از ${source} • ${items.length} خبر`;
-      showToast(`✅ ${items.length} خبر تازه از News in Levels دریافت شد!`);
-    } catch (_) {
-      allNewsArticles = BUILTIN_NIL_ARTICLES.slice();
-      newsSyncMeta.textContent = `⚠️ اتصال زنده برقرار نشد (VPN را چک کن) — ${allNewsArticles.length} خبر تمرینی آفلاین`;
-      showToast("اتصال زنده به newsinlevels.com برقرار نشد — VPN را بررسی کن و دوباره آپدیت بزن");
-    } finally {
-      refreshBtn.disabled = false;
-      refreshBtn.textContent = "🔄 آپدیت خبرها";
-      renderNewsList();
-    }
+    allNewsArticles = getCombinedNewsArticles();
+    const userCnt = (state.news.userArticles || []).length;
+    newsSyncMeta.textContent = userCnt
+      ? `${userCnt} خبر اضافه شده توسط تو + ${BUILTIN_NIL_ARTICLES.length} خبر تمرینی`
+      : `دکمه «🔗 افزودن خبر» را بزن و لینک خبر از newsinlevels.com یا متن انگلیسی خبر را وارد کن`;
+    renderNewsList();
   }
 
   function renderNewsList() {
     newsListWrap.innerHTML = "";
-    if (!allNewsArticles.length) {
-      newsListWrap.innerHTML = `<div class="card muted-sm" style="text-align:center;">خبری بارگذاری نشده — دکمه «🔄 آپدیت خبرها» را بزن.</div>`;
-      return;
-    }
-
     allNewsArticles.forEach(art => {
       const sampleLvl = art.levels?.["1"] || art.levels?.["2"] || art.levels?.["3"];
       const snip = art.snippet || (sampleLvl?.paragraphs?.[0] || "").slice(0, 155);
+      const isUserAdded = Boolean(art.isUser);
       const card = document.createElement("div");
       card.className = "news-item-card";
       card.innerHTML = `
@@ -2644,7 +2353,10 @@ Return ONLY valid JSON (no extra commentary):
         <div class="news-card-body">
           <div class="news-item-meta">
             <span style="direction:ltr;">🕒 ${escapeHtml(art.date || todayISO())}</span>
-            <span>News in Levels</span>
+            <div class="row gap-6">
+              <span>${isUserAdded ? "⭐ خبر من" : "آرشیو تمرینی"}</span>
+              ${isUserAdded ? `<button class="news-del-btn" data-del="${escapeHtml(art.id)}" title="حذف خبر">🗑</button>` : ""}
+            </div>
           </div>
           <div class="news-item-title">${escapeHtml(art.title)}</div>
           ${snip ? `<div class="news-item-snip">${escapeHtml(snip)}</div>` : ""}
@@ -2655,6 +2367,17 @@ Return ONLY valid JSON (no extra commentary):
           </div>
         </div>
       `;
+
+      const delBtn = card.querySelector(".news-del-btn");
+      if (delBtn) {
+        delBtn.onclick = e => {
+          e.stopPropagation();
+          state.news.userArticles = (state.news.userArticles || []).filter(x => x.id !== art.id);
+          saveState();
+          renderNewsHome();
+          showToast("خبر حذف شد");
+        };
+      }
 
       card.querySelectorAll(".card-lvl-btn").forEach(btn => {
         btn.onclick = e => {
@@ -2691,56 +2414,62 @@ Return ONLY valid JSON (no extra commentary):
 
   async function ensureNewsLevelLoaded(lvl) {
     if (!activeNewsArticle) return;
-    if (activeNewsArticle.levels?.[lvl]?.paragraphs?.length) return;
     if (!activeNewsArticle.levels) activeNewsArticle.levels = {};
+    // Purge any corrupted bot-check cached level if somehow present
+    if (activeNewsArticle.levels[lvl]?.paragraphs?.some(p => isBotChallengeText(p))) {
+      delete activeNewsArticle.levels[lvl];
+    }
+    if (activeNewsArticle.levels[lvl]?.paragraphs?.length) return;
 
-    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div class="muted-sm">در حال دریافت متن کامل Level ${lvl} از سایت...</div></div>`;
+    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div id="nilLoadSt" class="muted-sm">در حال دریافت متن کامل Level ${lvl}...</div></div>`;
 
-    if (activeNewsArticle.baseSlug) {
-      const targetPage = `https://www.newsinlevels.com/products/${activeNewsArticle.baseSlug}-level-${lvl}/`;
+    const targetUrl = activeNewsArticle.baseSlug
+      ? `https://www.newsinlevels.com/products/${activeNewsArticle.baseSlug}-level-${lvl}/`
+      : (activeNewsArticle.sourceUrl || "");
 
-      // 1. Jina Reader on exact article URL (super clean & fast!)
+    // 1. Try direct clean fetch (only accept if NOT blocked by Quick security check!)
+    if (targetUrl) {
       try {
-        const md = await fetchTextWithTimeout(`https://r.jina.ai/${targetPage}`, 12000);
+        const md = await fetchTextWithTimeout(`https://r.jina.ai/${targetUrl}`, 9000);
         const parsed = parseJinaArticleMarkdown(md);
-        if (parsed.paragraphs.length >= 1) {
-          if (parsed.title && activeNewsArticle.title === titleFromSlug(activeNewsArticle.baseSlug)) {
-            activeNewsArticle.title = parsed.title;
-            newsReaderTitle.textContent = parsed.title;
-          }
+        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
+          if (parsed.title) { activeNewsArticle.title = parsed.title; newsReaderTitle.textContent = parsed.title; }
           if (parsed.image && !activeNewsArticle.image) {
             activeNewsArticle.image = parsed.image;
             newsReaderHeroImg.src = parsed.image;
             newsReaderHeroImg.style.display = "block";
           }
           activeNewsArticle.levels[lvl] = { paragraphs: parsed.paragraphs, difficultWords: parsed.difficultWords };
+          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
           saveState();
           return;
         }
       } catch (_) {}
 
-      // 2. HTML via CORS proxy chain
       try {
-        const htmlStr = await fetchViaCorsProxies(targetPage);
+        const htmlStr = await fetchViaCorsProxies(targetUrl);
         const parsed = parseNilPostHtml(htmlStr);
-        if (parsed.paragraphs.length >= 1 && parsed.paragraphs.join(" ").length > 80) {
+        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
           activeNewsArticle.levels[lvl] = parsed;
+          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
           saveState();
           return;
         }
       } catch (_) {}
     }
 
-    // 3. Fallback: adapt another loaded level of the same article with Gemini
+    // 2. If another level of the SAME article is already loaded (e.g. user pasted text or already fetched Level 1), adapt with Gemini!
     const anyExisting = activeNewsArticle.levels["2"] || activeNewsArticle.levels["1"] || activeNewsArticle.levels["3"];
     if (anyExisting?.paragraphs?.length && getGeminiKeyList().length) {
       try {
-        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short sentences)"
+        const st = document.getElementById("nilLoadSt");
+        if (st) st.textContent = `✨ در حال تبدیل خبر به سطح Level ${lvl}...`;
+        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short clear sentences)"
           : lvl === "2" ? "Level 2 (intermediate B1 English)"
           : "Level 3 (advanced B2/C1 journalistic English)";
         const { text } = await callGeminiSmart({
-          prompt: `Rewrite this short news article into ${lvlDesc} in the style of News in Levels with 4-6 Difficult Words. Return ONLY valid JSON:
-{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "short English definition" }] }
+          prompt: `Rewrite this short news article into ${lvlDesc} in the exact style of News in Levels with 5 Difficult Words. Return ONLY valid JSON:
+{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "simple English definition" }] }
 Source:\n${anyExisting.paragraphs.join("\n\n")}`,
           jsonMode: true,
           temperature: 0.25
@@ -2751,7 +2480,54 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
       } catch (_) {}
     }
 
-    newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5;">متن Level ${lvl} این خبر دریافت نشد — VPN را چک کن و دوباره امتحان کن.</div>`;
+    // 3. Anti-Bot Bypass via Gemini Live Google Search Grounding (fetches the real news story for that URL/slug in ALL 3 levels at once!)
+    if (getGeminiKeyList().length && (targetUrl || activeNewsArticle.title)) {
+      try {
+        const st = document.getElementById("nilLoadSt");
+        if (st) st.textContent = "🛡️ سایت سپر ضدربات دارد — در حال دریافت متن واقعی خبر از طریق جست‌وجوی Gemini...";
+        const topicHint = activeNewsArticle.baseSlug ? titleFromSlug(activeNewsArticle.baseSlug) : activeNewsArticle.title;
+        const prompt = `A student pasted this News in Levels article URL: "${targetUrl || topicHint}" (topic: "${topicHint}").
+Use Google Search to look up the exact News in Levels article (or the exact real news event it covers).
+Then write ALL 3 levels (Level 1 = simple A2 English, Level 2 = intermediate B1 English, Level 3 = advanced B2/C1 English) in the exact News in Levels format (3 to 4 clear paragraphs per level, plus 4-6 Difficult Words per level).
+Return ONLY valid JSON (no extra prose):
+{
+  "title": "Clean English headline",
+  "date": "${todayISO()}",
+  "levels": {
+    "1": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
+    "2": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
+    "3": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] }
+  }
+}`;
+        const { text } = await callGeminiSmart({ prompt, useGoogleSearch: true, temperature: 0.25 });
+        const parsed = JSON.parse(cleanJsonText(text));
+        if (parsed.levels && (parsed.levels["1"] || parsed.levels["2"] || parsed.levels["3"])) {
+          if (parsed.title && !isBotChallengeText(parsed.title)) {
+            activeNewsArticle.title = parsed.title;
+            newsReaderTitle.textContent = parsed.title;
+          }
+          if (parsed.date) {
+            activeNewsArticle.date = parsed.date;
+            newsReaderMeta.textContent = parsed.date;
+          }
+          activeNewsArticle.levels = Object.assign(activeNewsArticle.levels, parsed.levels);
+          const firstP = activeNewsArticle.levels[lvl]?.paragraphs?.[0] || activeNewsArticle.levels["1"]?.paragraphs?.[0] || "";
+          if (firstP) activeNewsArticle.snippet = firstP.slice(0, 160);
+          saveState();
+          return;
+        }
+      } catch (err) {
+        newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
+          سایت News in Levels صفحه ضدربات (Security Check) نشان داد و خطای Gemini رخ داد: ${escapeHtml(err.message)}<br>
+          می‌توانی متن خبر را از سایت کپی کنی و در دکمه «🔗 افزودن خبر» داخل کادر <b>متن خبر</b> پیست کنی!
+        </div>`;
+        return;
+      }
+    }
+
+    newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
+      سایت News in Levels سپر ضدربات نشان داد. برای خواندن خودکار از لینک، کلید رایگان Gemini API را در تنظیمات (⚙️) وارد کن یا متن خبر را مستقیم در «🔗 افزودن خبر» پیست کن.
+    </div>`;
   }
 
   function renderNewsBodyAndTranslation() {
@@ -2764,7 +2540,6 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
     const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
     const savedTrans = state.news.translations[tKey];
 
-    // If bilingual inline mode is active AND we have sentence-by-sentence translation
     if (newsTranslationDisplayMode === "bilingual" && savedTrans?.paragraphs?.length) {
       let biHtml = "";
       lvlData.paragraphs.forEach((para, pi) => {
@@ -2788,7 +2563,6 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
         .join("");
     }
 
-    // Render translation box header + mode switcher + faithful unified text
     if (savedTrans) {
       newsFullFaBox.style.display = "block";
       const unifiedHtml = savedTrans.paragraphs
@@ -2887,8 +2661,7 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
 
   document.getElementById("backToNewsListBtn").onclick = () => {
     window.speechSynthesis?.cancel();
-    newsReaderCard.style.display = "none";
-    newsListWrap.style.display = "flex";
+    renderNewsHome();
   };
 
   readNewsAloudBtn.onclick = () => {
@@ -2910,14 +2683,12 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
     });
   };
 
-  // Exact Sentence-by-Sentence Faithful Translation (NOT loose paraphrasing!)
   document.getElementById("translateNewsFullBtn").onclick = async () => {
     if (!activeNewsArticle) return;
     const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
     const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
     if (!lvlData?.paragraphs?.length) return;
 
-    // If already translated and visible, toggle visibility
     if (state.news.translations[tKey]?.paragraphs && newsFullFaBox.style.display === "block") {
       newsFullFaBox.style.display = "none";
       newsTranslationDisplayMode = "unified";
@@ -2934,21 +2705,15 @@ Source:\n${anyExisting.paragraphs.join("\n\n")}`,
       let resultObj = null;
       if (getGeminiKeyList().length) {
         const prompt = `Translate this English news article into Persian STRICTLY SENTENCE-BY-SENTENCE (ترجمه دقیق جمله به جمله، وفادار به متن اصلی و در عین حال روان).
-
 STRICT RULES:
-1. DO NOT paraphrase, summarize, merge two sentences into one, or add extra editorial words that are not in the English sentence!
-2. Translate EVERY single English sentence in the exact same order, preserving the EXACT number of paragraphs and the EXACT number of sentences inside each paragraph.
-3. Keep each Persian sentence natural and readable so the sentences flow smoothly together as a unified paragraph, while still matching each English sentence 1-to-1.
+1. DO NOT paraphrase, summarize, merge two sentences, or add extra ideas not in the English sentence.
+2. Preserve the EXACT number of paragraphs and the EXACT number of sentences inside each paragraph.
+3. Keep Persian natural so sentences read smoothly together as one cohesive paragraph while matching each English sentence 1-to-1.
 4. Return ONLY valid JSON:
-{
-  "titleFa": "ترجمه دقیق عنوان",
-  "paragraphs": [
-    ["ترجمه دقیق جمله اول پاراگراف ۱", "ترجمه دقیق جمله دوم پاراگراف ۱"]
-  ]
-}
+{ "titleFa": "ترجمه دقیق عنوان", "paragraphs": [["ترجمه جمله ۱ پاراگراف ۱", "ترجمه جمله ۲ پاراگراف ۱"]] }
 
 Title: "${activeNewsArticle.title}"
-Structured English Paragraphs (array of sentence arrays):
+Structured English Paragraphs:
 ${JSON.stringify(structuredParas, null, 2)}`;
 
         const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.15 });
@@ -2958,15 +2723,12 @@ ${JSON.stringify(structuredParas, null, 2)}`;
         }
       }
 
-      // Free sentence-by-sentence fallback (if no Gemini key or shape mismatch)
       if (!resultObj) {
         const titleFa = await lookupSentence(activeNewsArticle.title).catch(() => "");
         const faParas = [];
         for (const sents of structuredParas) {
           const faSents = [];
-          for (const s of sents) {
-            faSents.push(await lookupSentence(s).catch(() => ""));
-          }
+          for (const s of sents) faSents.push(await lookupSentence(s).catch(() => ""));
           faParas.push(faSents);
         }
         resultObj = { titleFa, paragraphs: faParas };
@@ -3021,11 +2783,7 @@ ${JSON.stringify(structuredParas, null, 2)}`;
     try {
       const { text } = await callGeminiSmart({
         prompt: `Create 4 clear reading comprehension multiple-choice questions for this News in Levels (Level ${activeNewsLevel}) article. Return ONLY valid JSON:
-{
-  "questions": [
-    { "question": "Clear English question", "options": ["Opt A", "Opt B", "Opt C"], "correctIndex": 0, "explanationFa": "توضیح کوتاه فارسی" }
-  ]
-}
+{ "questions": [{ "question": "Clear English question", "options": ["Opt A", "Opt B", "Opt C"], "correctIndex": 0, "explanationFa": "توضیح کوتاه فارسی" }] }
 Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
         jsonMode: true,
         temperature: 0.25
@@ -3040,68 +2798,89 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
     }
   };
 
-  document.getElementById("refreshNewsBtn").onclick = () => loadNewsInLevels(true);
-
   document.getElementById("openDirectNilUrlBtn").onclick = () => {
-    openManualModal("🔗 باز کردن لینک خبر (یا پیست متن خبر)", [
-      { id: "mNilUrl", label: "لینک خبر از newsinlevels.com (اختیاری):", placeholder: "https://www.newsinlevels.com/products/...-level-1/" },
-      { id: "mNilPasteText", label: "یا اگر خواستی متن انگلیسی هر خبری را اینجا پیست کن:", type: "textarea", placeholder: "(اختیاری) اگر لینک بالا را خالی بگذاری، همین متن را به عنوان خبر باز می‌کند..." }
+    openManualModal("🔗 افزودن خبر (لینک News in Levels یا متن خبر)", [
+      { id: "mNilUrl", label: "لینک خبر از newsinlevels.com (یا هر سایت خبری):", placeholder: "https://www.newsinlevels.com/products/...-level-1/" },
+      { id: "mNilPasteText", label: "یا متن انگلیسی خبر را مستقیم اینجا پیست کن (سریع‌تر و ۱۰۰٪ دقیق):", type: "textarea", placeholder: "(اختیاری) اگر متن را پیست کنی، بلافاصله باز می‌شود و با زدن Level 1/2/3 سطحش هم تغییر می‌کند..." }
     ], vals => {
       const url = (vals.mNilUrl || "").trim();
       const pasted = (vals.mNilPasteText || "").trim();
       if (!url && !pasted) { showToast("لینک خبر یا متن انگلیسی را وارد کن"); return false; }
 
-      if (url) {
-        const m = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
-        if (!m) { showToast("فرمت لینک باید شبیه newsinlevels.com/products/... باشد"); return false; }
-        const slug = m[1].toLowerCase();
-        const lvl = m[2] || "1";
+      if (!state.news.userArticles) state.news.userArticles = [];
+
+      if (pasted) {
+        const paras = pasted.split(/\n{2,}/).map(p => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+        const mSlug = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
+        const lvl = mSlug?.[2] || "1";
+        const title = mSlug ? titleFromSlug(mSlug[1]) : (paras[0] || "Custom News").slice(0, 75);
         const customArt = {
-          id: "nil_" + slug.replace(/[^a-z0-9]+/gi, "_").slice(0, 36),
-          baseSlug: slug,
-          title: titleFromSlug(slug),
+          id: "u_nil_" + Date.now(),
+          isUser: true,
+          baseSlug: mSlug ? mSlug[1].toLowerCase() : "",
+          sourceUrl: url,
+          title,
           date: todayISO(),
           image: "",
-          snippet: "",
-          levels: {}
+          snippet: (paras[0] || "").slice(0, 155),
+          levels: { [lvl]: { paragraphs: paras, difficultWords: [] } }
         };
-        allNewsArticles.unshift(customArt);
+        state.news.userArticles.unshift(customArt);
+        saveState();
         openNewsArticle(customArt, lvl);
         return true;
       }
 
-      const paras = pasted.split(/\n{2,}/).map(p => p.replace(/\s+/g, " ").trim()).filter(Boolean);
-      const firstLine = (paras[0] || "Custom News").slice(0, 75);
+      // URL only
+      const m = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
+      const slug = m ? m[1].toLowerCase() : "";
+      const lvl = m?.[2] || "1";
+      let fallbackTitle = slug ? titleFromSlug(slug) : "";
+      if (!fallbackTitle) {
+        try {
+          const uObj = new URL(url);
+          const segs = uObj.pathname.split("/").filter(Boolean);
+          fallbackTitle = titleFromSlug(segs[segs.length - 1] || uObj.hostname);
+        } catch (_) {
+          fallbackTitle = "News Article";
+        }
+      }
       const customArt = {
-        id: "nil_custom_" + Date.now(),
-        baseSlug: "",
-        title: firstLine,
+        id: "u_nil_" + Date.now(),
+        isUser: true,
+        baseSlug: slug,
+        sourceUrl: url,
+        title: fallbackTitle,
         date: todayISO(),
         image: "",
-        snippet: (paras[0] || "").slice(0, 150),
-        levels: {
-          "1": { paragraphs: paras, difficultWords: [] }
-        }
+        snippet: "",
+        levels: {}
       };
-      allNewsArticles.unshift(customArt);
-      openNewsArticle(customArt, "1");
+      state.news.userArticles.unshift(customArt);
+      saveState();
+      openNewsArticle(customArt, lvl);
       return true;
     });
   };
 
   // =========================================================================
-  // MODULE 3: SONGS & BILINGUAL LYRICS (ONLINE ITUNES AUDIO + LRCLIB + AUTO FA)
+  // MODULE 3: SONGS (FULL LOCAL MP3 UPLOAD + ID3 READER + AUTO SYNCED LYRICS + AUTO FA)
   // =========================================================================
-  const songSearchInput = document.getElementById("songSearchInput");
-  const songResultsList = document.getElementById("songResultsList");
+  const songFileInput = document.getElementById("songFileInput");
+  const songLibraryList = document.getElementById("songLibraryList");
   const songStudioCard = document.getElementById("songStudioCard");
-  const songCoverImg = document.getElementById("songCoverImg");
   const songTitleDisplay = document.getElementById("songTitleDisplay");
   const songArtistDisplay = document.getElementById("songArtistDisplay");
+  const songSyncBadge = document.getElementById("songSyncBadge");
   const songAudioWrap = document.getElementById("songAudioWrap");
   const songAudio = document.getElementById("songAudio");
-  const songAudioHint = document.getElementById("songAudioHint");
-  const songYoutubeLink = document.getElementById("songYoutubeLink");
+  const songSeekSlider = document.getElementById("songSeekSlider");
+  const songCurTime = document.getElementById("songCurTime");
+  const songDurTime = document.getElementById("songDurTime");
+  const songPlayBtn = document.getElementById("songPlayBtn");
+  const songSpeedSelect = document.getElementById("songSpeedSelect");
+  const songSyncOffsetBar = document.getElementById("songSyncOffsetBar");
+  const songOffsetVal = document.getElementById("songOffsetVal");
   const songLyricsStatus = document.getElementById("songLyricsStatus");
   const songLyricsContainer = document.getElementById("songLyricsContainer");
   const songAiAnalysisBox = document.getElementById("songAiAnalysisBox");
@@ -3110,10 +2889,107 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
 
   let songFaVisible = true;
   let songTranslating = false;
+  let activeSongObjectUrl = "";
+
+  // --- Pure-JS ID3v2 / ID3v1 MP3 Metadata Reader (Title & Artist) ---
+  function decodeId3FrameText(bytes) {
+    if (!bytes || !bytes.length) return "";
+    const enc = bytes[0];
+    const payload = bytes.slice(1);
+    try {
+      if (enc === 3) return new TextDecoder("utf-8").decode(payload).replace(/\0+$/g, "").trim();
+      if (enc === 1 || enc === 2) {
+        const isLE = payload.length >= 2 && payload[0] === 0xFF && payload[1] === 0xFE;
+        const start = (payload.length >= 2 && ((payload[0] === 0xFF && payload[1] === 0xFE) || (payload[0] === 0xFE && payload[1] === 0xFF))) ? 2 : 0;
+        return new TextDecoder(isLE ? "utf-16le" : "utf-16be").decode(payload.slice(start)).replace(/\0+$/g, "").trim();
+      }
+      return new TextDecoder("latin1").decode(payload).replace(/\0+$/g, "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function readMp3Id3Tags(file) {
+    const out = { title: "", artist: "" };
+    try {
+      // 1. Try ID3v2 header in first 256 KB
+      const headBuf = await file.slice(0, Math.min(file.size, 262144)).arrayBuffer();
+      const u8 = new Uint8Array(headBuf);
+      if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+        const ver = u8[3]; // 3 or 4
+        const tagSize = ((u8[6] & 0x7F) << 21) | ((u8[7] & 0x7F) << 14) | ((u8[8] & 0x7F) << 7) | (u8[9] & 0x7F);
+        let pos = 10;
+        const limit = Math.min(u8.length - 10, 10 + tagSize);
+        // Skip extended header if present
+        if (u8[5] & 0x40) {
+          const extSize = (u8[10] << 24) | (u8[11] << 16) | (u8[12] << 8) | u8[13];
+          pos += Math.max(0, extSize);
+        }
+        while (pos + 10 < limit) {
+          const fid = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+          if (!/^[A-Z0-9]{4}$/.test(fid)) break;
+          const fSize = ver === 4
+            ? ((u8[pos + 4] & 0x7F) << 21) | ((u8[pos + 5] & 0x7F) << 14) | ((u8[pos + 6] & 0x7F) << 7) | (u8[pos + 7] & 0x7F)
+            : ((u8[pos + 4] << 24) | (u8[pos + 5] << 16) | (u8[pos + 6] << 8) | u8[pos + 7]) >>> 0;
+          if (fSize <= 0 || pos + 10 + fSize > u8.length) break;
+          if (fid === "TIT2" && !out.title) out.title = decodeId3FrameText(u8.slice(pos + 10, pos + 10 + fSize));
+          if (fid === "TPE1" && !out.artist) out.artist = decodeId3FrameText(u8.slice(pos + 10, pos + 10 + fSize));
+          pos += 10 + fSize;
+          if (out.title && out.artist) break;
+        }
+      }
+
+      // 2. Fallback to ID3v1 (last 128 bytes)
+      if ((!out.title || !out.artist) && file.size > 128) {
+        const tailBuf = await file.slice(file.size - 128).arrayBuffer();
+        const t8 = new Uint8Array(tailBuf);
+        if (t8[0] === 0x54 && t8[1] === 0x41 && t8[2] === 0x47) { // "TAG"
+          const dec = new TextDecoder("latin1");
+          if (!out.title) out.title = dec.decode(t8.slice(3, 33)).replace(/\0/g, "").trim();
+          if (!out.artist) out.artist = dec.decode(t8.slice(33, 63)).replace(/\0/g, "").trim();
+        }
+      }
+    } catch (_) {}
+
+    // Clean junk website tags inside ID3 fields (very common in downloaded MP3s!)
+    const stripJunk = s => String(s || "")
+      .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "")
+      .replace(/\[[^\]]*(?:music|fa|320|128|download|ir|com|net|org)[^\]]*\]/gi, "")
+      .replace(/\([^)]*(?:music|fa|320|128|download|ir|com|official|audio|video|lyrics)[^)]*\)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    out.title = stripJunk(out.title);
+    out.artist = stripJunk(out.artist);
+    return out;
+  }
+
+  function parseSongFilename(fileName) {
+    let base = String(fileName || "").replace(/\.[^.]+$/, "");
+    base = base
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\([^)]*(?:official|audio|video|lyrics|hq|hd|320|128|kbps|remix|music|download|ir)[^)]*\)/gi, " ")
+      .replace(/\b(?:320kbps|128kbps|320|128|musicfa|nex1music|upmusics|rozmusic|svmusic|musicdel|ahangify|telegram|channel)\b/gi, " ")
+      .replace(/^\s*\d{1,3}\s*[-._)]\s*/, "")
+      .replace(/_/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (base.includes(" - ")) {
+      const parts = base.split(" - ").map(s => s.trim()).filter(Boolean);
+      return { artist: parts[0] || "", title: parts.slice(1).join(" - ") || base };
+    }
+    if (base.includes("-")) {
+      const parts = base.split("-").map(s => s.trim()).filter(Boolean);
+      if (parts.length === 2 && parts[0].length >= 2 && parts[1].length >= 2) {
+        return { artist: parts[0], title: parts[1] };
+      }
+    }
+    return { artist: "", title: base || "My Song" };
+  }
 
   function getSongKey(song = currentSong) {
     if (!song) return "";
-    return `${(song.title || "").toLowerCase()}__${(song.artist || "").toLowerCase()}`;
+    return song.id || `${(song.title || "").toLowerCase()}__${(song.artist || "").toLowerCase()}`;
   }
 
   function getSongLinesArray(song = currentSong) {
@@ -3125,9 +3001,15 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
   function parseLrc(lrcText) {
     const lines = [];
     for (const raw of String(lrcText || "").split(/\r?\n/)) {
-      const m = raw.match(/^\[(\d{1,2}:\d{2}(?:\.\d{1,3})?)\]\s*(.*)$/);
-      if (m && m[2].trim()) lines.push({ time: timeStrToSec(m[1]), text: m[2].trim() });
+      const tsMatches = Array.from(raw.matchAll(/\[(\d{1,2}:\d{2}(?:\.\d{1,3})?)\]/g));
+      if (!tsMatches.length) continue;
+      const txt = raw.replace(/\[[^\]]+\]/g, "").trim();
+      if (!txt) continue;
+      for (const m of tsMatches) {
+        lines.push({ time: timeStrToSec(m[1]), text: txt });
+      }
     }
+    lines.sort((a, b) => a.time - b.time);
     return lines;
   }
 
@@ -3135,218 +3017,216 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
     return String(s || "").toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   }
 
-  async function searchItunesSongs(q) {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=10`);
-    if (!res.ok) throw new Error("iTunes HTTP " + res.status);
-    const data = await res.json();
-    return (data.results || []).map(r => ({
-      title: r.trackName || "",
-      artist: r.artistName || "",
-      album: r.collectionName || "",
-      cover: (r.artworkUrl100 || "").replace("100x100", "200x200"),
-      previewUrl: r.previewUrl || "",
-      durationSec: r.trackTimeMillis ? Math.round(r.trackTimeMillis / 1000) : 0,
-      plainLyrics: "",
-      syncedLines: []
-    })).filter(x => x.title);
-  }
+  async function fetchSyncedLyricsForSong(title, artist, durationSec = 0) {
+    const cleanTitle = String(title || "").replace(/\s*\([^)]*(?:remaster|version|edit|feat|ft|live|remix)[^)]*\)/gi, "").trim();
+    const cleanArtist = String(artist || "").split(/[,&]|feat\.|ft\./i)[0].trim();
 
-  async function searchLrclibSongs(q) {
-    const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
-    if (!res.ok) throw new Error("LRCLIB HTTP " + res.status);
-    const data = await res.json();
-    return (Array.isArray(data) ? data : [])
-      .filter(t => t.syncedLyrics || t.plainLyrics)
-      .slice(0, 10)
-      .map(t => ({
-        title: t.trackName || t.name || "",
-        artist: t.artistName || "",
-        album: t.albumName || "",
-        cover: "",
-        previewUrl: "",
-        durationSec: Math.round(t.duration || 0),
-        plainLyrics: t.plainLyrics || "",
-        syncedLines: t.syncedLyrics ? parseLrc(t.syncedLyrics) : []
-      }));
-  }
+    // 1. Exact LRCLIB /api/get (returns best duration-matched Synced LRC!)
+    if (cleanTitle && cleanArtist) {
+      try {
+        const qs = new URLSearchParams({ track_name: cleanTitle, artist_name: cleanArtist });
+        if (durationSec > 20) qs.set("duration", String(Math.round(durationSec)));
+        const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d && (d.syncedLyrics || d.plainLyrics)) {
+            return {
+              title: d.trackName || title,
+              artist: d.artistName || artist,
+              plainLyrics: d.plainLyrics || "",
+              syncedLines: d.syncedLyrics ? parseLrc(d.syncedLyrics) : []
+            };
+          }
+        }
+      } catch (_) {}
+    }
 
-  async function fetchLyricsForTrack(title, artist) {
-    const cleanTitle = title.replace(/\s*\([^)]*(?:remaster|version|edit|feat|ft|live|remix)[^)]*\)/gi, "").trim();
-    const cleanArtist = artist.split(/[,&]|feat\.|ft\./i)[0].trim();
+    // 2. LRCLIB /api/search (preferring syncedLyrics + closest duration!)
+    const queries = [];
+    if (cleanArtist && cleanTitle) queries.push(`${cleanArtist} ${cleanTitle}`);
+    if (cleanTitle) queries.push(cleanTitle);
 
-    // 1. Exact LRCLIB search by artist + track
-    try {
-      const list = await searchLrclibSongs(`${cleanArtist} ${cleanTitle}`);
-      if (list.length) {
+    for (const q of queries) {
+      try {
+        const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        if (!r.ok) continue;
+        const arr = await r.json();
+        const candidates = (Array.isArray(arr) ? arr : []).filter(t => t.syncedLyrics || t.plainLyrics);
+        if (!candidates.length) continue;
+
         const nt = normSongStr(cleanTitle);
         const na = normSongStr(cleanArtist);
-        const best = list.find(x => normSongStr(x.title).includes(nt) && normSongStr(x.artist).includes(na))
-          || list.find(x => normSongStr(x.title).includes(nt))
-          || list[0];
-        if (best && (best.syncedLines.length || best.plainLyrics)) {
-          return { plainLyrics: best.plainLyrics, syncedLines: best.syncedLines };
-        }
-      }
-    } catch (_) {}
+        candidates.sort((a, b) => {
+          const scoreOf = x => {
+            let s = 0;
+            if (x.syncedLyrics) s += 120; // Strongly prefer timestamp-synced LRC!
+            if (nt && normSongStr(x.trackName).includes(nt)) s += 50;
+            if (na && normSongStr(x.artistName).includes(na)) s += 40;
+            if (durationSec > 20 && x.duration) {
+              const diff = Math.abs(x.duration - durationSec);
+              if (diff <= 3) s += 60;
+              else if (diff <= 10) s += 30;
+              else s -= Math.min(30, diff / 2);
+            }
+            return s;
+          };
+          return scoreOf(b) - scoreOf(a);
+        });
+        const best = candidates[0];
+        return {
+          title: best.trackName || title,
+          artist: best.artistName || artist,
+          plainLyrics: best.plainLyrics || "",
+          syncedLines: best.syncedLyrics ? parseLrc(best.syncedLyrics) : []
+        };
+      } catch (_) {}
+    }
 
-    // 2. Fallback: free lyrics.ovh API (CORS *)
-    try {
-      const r = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`);
-      if (r.ok) {
-        const d = await r.json();
-        if (d.lyrics && d.lyrics.trim().length > 30) {
-          return { plainLyrics: d.lyrics.trim(), syncedLines: [] };
+    // 3. Fallback: lyrics.ovh (plain lyrics)
+    if (cleanTitle && cleanArtist) {
+      try {
+        const r = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.lyrics && d.lyrics.trim().length > 30) {
+            return { title, artist, plainLyrics: d.lyrics.trim(), syncedLines: [] };
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
-    return { plainLyrics: "", syncedLines: [] };
+    return { title, artist, plainLyrics: "", syncedLines: [] };
   }
 
-  async function searchSongsCombined() {
-    const q = songSearchInput.value.trim();
-    if (!q) { showToast("اسم آهنگ یا خواننده را وارد کن"); return; }
-
-    songResultsList.innerHTML = `<div class="muted-sm" style="text-align:center; padding:12px;"><div class="spinner"></div>در حال جست‌وجوی آهنگ و لیریک...</div>`;
-
-    const [itRes, lrcRes] = await Promise.allSettled([searchItunesSongs(q), searchLrclibSongs(q)]);
-    const itunesList = itRes.status === "fulfilled" ? itRes.value : [];
-    const lrcList = lrcRes.status === "fulfilled" ? lrcRes.value : [];
-
-    // Merge results: iTunes gives audio preview + cover art; LRCLIB attaches synced/plain lyrics
-    const merged = [];
-    const seenKeys = new Set();
-
-    for (const it of itunesList) {
-      const nt = normSongStr(it.title);
-      const na = normSongStr(it.artist);
-      const key = `${nt}__${na}`;
-      if (seenKeys.has(key)) continue;
-      seenKeys.add(key);
-
-      const matchLrc = lrcList.find(l => normSongStr(l.title) === nt && normSongStr(l.artist).includes(na.split(" ")[0]))
-        || lrcList.find(l => normSongStr(l.title).includes(nt) && normSongStr(l.artist).includes(na.split(" ")[0]));
-      if (matchLrc) {
-        it.plainLyrics = matchLrc.plainLyrics;
-        it.syncedLines = matchLrc.syncedLines;
-      }
-      merged.push(it);
-    }
-
-    // Add any remaining LRCLIB tracks not in iTunes results
-    for (const l of lrcList) {
-      const key = `${normSongStr(l.title)}__${normSongStr(l.artist)}`;
-      if (seenKeys.has(key)) continue;
-      seenKeys.add(key);
-      merged.push(l);
-    }
-
-    if (!merged.length) {
-      songResultsList.innerHTML = `<div class="muted-sm" style="text-align:center;">آهنگی پیدا نشد — املای اسم آهنگ را چک کن یا از «📋 پیست دستی متن» استفاده کن.</div>`;
+  function renderSongLibrary() {
+    const lib = state.songs.library || [];
+    songLibraryList.innerHTML = "";
+    if (!lib.length) {
+      songLibraryList.innerHTML = `<div class="muted-xs" style="text-align:center; padding:6px;">هنوز آهنگی اضافه نکرده‌ای — دکمه آبی «🎵 افزودن آهنگ از گوشی» را بزن.</div>`;
       return;
     }
 
-    songResultsList.innerHTML = "";
-    merged.slice(0, 10).forEach(tr => {
+    lib.forEach(s => {
       const card = document.createElement("div");
-      card.className = "news-item-card";
-      const durTxt = tr.durationSec ? ` • ${formatTime(tr.durationSec)}` : "";
+      card.className = "song-lib-card" + (currentSong?.id === s.id ? " active" : "");
+      const hasSynced = Boolean(s.syncedLines?.length);
+      const hasPlain = Boolean(s.plainLyrics);
+      const badge = hasSynced ? "⏱ هماهنگ" : (hasPlain ? "📄 متن" : "🎵 صوت");
       card.innerHTML = `
-        <div class="song-result-row">
-          ${tr.cover
-            ? `<img class="song-thumb" src="${escapeHtml(tr.cover)}" loading="lazy" alt="" />`
-            : `<div class="song-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px;">🎵</div>`}
-          <div class="song-result-info">
-            <div class="song-result-title">${escapeHtml(tr.title)}</div>
-            <div class="song-result-artist">${escapeHtml(tr.artist)}${durTxt}</div>
-          </div>
-          <span class="song-play-chip">${tr.previewUrl ? "▶ پخش + متن" : "📄 متن"}</span>
-        </div>`;
-      card.onclick = () => {
-        songResultsList.innerHTML = "";
-        openSongInStudio(tr, true);
+        <span style="font-size:18px; flex-shrink:0;">${currentSong?.id === s.id ? "🔊" : "🎵"}</span>
+        <div class="song-lib-meta">
+          <div class="song-lib-title">${escapeHtml(s.title)}</div>
+          <div class="song-lib-sub">${escapeHtml(s.artist || s.fileName || "")}${s.durationSec ? " • " + formatTime(s.durationSec) : ""}</div>
+        </div>
+        <span class="tag-pill">${badge}</span>
+        <button class="news-del-btn" data-del="${escapeHtml(s.id)}" title="حذف آهنگ">🗑</button>
+      `;
+
+      card.querySelector(".news-del-btn").onclick = async e => {
+        e.stopPropagation();
+        state.songs.library = (state.songs.library || []).filter(x => x.id !== s.id);
+        delete state.songs.lineTranslations[s.id];
+        delete state.songs.analyses[s.id];
+        await idbDelete(`song_audio_${s.id}`).catch(() => {});
+        if (currentSong?.id === s.id) {
+          songAudio.pause();
+          songAudio.removeAttribute("src");
+          currentSong = null;
+          state.songs.activeSongId = "";
+          songStudioCard.style.display = "none";
+        }
+        saveState();
+        renderSongLibrary();
+        showToast("آهنگ حذف شد");
       };
-      songResultsList.appendChild(card);
+
+      card.onclick = () => selectSongFromLibrary(s.id, false);
+      songLibraryList.appendChild(card);
     });
   }
 
-  async function openSongInStudio(song, autoTranslate = true) {
-    currentSong = Object.assign({ title: "Song", artist: "", cover: "", previewUrl: "", plainLyrics: "", syncedLines: [] }, song);
+  async function selectSongFromLibrary(songId, autoFetchAndTranslate = false) {
+    const song = (state.songs.library || []).find(x => x.id === songId);
+    if (!song) return;
+
+    currentSong = song;
+    state.songs.activeSongId = song.id;
     currentSongLineIdx = -1;
     songFaVisible = true;
-    state.songs.lastSong = currentSong;
     saveState();
 
+    renderSongLibrary();
     songStudioCard.style.display = "flex";
-    songTitleDisplay.textContent = currentSong.title;
-    songArtistDisplay.textContent = currentSong.artist || "";
+    songTitleDisplay.textContent = song.title;
+    songArtistDisplay.textContent = song.artist || song.fileName || "";
     songAiAnalysisBox.innerHTML = "";
+    songOffsetVal.textContent = `${(song.syncOffset || 0) >= 0 ? "+" : ""}${Number(song.syncOffset || 0).toFixed(1)}s`;
 
-    if (currentSong.cover) {
-      songCoverImg.src = currentSong.cover;
-      songCoverImg.style.display = "block";
-    } else {
-      songCoverImg.style.display = "none";
-    }
+    // Load full MP3 Blob from IndexedDB!
+    songAudio.pause();
+    if (activeSongObjectUrl) { URL.revokeObjectURL(activeSongObjectUrl); activeSongObjectUrl = ""; }
 
-    // Online Audio Bar + Full Song YouTube Link
-    const ytQuery = encodeURIComponent(`${currentSong.artist} ${currentSong.title} official audio lyrics`);
-    songYoutubeLink.href = `https://www.youtube.com/results?search_query=${ytQuery}`;
-    songAudioWrap.style.display = "flex";
+    if (song.hasAudioBlob) {
+      const blob = await idbGet(`song_audio_${song.id}`).catch(() => null);
+      if (blob) {
+        activeSongObjectUrl = URL.createObjectURL(blob);
+        songAudio.src = activeSongObjectUrl;
+        songAudio.playbackRate = Number(songSpeedSelect.value) || 1;
+        songAudioWrap.style.display = "flex";
+        songPlayBtn.textContent = "▶";
+        songCurTime.textContent = "00:00";
+        songDurTime.textContent = song.durationSec ? formatTime(song.durationSec) : "00:00";
+        songSeekSlider.value = 0;
 
-    if (currentSong.previewUrl) {
-      songAudio.style.display = "block";
-      songAudio.src = currentSong.previewUrl;
-      songAudioHint.textContent = "🎧 پخش آنلاین نمونه صوتی (برای نسخه کامل دکمه یوتیوب را بزن)";
-    } else {
-      // Try fetching previewUrl in background from iTunes!
-      songAudio.style.display = "none";
-      songAudio.removeAttribute("src");
-      songAudioHint.textContent = "⏳ در حال پیدا کردن فایل پخش آنلاین...";
-      searchItunesSongs(`${currentSong.artist} ${currentSong.title}`).then(list => {
-        const hit = list.find(x => x.previewUrl);
-        if (hit && currentSong && getSongKey(currentSong) === getSongKey(song)) {
-          currentSong.previewUrl = hit.previewUrl;
-          if (!currentSong.cover && hit.cover) {
-            currentSong.cover = hit.cover;
-            songCoverImg.src = hit.cover;
-            songCoverImg.style.display = "block";
+        songAudio.onloadedmetadata = () => {
+          if (songAudio.duration && isFinite(songAudio.duration)) {
+            song.durationSec = Math.round(songAudio.duration);
+            songDurTime.textContent = formatTime(song.durationSec);
+            saveState();
+            renderSongLibrary();
           }
-          songAudio.style.display = "block";
-          songAudio.src = hit.previewUrl;
-          songAudioHint.textContent = "🎧 پخش آنلاین نمونه صوتی آماده است";
-          state.songs.lastSong = currentSong;
-          saveState();
-        } else {
-          songAudioHint.textContent = "برای شنیدن آهنگ روی «▶ پخش کامل در یوتیوب» بزن";
-        }
-      }).catch(() => {
-        songAudioHint.textContent = "برای شنیدن آهنگ روی «▶ پخش کامل در یوتیوب» بزن";
-      });
+        };
+      } else {
+        songAudioWrap.style.display = "none";
+      }
+    } else {
+      songAudioWrap.style.display = "none";
     }
 
-    // Ensure English lyrics are loaded
-    let lines = getSongLinesArray(currentSong);
-    if (!lines.length) {
-      songLyricsContainer.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div class="muted-sm">در حال دریافت متن انگلیسی آهنگ...</div></div>`;
-      const fetched = await fetchLyricsForTrack(currentSong.title, currentSong.artist);
-      currentSong.plainLyrics = fetched.plainLyrics;
-      currentSong.syncedLines = fetched.syncedLines;
-      state.songs.lastSong = currentSong;
-      saveState();
-      lines = getSongLinesArray(currentSong);
+    // Auto-fetch synced lyrics if missing!
+    let lines = getSongLinesArray(song);
+    if (autoFetchAndTranslate && !lines.length) {
+      songLyricsStatus.style.display = "block";
+      songLyricsStatus.textContent = `🔍 در حال جست‌وجوی خودکار لیریک هماهنگ برای «${song.title}»...`;
+      songLyricsContainer.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div></div>`;
+      const found = await fetchSyncedLyricsForSong(song.title, song.artist, song.durationSec || 0);
+      if (found.syncedLines.length || found.plainLyrics) {
+        song.title = found.title || song.title;
+        song.artist = found.artist || song.artist;
+        song.syncedLines = found.syncedLines;
+        song.plainLyrics = found.plainLyrics;
+        songTitleDisplay.textContent = song.title;
+        songArtistDisplay.textContent = song.artist || "";
+        saveState();
+        renderSongLibrary();
+        showToast(found.syncedLines.length ? "⏱ لیریک زمان‌دار هماهنگ با آهنگ پیدا شد!" : "📄 متن آهنگ پیدا شد!");
+      } else {
+        showToast("متن آهنگ خودکار پیدا نشد — روی «✏️ اصلاح نام» بزن");
+      }
+      songLyricsStatus.style.display = "none";
+      lines = getSongLinesArray(song);
     }
 
     renderSongLyrics();
 
-    const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-    const cachedAnalysis = state.songs.analyses[getSongKey(currentSong)];
+    const tag = `Lingua::Songs::${song.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+    const cachedAnalysis = state.songs.analyses[getSongKey(song)];
     if (cachedAnalysis) renderSongAnalysis(cachedAnalysis, tag);
 
-    // Automatically translate every single line into Persian if not cached yet!
-    const sKey = getSongKey(currentSong);
-    const hasCachedFa = Array.isArray(state.songs.lineTranslations?.[sKey]) && state.songs.lineTranslations[sKey].some(Boolean);
-    if (autoTranslate && lines.length && !hasCachedFa) {
+    // Auto-translate line-by-line into Persian right under every English line!
+    const sKey = getSongKey(song);
+    const hasFa = Array.isArray(state.songs.lineTranslations?.[sKey]) && state.songs.lineTranslations[sKey].some(Boolean);
+    if (autoFetchAndTranslate && lines.length && !hasFa) {
       translateAllSongLines(false);
     }
   }
@@ -3357,15 +3237,21 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
     const sKey = getSongKey(currentSong);
     const faLines = state.songs.lineTranslations?.[sKey] || [];
     const hasFa = Array.isArray(faLines) && faLines.some(Boolean);
+    const isSynced = Boolean(currentSong.syncedLines?.length);
     const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
 
+    songSyncBadge.style.display = isSynced ? "inline-block" : "none";
+    songSyncOffsetBar.style.display = (isSynced && currentSong.hasAudioBlob) ? "flex" : "none";
     toggleSongFaBtn.style.display = hasFa ? "inline-flex" : "none";
     toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
     songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
     songLyricsContainer.innerHTML = "";
 
     if (!lines.length) {
-      songLyricsContainer.innerHTML = `<div class="muted-sm" style="text-align:center; padding:16px;">متن انگلیسی این آهنگ در سرور رایگان پیدا نشد — می‌توانی با دکمه «📋 پیست دستی متن» متنش را پیست کنی تا ترجمه خط‌به‌خط شود.</div>`;
+      songLyricsContainer.innerHTML = `<div class="muted-sm" style="text-align:center; padding:16px; line-height:1.8;">
+        متن این آهنگ هنوز پیدا نشده.<br>
+        روی <b>«✏️ اصلاح نام / جست‌وجوی مجدد لیریک»</b> بزن و اسم انگلیسی آهنگ (مثلاً <code>Die With A Smile</code>) را وارد کن تا لیریک هماهنگ و ترجمه‌اش بیاید!
+      </div>`;
       return;
     }
 
@@ -3382,15 +3268,175 @@ Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
         </div>
         ${fa ? `<div class="lyric-fa-txt">${escapeHtml(fa)}</div>` : ""}
       `;
+      div.onclick = e => {
+        if (e.target.closest(".w-tok")) return;
+        if (ln.time !== null && songAudio.src) {
+          const offset = Number(currentSong.syncOffset || 0);
+          songAudio.currentTime = Math.max(0, ln.time - offset);
+          songAudio.play().catch(() => {});
+        }
+      };
       frag.appendChild(div);
     });
     songLyricsContainer.appendChild(frag);
   }
 
+  // Upload Full MP3 File(s) -> Save in IndexedDB -> Read ID3 -> Auto-Fetch Synced LRC -> Auto-Translate!
+  document.getElementById("songUploadBtn").onclick = () => songFileInput.click();
+  songFileInput.onchange = async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+
+    if (!state.songs.library) state.songs.library = [];
+    let lastId = "";
+
+    for (const f of files) {
+      const id = "song_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      await idbPut(`song_audio_${id}`, f);
+
+      const id3 = await readMp3Id3Tags(f);
+      const parsedName = parseSongFilename(f.name);
+      const title = id3.title || parsedName.title;
+      const artist = id3.artist || parsedName.artist;
+
+      const rec = {
+        id,
+        title,
+        artist,
+        fileName: f.name,
+        hasAudioBlob: true,
+        durationSec: 0,
+        plainLyrics: "",
+        syncedLines: [],
+        syncOffset: 0,
+        addedAt: new Date().toISOString()
+      };
+      state.songs.library.unshift(rec);
+      lastId = id;
+    }
+
+    saveState();
+    renderSongLibrary();
+    showToast(`🎵 ${files.length} آهنگ روی گوشی ذخیره شد — در حال پیدا کردن لیریک هماهنگ...`);
+    if (lastId) selectSongFromLibrary(lastId, true);
+  };
+
+  // Custom Song Audio Player Controls + Real-Time Karaoke Sync!
+  songPlayBtn.onclick = () => {
+    if (!songAudio.src) return;
+    if (songAudio.paused) songAudio.play().catch(() => {});
+    else songAudio.pause();
+  };
+  songAudio.onplay = () => { songPlayBtn.textContent = "⏸"; };
+  songAudio.onpause = () => { songPlayBtn.textContent = "▶"; };
+  document.getElementById("songBack5Btn").onclick = () => { songAudio.currentTime = Math.max(0, songAudio.currentTime - 5); };
+  document.getElementById("songFwd5Btn").onclick = () => { songAudio.currentTime = Math.min(songAudio.duration || 0, songAudio.currentTime + 5); };
+  songSpeedSelect.onchange = () => { songAudio.playbackRate = Number(songSpeedSelect.value) || 1; };
+  songSeekSlider.oninput = () => {
+    if (songAudio.duration) songAudio.currentTime = (Number(songSeekSlider.value) / 100) * songAudio.duration;
+  };
+
+  function adjustSongOffset(delta, reset = false) {
+    if (!currentSong) return;
+    currentSong.syncOffset = reset ? 0 : Math.round(((currentSong.syncOffset || 0) + delta) * 10) / 10;
+    songOffsetVal.textContent = `${currentSong.syncOffset >= 0 ? "+" : ""}${currentSong.syncOffset.toFixed(1)}s`;
+    saveState();
+  }
+  document.getElementById("songOffsetMinusBtn").onclick = () => adjustSongOffset(-0.5);
+  document.getElementById("songOffsetPlusBtn").onclick = () => adjustSongOffset(0.5);
+  document.getElementById("songOffsetResetBtn").onclick = () => adjustSongOffset(0, true);
+
+  songAudio.ontimeupdate = () => {
+    const cur = songAudio.currentTime || 0;
+    const dur = songAudio.duration || 0;
+    songCurTime.textContent = formatTime(cur);
+    if (dur) {
+      songDurTime.textContent = formatTime(dur);
+      songSeekSlider.value = (cur / dur) * 100;
+    }
+
+    if (!currentSong?.syncedLines?.length) return;
+    const adjT = cur + Number(currentSong.syncOffset || 0);
+    let found = -1;
+    for (let i = 0; i < currentSong.syncedLines.length; i++) {
+      if (adjT >= currentSong.syncedLines[i].time) found = i;
+      else break;
+    }
+    if (found !== currentSongLineIdx) {
+      currentSongLineIdx = found;
+      songLyricsContainer.querySelectorAll(".lyric-line.current").forEach(el => el.classList.remove("current"));
+      if (found >= 0) {
+        const el = songLyricsContainer.querySelector(`.lyric-line[data-idx="${found}"]`);
+        if (el) {
+          el.classList.add("current");
+          el.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }
+    }
+  };
+
+  // Fix Title / Re-Fetch Synced Lyrics Modal (useful if MP3 filename was generic like Track01.mp3)
+  document.getElementById("songFixLyricsBtn").onclick = () => {
+    if (!currentSong) return;
+    openManualModal("✏️ اصلاح نام آهنگ و جست‌وجوی لیریک هماهنگ", [
+      { id: "mFixTitle", label: "نام دقیق آهنگ (انگلیسی):", placeholder: "مثلاً: Die With A Smile" },
+      { id: "mFixArtist", label: "نام خواننده (اختیاری):", placeholder: "مثلاً: Lady Gaga" }
+    ], vals => {
+      const nt = (vals.mFixTitle || "").trim();
+      const na = (vals.mFixArtist || "").trim();
+      if (!nt) { showToast("نام آهنگ را وارد کن"); return false; }
+      currentSong.title = nt;
+      currentSong.artist = na;
+      currentSong.syncedLines = [];
+      currentSong.plainLyrics = "";
+      delete state.songs.lineTranslations[getSongKey(currentSong)];
+      saveState();
+      selectSongFromLibrary(currentSong.id, true);
+      return true;
+    });
+    setTimeout(() => {
+      const tEl = document.getElementById("mFixTitle");
+      const aEl = document.getElementById("mFixArtist");
+      if (tEl) tEl.value = currentSong.title || "";
+      if (aEl) aEl.value = currentSong.artist || "";
+    }, 20);
+  };
+
+  document.getElementById("songManualPasteBtn").onclick = () => {
+    openManualModal("📋 وارد کردن دستی متن آهنگ", [
+      { id: "mSongTitle", label: "نام آهنگ:", placeholder: "مثلاً: Another Love" },
+      { id: "mSongArtist", label: "خواننده (اختیاری):", placeholder: "مثلاً: Tom Odell" },
+      { id: "mSongLyrics", label: "متن انگلیسی آهنگ (ساده یا فرمت زمان‌دار LRC):", type: "textarea", placeholder: "متن آهنگ را اینجا پیست کن..." }
+    ], vals => {
+      if (!vals.mSongLyrics.trim()) { showToast("متن خالی است"); return false; }
+      const raw = vals.mSongLyrics.trim();
+      const parsedLrc = parseLrc(raw);
+      const id = "song_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const rec = {
+        id,
+        title: vals.mSongTitle.trim() || "My Song",
+        artist: vals.mSongArtist.trim() || "",
+        fileName: "متن دستی",
+        hasAudioBlob: false,
+        durationSec: 0,
+        plainLyrics: parsedLrc.length ? "" : raw,
+        syncedLines: parsedLrc,
+        syncOffset: 0,
+        addedAt: new Date().toISOString()
+      };
+      if (!state.songs.library) state.songs.library = [];
+      state.songs.library.unshift(rec);
+      saveState();
+      selectSongFromLibrary(id, true);
+      return true;
+    });
+  };
+
   async function translateAllSongLines(force = true) {
     if (!currentSong || songTranslating) return;
     const lines = getSongLinesArray(currentSong);
-    if (!lines.length) { showToast("متن آهنگی برای ترجمه وجود ندارد"); return; }
+    if (!lines.length) { showToast("اول متن انگلیسی آهنگ پیدا یا وارد شود"); return; }
 
     const sKey = getSongKey(currentSong);
     if (!force && state.songs.lineTranslations?.[sKey]?.some(Boolean)) {
@@ -3428,7 +3474,6 @@ ${JSON.stringify(slice)}`;
         } catch (_) {}
       }
 
-      // Free Google Translate fallback if Gemini wasn't configured or failed
       if (!usedGemini) {
         const BATCH = 12;
         for (let start = 0; start < enTexts.length; start += BATCH) {
@@ -3462,26 +3507,6 @@ ${JSON.stringify(slice)}`;
     songFaVisible = !songFaVisible;
     songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
     toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
-  };
-
-  document.getElementById("songSearchBtn").onclick = searchSongsCombined;
-  songSearchInput.addEventListener("keydown", e => { if (e.key === "Enter") searchSongsCombined(); });
-
-  document.getElementById("songManualPasteBtn").onclick = () => {
-    openManualModal("📋 وارد کردن دستی متن آهنگ", [
-      { id: "mSongTitle", label: "نام آهنگ:", placeholder: "مثلاً: Another Love" },
-      { id: "mSongArtist", label: "خواننده (اختیاری):", placeholder: "مثلاً: Tom Odell" },
-      { id: "mSongLyrics", label: "متن انگلیسی آهنگ:", type: "textarea", placeholder: "متن آهنگ را اینجا پیست کن..." }
-    ], vals => {
-      if (!vals.mSongLyrics.trim()) { showToast("متن خالی است"); return false; }
-      openSongInStudio({
-        title: vals.mSongTitle.trim() || "My Song",
-        artist: vals.mSongArtist.trim() || "",
-        plainLyrics: vals.mSongLyrics.trim(),
-        syncedLines: []
-      }, true);
-      return true;
-    });
   };
 
   function renderSongAnalysis(data, tag) {
@@ -3527,7 +3552,7 @@ ${JSON.stringify(slice)}`;
     if (!currentSong) return;
     if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
     const rawLyrics = getSongLinesArray(currentSong).map(l => l.text).join("\n");
-    if (!rawLyrics.trim()) return;
+    if (!rawLyrics.trim()) { showToast("ابتدا متن آهنگ بارگذاری شود"); return; }
     songAiAnalysisBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال تحلیل اصطلاحات آهنگ...</div>`;
     try {
       const { text } = await callGeminiSmart({
@@ -3907,7 +3932,7 @@ Subtitles:\n${compact}`,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v4_backup_${todayISO()}.json`;
+    a.download = `lingua_studio_v5_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("⬇ فایل پشتیبان دانلود شد");
@@ -3957,7 +3982,9 @@ Subtitles:\n${compact}`,
   function bootUI() {
     updateTopBadges();
     selectTacticsUnit(state.tactics.activeUnit || 1);
-    if (state.songs.lastSong) openSongInStudio(state.songs.lastSong, false);
+    renderNewsHome();
+    renderSongLibrary();
+    if (state.songs.activeSongId) selectSongFromLibrary(state.songs.activeSongId, false);
     renderAnkiList();
   }
 

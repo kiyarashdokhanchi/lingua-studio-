@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Lingua Studio v4 — استاد هوشمند زبان (Tactics، News in Levels، آهنگ دوزبانه، فیلم)</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css?v=4" />
+</head>
+<body>
+  <!-- Sticky Top App Bar -->
+  <header class="top-bar">
+    <div class="top-right">
+      <div class="app-logo">
+        <span class="logo-dot">🎧</span>
+        <span class="logo-text">Lingua Studio</span><span class="ver-tag">v4</span>
+      </div>
+      <span class="pill streak" id="streakPill">🔥 0 روز</span>
+    </div>
+    <div class="top-left">
+      <button class="btn sm primary" id="installPwaBtn" style="display:none;">📲 نصب اپ</button>
+      <button class="icon-btn" id="openSettingsBtn" title="تنظیمات و کلید API">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable View Container -->
+  <main class="main-views" id="mainViews">
+
+    <!-- ==================== VIEW 1: TACTICS FOR LISTENING ==================== -->
+    <section class="view active" id="viewTactics">
+      <!-- Volume & Progress Header Card -->
+      <div class="card hero-card">
+        <div class="row-between wrap">
+          <div>
+            <h2 class="card-title">📘 Tactics for Listening</h2>
+            <p class="muted-sm" id="tacticsPlanSummary">قفل آزمون فعال • تا آزمون یونیت را پاس نکنی بعدی باز نمی‌شود</p>
+          </div>
+          <select id="tacticsVolumeSelect" class="form-select sm">
+            <option value="basic">جلد ۱ — Basic (۲۴ یونیت)</option>
+            <option value="developing">جلد ۲ — Developing (۲۴ یونیت)</option>
+            <option value="expanding">جلد ۳ — Expanding (۲۴ یونیت)</option>
+          </select>
+        </div>
+
+        <div class="progress-wrap-box">
+          <div class="row-between muted-xs">
+            <span id="tacticsProgressLabel">0 از 24 یونیت پاس‌شده</span>
+            <span id="tacticsProgressPct">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-val" id="tacticsProgressFill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="row-between wrap gap-6">
+          <div class="row gap-6 wrap">
+            <button class="btn sm" id="toggleUnitsGridBtn">📅 لیست ۲۴ یونیت</button>
+            <button class="btn sm purple" id="openVocabDbBtn">📚 بانک کلمات کتاب (PDF/عکس)</button>
+          </div>
+          <button class="btn sm amber" id="unlockNextDayBtn" style="display:none;">🔓 باز کردن قفل روزانه</button>
+        </div>
+
+        <!-- Collapsible 24-Unit Grid -->
+        <div class="units-grid" id="unitsGrid" style="display:none;"></div>
+      </div>
+
+      <!-- Active Unit Workspace -->
+      <div class="card" id="activeUnitCard">
+        <div class="row-between wrap gap-8">
+          <div>
+            <div class="row gap-6 wrap">
+              <span class="tag-pill" id="activeUnitBadge">BASIC • Unit 1</span>
+              <span class="pill green" id="activeUnitVocabCountPill">📚 0 لغت در بانک</span>
+              <span class="pill" id="activeUnitScorePill" style="display:none;"></span>
+            </div>
+            <h3 class="unit-heading" id="activeUnitTitle">Introductions and Names</h3>
+          </div>
+          <div class="row gap-6 wrap">
+            <button class="btn sm" id="addAudioFilesBtn">🎵 صوت (MP3)</button>
+            <button class="btn sm" id="addBookPhotoBtn">📷 عکس صفحه کتاب</button>
+          </div>
+          <input type="file" id="unitAudioInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden />
+          <input type="file" id="unitPhotoInput" accept="image/*" multiple hidden />
+        </div>
+
+        <!-- Attached Audio Tracks List -->
+        <div class="tracks-strip" id="unitTracksStrip"></div>
+
+        <!-- Custom Listening Audio Player with Speed & A-B Loop -->
+        <div class="audio-player-box" id="audioPlayerBox">
+          <audio id="tacticsAudio" preload="metadata"></audio>
+          <div class="audio-now-label" id="audioNowLabel">فایل صوتی این یونیت را اضافه کن (روی گوشی ذخیره می‌ماند)</div>
+          <div class="audio-seek-row">
+            <span class="mono-time" id="audioCurTime">00:00</span>
+            <input type="range" id="audioSeekSlider" min="0" max="100" value="0" step="0.1" class="seek-slider" />
+            <span class="mono-time" id="audioDurTime">00:00</span>
+          </div>
+          <div class="audio-controls-row">
+            <button class="ctrl-pill" id="audioBack5Btn">-5s</button>
+            <button class="ctrl-pill play-big" id="audioPlayBtn">▶</button>
+            <button class="ctrl-pill" id="audioFwd5Btn">+5s</button>
+            <select id="audioSpeedSelect" class="ctrl-select-sm" title="سرعت پخش">
+              <option value="0.65">0.65x</option>
+              <option value="0.75">0.75x</option>
+              <option value="0.85">0.85x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.15">1.15x</option>
+              <option value="1.3">1.3x</option>
+            </select>
+            <button class="ctrl-pill loop-btn" id="audioLoopBtn" title="تکرار خودکار یک جمله (A-B Loop)">🔁 A-B</button>
+          </div>
+          <div class="loop-status" id="audioLoopStatus" style="display:none;"></div>
+        </div>
+
+        <!-- Attached Book Page Photos (supports multiple pages per unit!) -->
+        <div class="book-photos-box" id="bookPhotosBox" style="display:none;">
+          <div class="row-between wrap gap-6">
+            <span class="muted-xs" style="color:#93c5fd; font-weight:700;">📷 عکس‌های صفحات این یونیت (برای تصحیح تمرین و استخراج فلش‌کارت):</span>
+            <button class="mini-btn danger" id="removeActivePhotoBtn">🗑 حذف عکس انتخابی</button>
+          </div>
+          <div class="tracks-strip" id="unitPhotosStrip"></div>
+          <div class="book-photo-preview">
+            <img id="bookPhotoImg" alt="صفحه کتاب Tactics" />
+          </div>
+          <button class="btn green full" id="correctPhotoBtn">✅ تصحیح جواب‌های این صفحه + ساخت فلش‌کارت‌های صفحه</button>
+          <div class="ai-output-box" id="photoCorrectionOutput"></div>
+        </div>
+
+        <!-- Core Unit Learning Actions -->
+        <div class="action-grid-2">
+          <button class="btn purple full" id="genUnitLessonBtn">👨‍🏫 تدریس کامل لغات این یونیت (از بانک کتاب)</button>
+          <button class="btn amber full" id="openUnitExamBtn">📝 آزمون پایان یونیت (برای باز کردن یونیت بعدی)</button>
+        </div>
+        <button class="btn cyan full" id="openUnitTutorToggleBtn">💬 چت آزاد با استاد خصوصی این یونیت</button>
+
+        <!-- Generated Full Unit Vocabulary & Listening Traps -->
+        <div class="ai-output-box" id="unitLessonOutput"></div>
+
+        <!-- Interactive Tactics Tutor Chat -->
+        <div class="tutor-panel" id="unitTutorPanel" style="display:none;">
+          <div class="row-between tutor-bar">
+            <span>👨‍🏫 استاد خصوصی یونیت فعلی</span>
+            <button class="mini-btn" id="clearUnitChatBtn">🗑 پاک کردن چت</button>
+          </div>
+          <div class="quick-chips">
+            <button class="chip-btn unit-chip" data-prompt="کدوم بخش‌های این فایل صوتی اتصال کلمات (Connected Speech) یا لهجه تند داشت که ممکنه نشنیده باشم؟">👂 تله‌های شنیداری صوت</button>
+            <button class="chip-btn unit-chip" data-prompt="متن کامل و ترجمه فارسی این فایل صوتی رو به شکل دوزبانه بگو تا با گوش دادنم چک کنم.">📜 متن دوزبانه صوت</button>
+            <button class="chip-btn unit-chip" data-prompt="گرامر اصلی این یونیت رو خیلی ساده با ۳ مثال توضیح بده.">🧩 گرامر یونیت</button>
+          </div>
+          <div class="chat-feed" id="unitChatFeed"></div>
+          <div class="chat-input-row">
+            <textarea id="unitChatInput" rows="2" placeholder="هر سوالی از صوت یا تمرین کتاب داری بپرس..."></textarea>
+            <button class="btn cyan" id="unitChatSendBtn">ارسال</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: NEWS IN LEVELS (CHRONOLOGICAL FEED + 3 LEVELS) ==================== -->
+    <section class="view" id="viewNews">
+      <div class="card hero-card">
+        <div class="row-between wrap gap-8">
+          <div>
+            <h2 class="card-title">📰 News in Levels</h2>
+            <p class="muted-sm" id="newsSyncMeta">آخرین خبرهای ۳ سطحی پشت‌سرهم مثل خود سایت</p>
+          </div>
+          <div class="row gap-6 wrap">
+            <button class="btn sm" id="openDirectNilUrlBtn" title="باز کردن مستقیم لینک یک خبر از newsinlevels.com">🔗 لینک خبر</button>
+            <button class="btn sm primary" id="refreshNewsBtn">🔄 آپدیت خبرها</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- News Cards Feed (Chronological, no categories, Level 1/2/3 buttons on each card) -->
+      <div id="newsListWrap" class="stack-list"></div>
+
+      <!-- Active News in Levels Reader -->
+      <div class="card" id="newsReaderCard" style="display:none;">
+        <div class="row-between wrap gap-8">
+          <button class="btn sm" id="backToNewsListBtn">→ بازگشت به لیست خبرها</button>
+          <span class="muted-xs" id="newsReaderMeta" style="direction:ltr;"></span>
+        </div>
+
+        <img id="newsReaderHeroImg" class="news-hero-img" style="display:none;" alt="" />
+        <h3 class="en-article-title" id="newsReaderTitle"></h3>
+
+        <!-- Level 1 / Level 2 / Level 3 Switcher -->
+        <div class="level-switcher" id="newsLevelSwitcher">
+          <button class="lvl-btn active" data-lvl="1">Level 1</button>
+          <button class="lvl-btn" data-lvl="2">Level 2</button>
+          <button class="lvl-btn" data-lvl="3">Level 3</button>
+        </div>
+
+        <!-- Audio Read-Aloud Bar with Speed Control -->
+        <div class="news-audio-bar">
+          <button class="ctrl-pill play-big" id="readNewsAloudBtn" style="min-width:44px; padding:6px 10px;">▶</button>
+          <span class="muted-xs" id="newsAudioStatus" style="flex:1; text-align:right;">پخش صوتی خبر با تلفظ انگلیسی</span>
+          <select id="newsAudioSpeed" class="ctrl-select-sm">
+            <option value="0.75">0.75x</option>
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+          </select>
+        </div>
+
+        <div class="tap-hint">💡 روی هر کلمه انگلیسی بزن تا معنی + جمله مثال + ترجمه فارسی مثال باز شود و به Anki برود.</div>
+
+        <!-- Article Body (tappable words + optional inline bilingual sentence translation) -->
+        <div class="en-reader-body" id="newsReaderBody"></div>
+
+        <!-- Faithful Sentence-by-Sentence Translation & Quiz Controls -->
+        <div class="action-grid-2">
+          <button class="btn amber full" id="translateNewsFullBtn">🌐 ترجمه خط‌به‌خط خبر</button>
+          <button class="btn purple full" id="aiQuizNewsBtn">🎯 آزمون درک مطلب خبر (Quiz)</button>
+        </div>
+        <div class="fa-translation-box" id="newsFullFaBox" style="display:none;"></div>
+
+        <!-- Difficult Words Collapsible Section -->
+        <div class="spoiler-box" id="newsDifficultWordsWrap" style="display:none;">
+          <details open>
+            <summary>📚 Difficult Words (کلمات مهم این سطح)</summary>
+            <div id="newsDifficultWordsList" class="stack-list" style="margin-top:9px;"></div>
+          </details>
+        </div>
+
+        <!-- AI Quiz Output -->
+        <div class="ai-output-box" id="newsAiLessonBox"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SONGS & BILINGUAL LYRICS (ONLINE SEARCH + AUDIO) ==================== -->
+    <section class="view" id="viewSongs">
+      <div class="card hero-card">
+        <h2 class="card-title">🎵 یادگیری زبان با آهنگ و لیریک دوزبانه</h2>
+        <p class="muted-sm">اسم آهنگ یا خواننده را سرچ کن تا پخش آنلاین + متن انگلیسی + ترجمه فارسی زیر هر خط یک‌جا بیاید</p>
+
+        <div class="input-row">
+          <input type="text" id="songSearchInput" placeholder="مثلاً: Tom Odell Another Love یا Adele Hello" style="direction:ltr; flex:1;" />
+          <button class="btn primary" id="songSearchBtn">🔍 جست‌وجو</button>
+        </div>
+
+        <div class="row-between wrap gap-6">
+          <span class="muted-xs">روی هر آهنگ در نتایج بزن تا پخش + متن انگلیسی + ترجمه فارسی خودکار باز شود</span>
+          <button class="btn sm" id="songManualPasteBtn">📋 پیست دستی متن</button>
+        </div>
+
+        <div class="stack-list" id="songResultsList"></div>
+      </div>
+
+      <div class="card" id="songStudioCard" style="display:none;">
+        <div class="song-studio-header">
+          <img id="songCoverImg" class="song-cover-lg" style="display:none;" alt="" />
+          <div style="flex:1; min-width:0; direction:ltr; text-align:left;">
+            <h3 id="songTitleDisplay" style="font-size:16px; color:#93c5fd; word-break:break-word;"></h3>
+            <div id="songArtistDisplay" class="muted-xs" style="margin-top:2px;"></div>
+            <div class="row gap-6 wrap" style="margin-top:8px; direction:rtl;">
+              <button class="btn sm amber" id="translateSongLinesBtn">🌐 ترجمه خط‌به‌خط</button>
+              <button class="btn sm" id="toggleSongFaBtn" style="display:none;">👁 مخفی ترجمه</button>
+              <button class="btn sm purple" id="aiAnalyzeSongBtn">👨‍🏫 اصطلاحات و اسلنگ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Playable Audio Bar (iTunes Preview + 1-Tap Full Song on YouTube) -->
+        <div class="audio-player-box" id="songAudioWrap" style="display:none;">
+          <audio id="songAudio" controls preload="metadata" style="width:100%; height:40px;"></audio>
+          <div class="row-between wrap gap-6">
+            <span class="muted-xs" id="songAudioHint">🎧 پخش آنلاین صوت آهنگ</span>
+            <a id="songYoutubeLink" class="mini-btn amber" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">▶ پخش کامل در یوتیوب</a>
+          </div>
+        </div>
+
+        <div class="ai-output-box" id="songAiAnalysisBox"></div>
+
+        <div class="tap-hint">💡 روی هر کلمه انگلیسی متن آهنگ بزن تا معنی + خط آهنگ + ترجمه فارسی به Anki برود.</div>
+        <div id="songLyricsStatus" class="muted-xs" style="display:none; text-align:center; color:#fcd34d; padding:4px;"></div>
+        <div class="lyrics-reader" id="songLyricsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: MOVIES & TV SERIES SUBTITLES ==================== -->
+    <section class="view" id="viewMovies">
+      <div class="card">
+        <h2 class="card-title">🎬 فیلم و سریال (آماده‌سازی قبل از تماشا)</h2>
+        <p class="muted-sm">فایل زیرنویس (<code>.srt</code> یا <code>.vtt</code>) قسمت بعدی سریالت را بده تا قبل از دیدن، ۱۵ لغت و اصطلاح سختش را با ترجمه دیالوگ یاد بگیری.</p>
+
+        <div class="action-grid-2">
+          <button class="btn primary full" id="moviePickSrtBtn">📄 انتخاب زیرنویس (.srt / .vtt)</button>
+          <button class="btn full" id="moviePickVideoBtn">🎥 انتخاب فایل ویدیو (اختیاری)</button>
+          <input type="file" id="movieSrtInput" accept=".srt,.vtt,text/plain" hidden />
+          <input type="file" id="movieVideoInput" accept="video/*,.mp4,.mkv,.webm" hidden />
+        </div>
+      </div>
+
+      <div class="card" id="movieVideoCard" style="display:none; padding:10px;">
+        <video id="movieVideo" controls playsinline style="width:100%; max-height:42vh; border-radius:10px; background:#000;"></video>
+        <div class="movie-live-sub" id="movieLiveSub">زیرنویس تعاملی هنگام پخش اینجا ظاهر می‌شود...</div>
+      </div>
+
+      <div class="card" id="moviePrepCard" style="display:none;">
+        <div class="row-between wrap gap-8">
+          <div style="direction:ltr; text-align:left;">
+            <h3 id="movieSubTitle" style="font-size:14.5px; color:#93c5fd;"></h3>
+            <div id="movieSubStats" class="muted-xs"></div>
+          </div>
+          <button class="btn purple" id="genMoviePrepBtn">✨ استخراج ۱۵ اصطلاح مهم قبل از تماشا</button>
+        </div>
+
+        <div class="ai-output-box" id="moviePrepOutput"></div>
+
+        <div>
+          <input type="text" id="movieScriptSearch" placeholder="جست‌وجو در دیالوگ‌های زیرنویس..." style="width:100%; margin-bottom:8px;" />
+          <div class="script-list" id="movieScriptList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: UNIFIED ANKIDROID DECK ==================== -->
+    <section class="view" id="viewAnki">
+      <div class="card">
+        <div class="row-between wrap gap-8">
+          <div>
+            <h2 class="card-title">🗂️ عرشه یکپارچه AnkiDroid</h2>
+            <p class="muted-sm">پشت هر کارت: معنی فارسی + مثال انگلیسی + ترجمه فارسی مثال (با تگ استاندارد مخفی)</p>
+          </div>
+          <span class="pill green" id="ankiTotalBadge">0 کارت</span>
+        </div>
+
+        <div class="pill-tabs" id="ankiFilterTabs">
+          <button class="pill-tab active" data-src="all">همه</button>
+          <button class="pill-tab" data-src="tactics">Tactics</button>
+          <button class="pill-tab" data-src="news">News in Levels</button>
+          <button class="pill-tab" data-src="songs">آهنگ</button>
+          <button class="pill-tab" data-src="movies">فیلم</button>
+        </div>
+
+        <div class="input-row">
+          <input type="text" id="ankiSearchInput" placeholder="جست‌وجو در کارت‌ها..." style="flex:1;" />
+          <button class="btn green" id="exportAllAnkiCsvBtn">⬇ دانلود CSV برای AnkiDroid</button>
+        </div>
+
+        <label class="setting-row" style="padding-top:4px;">
+          <span class="muted-xs">ثبت تگ‌ها در ستون تگ AnkiDroid (<code>#tags column:3</code> — دیگر روی پشت کارت چاپ نمی‌شود)</span>
+          <input type="checkbox" id="optAnkiIncludeTags" checked />
+        </label>
+      </div>
+
+      <div id="ankiCardsList" class="stack-list"></div>
+
+      <div class="card">
+        <div class="row-between wrap gap-8">
+          <span class="muted-xs">مدیریت عرشه</span>
+          <div class="row gap-6">
+            <button class="btn sm" id="addCustomCardBtn">➕ افزودن کارت دستی</button>
+            <button class="btn sm danger" id="clearAnkiFilteredBtn">🗑 پاک کردن همه کارت‌ها</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Android-Style Tab Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="viewTactics">
+      <span class="nav-ico">🎧</span>
+      <span class="nav-lbl">Tactics</span>
+    </button>
+    <button class="nav-btn" data-view="viewNews">
+      <span class="nav-ico">📰</span>
+      <span class="nav-lbl">اخبار</span>
+    </button>
+    <button class="nav-btn" data-view="viewSongs">
+      <span class="nav-ico">🎵</span>
+      <span class="nav-lbl">آهنگ</span>
+    </button>
+    <button class="nav-btn" data-view="viewMovies">
+      <span class="nav-ico">🎬</span>
+      <span class="nav-lbl">فیلم</span>
+    </button>
+    <button class="nav-btn" data-view="viewAnki">
+      <span class="nav-ico">🗂️</span>
+      <span class="nav-lbl">Anki <b id="navAnkiCount">0</b></span>
+    </button>
+  </nav>
+
+  <!-- Bottom Sheet: Instant Dictionary + Example + Example Persian Translation -> Anki -->
+  <div class="sheet-backdrop" id="wordSheetBackdrop">
+    <div class="bottom-sheet" id="wordSheet">
+      <div class="sheet-handle"></div>
+      <div class="row-between">
+        <div class="row gap-8" style="direction:ltr;">
+          <span class="sheet-word" id="sheetWord">word</span>
+          <button class="icon-btn" id="sheetSpeakBtn" title="تلفظ آمریکایی">🔊</button>
+        </div>
+        <button class="icon-btn" id="closeWordSheetBtn">✕</button>
+      </div>
+      <div class="sheet-meaning" id="sheetMeaning">در حال ترجمه...</div>
+      <div class="sheet-alts" id="sheetAlts"></div>
+      <div class="sheet-context" id="sheetContext"></div>
+      <div class="sheet-context-fa" id="sheetContextFa" style="display:none;"></div>
+      <input type="text" id="sheetEditMeaning" placeholder="معنی فارسی کلمه (قابل ویرایش)..." />
+      <input type="text" id="sheetEditExampleFa" placeholder="ترجمه فارسی جمله مثال (خودکار پر می‌شود، قابل ویرایش)..." />
+      <button class="btn green full" id="sheetSaveAnkiBtn">➕ ذخیره در AnkiDroid (با مثال و ترجمه فارسی)</button>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Book Vocabulary Index Database Manager (Photo / PDF / Manual Import) -->
+  <div class="modal-backdrop" id="vocabDbModal">
+    <div class="modal modal-lg">
+      <div class="row-between">
+        <h3>📚 پایگاه داده کامل کلمات کتاب Tactics</h3>
+        <button class="icon-btn" id="closeVocabDbBtn">✕</button>
+      </div>
+      <p class="muted-sm">
+        کلمات <b>یونیت‌های ۱ تا ۸ جلد Basic</b> (از صفحه ۱۱۰ کتابت) از قبل کامل ثبت شده‌اند. برای بقیه یونیت‌ها (یا جلد ۲ و ۳) کافی است <b>عکس صفحات Vocabulary Index آخر کتاب</b> یا <b>PDF کتاب</b> را بدهی تا هوش مصنوعی یک‌جا همه کلمات هر یونیت را استخراج و ذخیره کند!
+      </p>
+
+      <div class="action-grid-2">
+        <button class="btn purple full" id="importVocabPhotosBtn">📷 استخراج از عکس صفحات Index (چند عکس هم‌زمان)</button>
+        <button class="btn primary full" id="importVocabPdfBtn">📄 استخراج از فایل PDF کتاب</button>
+        <input type="file" id="vocabIndexPhotosInput" accept="image/*" multiple hidden />
+        <input type="file" id="vocabIndexPdfInput" accept="application/pdf,.pdf" hidden />
+      </div>
+
+      <div id="vocabImportStatus" class="ai-section-card" style="display:none;"></div>
+
+      <hr class="sep" />
+
+      <div class="setting-col">
+        <div class="row-between">
+          <label id="vocabDbUnitLabel" style="font-weight:700; color:#93c5fd;">کلمات ثبت‌شده برای یونیت فعلی:</label>
+          <span class="muted-xs" id="vocabDbUnitCount">0 مورد</span>
+        </div>
+        <textarea id="vocabDbUnitTextarea" rows="7" style="direction:ltr; font-family:Consolas,monospace; font-size:12.5px;" placeholder="هر کلمه یا عبارت در یک خط..."></textarea>
+        <small class="muted-xs">می‌توانی کلمات این یونیت را دستی هم ویرایش یا اضافه کنی (هر کلمه/عبارت در یک خط).</small>
+      </div>
+
+      <div class="row-between wrap gap-8">
+        <button class="btn sm" id="restoreDefaultVocabBtn">↩ بازگردانی بانک پیش‌فرض Basic</button>
+        <button class="btn primary" id="saveVocabDbUnitBtn">💾 ذخیره کلمات این یونیت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Mandatory Multi-Skill Unit Mastery Exam (Listening + Vocab + Grammar + Dialogue) -->
+  <div class="modal-backdrop" id="unitExamModal">
+    <div class="modal modal-xl">
+      <div class="modal-head-sticky">
+        <div>
+          <h3 id="examModalTitle">📝 آزمون جامع پایان یونیت</h3>
+          <div class="muted-xs" id="examModalSub">حداقل نمره قبولی: ۷۵٪ برای باز شدن یونیت بعدی</div>
+        </div>
+        <div class="row gap-6">
+          <button class="btn sm" id="regenUnitExamBtn">🔄 آزمون جدید</button>
+          <button class="icon-btn" id="closeUnitExamBtn">✕</button>
+        </div>
+      </div>
+      <div class="exam-body" id="unitExamBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="row-between">
+        <h3>⚙️ تنظیمات Lingua Studio v4</h3>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="setting-col">
+        <label>سطح زبان فعلی تو:</label>
+        <select id="optLevel" class="form-select">
+          <option value="A2" selected>A2 — پایه / ابتدایی</option>
+          <option value="B1">B1 — متوسط پایین</option>
+          <option value="B2">B2 — متوسط رو به بالا</option>
+        </select>
+      </div>
+
+      <label class="setting-row">
+        <span>📝 <b>قفل آزمون پایان یونیت:</b> تا آزمون یونیت فعلی را پاس نکنی (≥۷۵٪) یونیت بعدی قفل بماند</span>
+        <input type="checkbox" id="optTacticsExamLock" checked />
+      </label>
+
+      <label class="setting-row">
+        <span>🔒 <b>قفل روزانه:</b> حداکثر روزی ۱ یونیت جدید باز شود</span>
+        <input type="checkbox" id="optTacticsDailyLock" />
+      </label>
+
+      <div class="setting-col">
+        <label>کلید(های) رایگان Gemini API (از Google AI Studio — هر کلید در یک خط):</label>
+        <textarea id="optGeminiKeys" rows="3" placeholder="AIzaSy... یا AQ..." style="direction:ltr; font-family:Consolas,monospace; font-size:12px;"></textarea>
+        <small class="muted-xs">رایگان و مستقل از اشتراک Pro است. ترجمه کلمات و جمله مثال بدون مصرف سهمیه Gemini کار می‌کنند.</small>
+      </div>
+
+      <div id="apiTestReportBox" style="display:none; background:#0b0f17; border:1px solid #263248; border-radius:9px; padding:10px; font-size:12px; line-height:1.7; max-height:150px; overflow-y:auto;"></div>
+
+      <div class="row-between wrap gap-8">
+        <button class="btn sm" id="testApiBtn">🔌 تست اتصال API</button>
+        <button class="btn primary" id="saveSettingsBtn">💾 ذخیره تنظیمات</button>
+      </div>
+
+      <hr class="sep" />
+
+      <div class="row-between wrap gap-8">
+        <span class="muted-xs">پشتیبان‌گیری کل پیشرفت، بانک کلمات و کارت‌ها (JSON):</span>
+        <div class="row gap-6">
+          <button class="btn sm" id="backupJsonBtn">⬇ دانلود بکاپ</button>
+          <button class="btn sm" id="restoreJsonBtn">⬆ بازیابی بکاپ</button>
+          <input type="file" id="restoreJsonInput" accept=".json" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Manual Prompt Modal -->
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal">
+      <div class="row-between">
+        <h3 id="manualModalTitle">افزودن متن</h3>
+        <button class="icon-btn" id="closeManualModalBtn">✕</button>
+      </div>
+      <div id="manualModalBody" class="stack-list"></div>
+      <button class="btn primary full" id="manualModalConfirmBtn">تأیید و ثبت</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./app.js?v=4"></script>
+</body>
+</html>

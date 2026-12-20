@@ -1,12 +1,12 @@
-const CACHE_NAME = "lingua-studio-pwa-v5";
+const CACHE_NAME = "cineradar-pwa-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=5",
-  "./app.js?v=5",
+  "./style.css?v=1",
+  "./app.js?v=1",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", event => {

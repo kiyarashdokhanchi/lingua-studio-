@@ -1,528 +1,47 @@
 /* ==========================================================================
-   Lingua Studio v2 PWA — Android & Desktop Language Trainer
-   1. Tactics for Listening (Complete Vocab Index DB + PDF/Photo Import +
-      Page Photo Correction + Mandatory 10-Q Multi-Skill Mastery Exam)
-   2. News in Levels (3 Levels + Categories + Fluent Translation + Quiz)
-   3. Songs (LRCLIB) & Movies (.srt Pre-Watch)
-   4. Unified AnkiDroid Deck (Meaning + Example + Persian Example + #tags column:3)
+   CineRadar PWA v1 — IMDb-Style HQ Movie, Series, Anime & Box Office Tracker
+   APIs: TMDB (free), OMDb (optional free IMDb/RT), Jikan/MAL (free, no key),
+         Google Free Translate (Persian synopsis), Film2Movie (myf2ms.top)
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  // ====== Tactics 3-Volume Syllabus (Basic matches 3rd Edition Index) ======
-  const TACTICS_SYLLABUS = {
-    basic: [
-      "Introductions and Names", "Describing People", "Clothes", "Routines", "Dates", "Jobs",
-      "Favorites", "Sports and Exercise", "Locations", "The Family", "Entertainment", "Prices",
-      "Restaurants", "Small Talk", "Vacations", "Apartment Living", "Movies", "The Weather",
-      "Shopping", "Describing Things", "Directions", "People We Know", "Places", "Health"
-    ],
-    developing: [
-      "The Weekend", "City Transportation", "Neighbors", "Celebrations", "Restaurants", "Gifts",
-      "Air Travel", "Mishaps", "Jobs", "Keeping Fit", "Invitations", "Small Talk",
-      "Hobbies and Pastimes", "Shopping Problems", "Hotel Services", "Movies", "Fears", "Phone Messages",
-      "Touring a City", "Airports", "Hotels", "Traffic", "Roommates", "Travel"
-    ],
-    expanding: [
-      "Small Talk", "Plans", "Successful Businesses", "Apologies and Excuses", "Character Traits", "Travel",
-      "Housing", "Can You Believe It?", "Friendship", "Television", "Cities", "Urban Life",
-      "Special Days", "Fashion", "Preferences", "Phone Messages", "Past Events", "Vacations",
-      "The News", "Opinions", "Famous People", "Food and Nutrition", "Predicaments", "Global Issues"
-    ]
-  };
-
-  // ====== Built-in Complete Vocabulary Index (Basic 3rd Edition, Page 110+) ======
-  const DEFAULT_VOCAB_DB = {
-    basic: {
-      "1": [
-        "accounting", "assignment", "department", "forgotten", "gym", "register",
-        "reservation", "semester", "university", "unusual", "weekend", "yep",
-        "checking in", "e-mail address", "get together", "give (someone) a call",
-        "How do you spell that?", "It's nice to meet you.", "Let me see.",
-        "phone number", "pretty good", "wait a minute"
-      ],
-      "2": [
-        "actress", "age", "almost", "blond", "boyfriend", "cousins", "curly", "cute",
-        "dark (hair)", "glasses", "height", "kid (child)", "long", "lost", "pretty (adv.)",
-        "short", "shoulder-length", "straight", "tall", "teens", "thirties", "twenties",
-        "about average", "dark brown", "drive (someone) crazy", "light brown (hair)",
-        "looks about", "rock band", "wear (one's) hair", "You can't miss (someone)"
-      ],
-      "3": [
-        "blouse", "body-builder", "boots", "comfortable", "dress", "earrings", "fit (v.)",
-        "glasses", "hat", "jacket", "jeans", "loose", "muscles", "necklace", "pants",
-        "reddish-blond", "ring", "sandals", "scarf", "shirt", "short", "shorts", "skirt",
-        "sneakers", "suit", "tie", "tight", "too", "T-shirt", "windbreaker",
-        "casually dressed", "long (dress)", "shoulder bag", "try on (clothes)"
-      ],
-      "4": [
-        "cereal", "chat (v.)", "newspaper", "subway", "text (v.)",
-        "a morning person", "a night person", "a quarter to (four)", "Do you have the time?",
-        "fall asleep", "five past ten", "get up", "hang out", "it depends", "New Year",
-        "night person", "night shift", "stay up late", "ten after ten", "twenty to two",
-        "video games", "What's the time?"
-      ],
-      "5": [
-        "airport", "appointment", "arrive", "barbecue", "book", "confirm", "exams",
-        "fifth", "fifteenth", "first", "fourth", "fourteenth", "leave", "second",
-        "sixth", "sixteenth", "study", "tenth", "third", "thirteenth", "thirty-first", "vacation",
-        "a month ago", "Are you free?", "book (a flight)", "dental appointment", "family party",
-        "How long are you staying?", "in two months", "It's not 'til next month.",
-        "leave from", "Let me know.", "next month", "this month",
-        "When did you get here?", "Will you be here long?"
-      ],
-      "6": [
-        "acting", "architect", "bookstore", "boss", "businessperson", "chef", "distance",
-        "doctor", "graduated", "kids", "lawyer", "nurse", "nursing", "outside", "perfect",
-        "police officer", "quit", "receptionist", "salesperson", "sell", "server", "still",
-        "tips", "tiring", "travel", "uniform", "waiter", "well-paid",
-        "be on (one's) feet", "be sick of (something)", "construction worker", "find a job",
-        "flight attendant", "just started", "long hours", "make all the difference",
-        "my first week", "not anymore", "on the job", "taxi driver",
-        "What are you doing now?", "the money (salary)", "the pay's good"
-      ],
-      "7": [
-        "actor", "athlete", "band", "celebrities", "drama", "event", "final", "gossip",
-        "incredible", "jazz", "mall", "movie", "popular", "rap", "restaurant", "rock",
-        "romance", "season", "selection", "singer", "sneak", "store", "website",
-        "Awesome!", "beautiful voice", "Good luck!", "post a video", "professional career",
-        "radio station", "score a goal", "stay in touch", "take a break", "talk show",
-        "TV show", "video game", "What's your favorite TV show?", "You're kidding!"
-      ],
-      "8": [
-        "bike (v.)", "chess", "energetic", "favorite", "fries", "jog (v.)", "pool",
-        "run", "ski", "skiing", "swim", "windsurfing", "work out",
-        "(be) in great shape", "can't stand", "during the week", "go to a gym",
-        "keep in shape", "Let's see.", "not really", "play baseball", "play basketball",
-        "play golf", "play soccer", "play tennis", "play volleyball", "ride a bike",
-        "soccer fan", "sports club"
-      ],
-      "9": [
-        "battery", "bed", "bedside", "behind", "belong", "belt", "beside", "between",
-        "bookcase", "bookshelf", "bottom", "case", "computer", "corner", "cushions",
-        "dictionary", "doorknob", "drawer", "empty", "hang", "hook", "plant", "remind",
-        "sofa", "table", "window", "across from", "against the wall", "coffee table",
-        "dinner table", "end table", "in the middle", "magazine rack"
-      ]
-    },
-    developing: {},
-    expanding: {}
-  };
-
-  // ====== Built-in News in Levels 3-Level Starter Library (All Categories) ======
-  const BUILTIN_NIL_ARTICLES = [
-    {
-      id: "nil_salmon",
-      title: "Eating salmon hurts the planet",
-      category: "nature",
-      date: "Dec 17, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "Many people in Europe eat salmon. Most salmon comes from fish farms today. There are not many wild salmon now.",
-            "Norway sells a lot of salmon to Europe. Fish farms help save wild fish. However, fish farms also make new problems.",
-            "Farmers keep salmon in big cages in the sea. Waste goes into the water. The water gets dirty. Fish live very close together, so they get sick easily.",
-            "Farmers use chemicals to help the sick fish. Some animal groups say this is bad for the fish and bad for nature. Special labels help people buy better fish."
-          ],
-          difficultWords: [
-            { word: "wild", def: "living in nature, not on a farm" },
-            { word: "cages", def: "boxes made of wire or net to keep animals in" },
-            { word: "waste", def: "unwanted dirty material" },
-            { word: "chemicals", def: "substances used in science or farming" },
-            { word: "labels", def: "small pieces of paper giving information about a product" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "Salmon is a very common fish in Europe, but there are fewer wild salmon today. Because of this, most salmon comes from fish farms in other countries.",
-            "Norway sells the largest amount to the EU. Fish farming helps stop catching too many fish, but it also creates new problems.",
-            "Many farms keep salmon in open sea cages. Waste and chemicals go into the water and harm the environment. Fish often live very close together, so diseases spread fast. It hurts the fish, and farmers must use chemicals to solve the problems.",
-            "Animal groups say this causes pain and stress for salmon. Some farms follow better rules and use special labels. These labels help people choose better fish, but experts say they do not always stop problems at every farm."
-          ],
-          difficultWords: [
-            { word: "common", def: "happening often or found in many places" },
-            { word: "amount", def: "how much of something there is" },
-            { word: "environment", def: "the natural world around us" },
-            { word: "diseases", def: "illnesses affecting people, animals, or plants" },
-            { word: "labels", def: "tags on products showing quality or origin" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "Although salmon remains one of the most popular seafood choices across Europe, wild populations have declined sharply, leaving consumers heavily reliant on industrial aquaculture.",
-            "Norway supplies the majority of farmed salmon to the European Union. While aquaculture reduces direct pressure on wild fish stocks, environmentalists warn that intensive farming introduces serious ecological costs.",
-            "Most facilities raise thousands of fish inside crowded open-net sea pens, allowing untreated waste, excess feed, and chemical treatments to leak directly into surrounding coastal ecosystems. High stocking density also accelerates the spread of parasites and infectious diseases.",
-            "Welfare organizations argue that these conditions cause chronic stress and suffering. Certification labels aim to guide shoppers toward more responsible producers, yet researchers caution that independent monitoring still varies widely from farm to farm."
-          ],
-          difficultWords: [
-            { word: "aquaculture", def: "the commercial farming of fish and marine organisms" },
-            { word: "ecological", def: "relating to living organisms and their environment" },
-            { word: "parasites", def: "organisms that live on or in another organism and harm it" },
-            { word: "chronic", def: "continuing for a long time" },
-            { word: "certification", def: "official proof that a product meets specific standards" }
-          ]
-        }
-      }
-    },
-    {
-      id: "nil_taiwan_recycling",
-      title: "Taiwan is good at recycling",
-      category: "news",
-      date: "Dec 16, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "Taiwan is a small island with many people. Years ago, the island had a big trash problem. Streets had a lot of garbage.",
-            "Today, Taiwan is one of the best places in the world for recycling. Yellow trash trucks drive through cities and play music.",
-            "When people hear the music, they bring their trash outside. They put plastic, paper, glass, and food into different bags. People must pay for special trash bags, so they try to make less trash."
-          ],
-          difficultWords: [
-            { word: "island", def: "land with water all around it" },
-            { word: "garbage", def: "things you throw away; trash" },
-            { word: "recycling", def: "using old materials again to make new things" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "Thirty years ago, Taiwan struggled with huge mountains of waste because the island has limited space and a large population.",
-            "Today, Taiwan recycles more than half of its household waste. Instead of leaving bins on the street, residents wait for bright yellow trucks that play classical music every evening.",
-            "Neighbors come outside together and sort paper, plastic, metal, and kitchen scraps directly into separate vehicles. Because families pay per bag for non-recyclable trash, almost everyone tries to reduce waste."
-          ],
-          difficultWords: [
-            { word: "struggled", def: "tried very hard to deal with a difficult problem" },
-            { word: "residents", def: "people who live in a particular place" },
-            { word: "scraps", def: "small leftover pieces of food" },
-            { word: "reduce", def: "make smaller or less in amount" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "Once nicknamed 'Garbage Island' due to overflowing landfills, Taiwan has transformed itself into a global benchmark for municipal waste management.",
-            "Rather than relying on curbside dumpsters, cities deploy musical garbage trucks on strict evening schedules, turning waste disposal into a surprisingly social neighborhood ritual.",
-            "Residents separate compost, plastics, metals, and paper on the spot, while a pay-as-you-throw fee structure for residual trash gives households a direct financial incentive to minimize waste."
-          ],
-          difficultWords: [
-            { word: "landfills", def: "large areas where waste is buried under the ground" },
-            { word: "benchmark", def: "a standard against which other things are measured" },
-            { word: "incentive", def: "something that encourages a person to take action" },
-            { word: "residual", def: "remaining after the main part has been removed" }
-          ]
-        }
-      }
-    },
-    {
-      id: "nil_ancient_library",
-      title: "Scientists read ancient burned scrolls",
-      category: "history",
-      date: "Dec 14, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "Almost two thousand years ago, a volcano destroyed a Roman town in Italy. Hot ash covered a library full of paper scrolls.",
-            "The scrolls burned and became hard like black coal. If people tried to open them, the scrolls broke into tiny pieces.",
-            "Now, young scientists use special X-ray machines and artificial intelligence to look inside the closed scrolls. They read hidden Greek words for the first time in history."
-          ],
-          difficultWords: [
-            { word: "volcano", def: "a mountain that sends out hot rock and ash" },
-            { word: "scrolls", def: "long rolls of paper used for writing in ancient times" },
-            { word: "coal", def: "a hard black substance produced by burning" },
-            { word: "hidden", def: "not easy to see or find" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "When Mount Vesuvius erupted in 79 AD, intense heat buried an ancient villa in Herculaneum and turned hundreds of papyrus scrolls into fragile carbonized lumps.",
-            "For centuries, scholars could not unroll the scrolls without destroying them. Recently, researchers scanned the scrolls using powerful 3D X-rays and trained AI models to detect faint traces of ancient ink.",
-            "The decoded passages discuss Greek philosophy, music, and happiness. Historians believe hundreds of lost classical books could soon be recovered without ever touching the fragile papyrus."
-          ],
-          difficultWords: [
-            { word: "erupted", def: "exploded and threw out lava and ash" },
-            { word: "fragile", def: "easily broken or damaged" },
-            { word: "scholars", def: "experts who study a particular subject deeply" },
-            { word: "decoded", def: "converted hidden or difficult text into readable language" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "Buried during the catastrophic 79 AD eruption of Mount Vesuvius, the Herculaneum papyri survived only as brittle, carbonized cylinders that crumbled whenever archaeologists attempted to unroll them.",
-            "By combining high-resolution particle-accelerator tomography with machine-learning algorithms trained to spot microscopic ink-induced texture shifts, an international team has virtually unwrapped several scrolls.",
-            "The newly legible columns reveal philosophical essays on pleasure and perception, raising hopes that an entire lost library of antiquity may finally be salvaged digitally."
-          ],
-          difficultWords: [
-            { word: "catastrophic", def: "causing sudden, extreme damage or disaster" },
-            { word: "brittle", def: "hard but easily cracked or shattered" },
-            { word: "legible", def: "clear enough to be read" },
-            { word: "salvaged", def: "rescued from loss or destruction" }
-          ]
-        }
-      }
-    },
-    {
-      id: "nil_sleep_brain",
-      title: "Why short naps boost memory",
-      category: "interesting",
-      date: "Dec 12, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "Many students feel tired in the afternoon. A short sleep during the day is called a nap. Scientists studied how naps help the brain.",
-            "They found that a twenty-minute nap helps people remember new words and facts. After a short nap, people also make fewer mistakes.",
-            "However, sleeping for more than one hour in the afternoon can make you feel heavy and slow. Experts say early afternoon is the best time for a quick rest."
-          ],
-          difficultWords: [
-            { word: "nap", def: "a short sleep during the day" },
-            { word: "boost", def: "help something increase or improve" },
-            { word: "mistakes", def: "things done wrongly" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "A growing number of brain studies show that taking a brief twenty-minute nap in the early afternoon can dramatically improve focus and memory retention.",
-            "During light sleep, the brain clears temporary clutter and strengthens fresh connections from morning study sessions. Participants who napped scored higher on memory tests than those who drank extra coffee.",
-            "Sleep researchers warn that naps longer than forty minutes push the brain into deep sleep, causing grogginess upon waking and making it harder to fall asleep at night."
-          ],
-          difficultWords: [
-            { word: "retention", def: "the ability to keep information in memory" },
-            { word: "clutter", def: "unnecessary mess or extra information" },
-            { word: "grogginess", def: "a weak, sleepy feeling after waking up" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "Cognitive neuroscientists increasingly agree that a strategic twenty-minute 'power nap' outperforms caffeine when it comes to consolidating newly acquired skills and vocabulary.",
-            "Electroencephalogram scans reveal bursts of neural activity called sleep spindles during stage-two light sleep, which help transfer fragile short-term memories into more durable cortical storage.",
-            "To avoid sleep inertia—the disoriented sluggishness triggered by waking from slow-wave deep sleep—specialists recommend setting an alarm for twenty to twenty-five minutes before 3 p.m."
-          ],
-          difficultWords: [
-            { word: "consolidating", def: "making memories or knowledge stronger and more permanent" },
-            { word: "durable", def: "able to last a long time" },
-            { word: "inertia", def: "a lack of energy or slowness to get moving" }
-          ]
-        }
-      }
-    },
-    {
-      id: "nil_marathon_shoes",
-      title: "Smart shoes break running records",
-      category: "sport",
-      date: "Dec 10, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "Running records are falling very fast around the world. Athletes train very hard, but their shoes are also changing.",
-            "New running shoes use light foam and a thin carbon plate inside. When a runner hits the ground, the shoe pushes energy back like a spring.",
-            "Some fans say the shoes make races exciting. Other people ask if it is fair to compare new runners with athletes from twenty years ago."
-          ],
-          difficultWords: [
-            { word: "athletes", def: "people who train and compete in sports" },
-            { word: "foam", def: "a light soft material full of tiny air bubbles" },
-            { word: "spring", def: "a bent piece of metal or material that bounces back" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "Over the past few years, marathon runners have broken dozens of national and world records. Sports engineers credit a major breakthrough in footwear design called 'super shoes'.",
-            "These shoes combine ultra-light resilient foam with a curved carbon-fiber plate that reduces muscle fatigue and returns energy on every stride. Studies estimate they improve running efficiency by roughly four percent.",
-            "Track officials now enforce strict rules on sole thickness so that technology assists athletes without turning distance running into an unfair equipment race."
-          ],
-          difficultWords: [
-            { word: "breakthrough", def: "an important sudden discovery or improvement" },
-            { word: "fatigue", def: "extreme physical tiredness" },
-            { word: "stride", def: "a single long step while running" },
-            { word: "enforce", def: "make sure rules are followed" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "A wave of unprecedented times across elite distance running has sparked intense debate over where human athleticism ends and materials engineering begins.",
-            "Modern carbon-plated racing shoes pair high-rebound polyether foam with a rigid lever mechanism that minimizes energy loss at the ankle joint and delays neuromuscular breakdown over forty-two kilometers.",
-            "In response, World Athletics capped midsole stack height at forty millimeters and banned prototype models unavailable to the general public, seeking to preserve competitive integrity."
-          ],
-          difficultWords: [
-            { word: "unprecedented", def: "never having happened or existed before" },
-            { word: "rebound", def: "bouncing back quickly after impact" },
-            { word: "integrity", def: "fairness and honesty in competition" }
-          ]
-        }
-      }
-    },
-    {
-      id: "nil_cat_stationmaster",
-      title: "A cat saves a small train station",
-      category: "funny",
-      date: "Dec 08, 2026",
-      image: "",
-      levels: {
-        "1": {
-          paragraphs: [
-            "A small train station in Japan was almost empty. Very few people used the trains, and the railway company was losing money.",
-            "A friendly calico cat named Tama lived near the station. The company gave her a small hat and made her the official stationmaster.",
-            "Soon, thousands of tourists came from all over the world just to see Tama. The cat saved the train line and brought millions of dollars to the small town."
-          ],
-          difficultWords: [
-            { word: "empty", def: "having nobody or nothing inside" },
-            { word: "tourists", def: "people who travel to visit places for fun" },
-            { word: "official", def: "formally approved by an organization" }
-          ]
-        },
-        "2": {
-          paragraphs: [
-            "Facing bankruptcy on a rural railway line in Wakayama, Japan, local transit managers tried an unusual rescue plan: they appointed a stray cat named Tama as honorary stationmaster.",
-            "Dressed in a tiny custom-made cap, Tama greeted passengers calmly from her ticket booth. Photos of the cat quickly went viral, attracting tens of thousands of visitors to the quiet countryside.",
-            "Economists later estimated that Tama's fame boosted local tourism revenue by over ten million dollars, keeping the railway alive and inspiring a line of successor stationmaster cats."
-          ],
-          difficultWords: [
-            { word: "bankruptcy", def: "a state of not having enough money to pay debts" },
-            { word: "stray", def: "a homeless animal living on the streets" },
-            { word: "revenue", def: "money earned by a business or region" },
-            { word: "successor", def: "someone who takes a job after the previous one" }
-          ]
-        },
-        "3": {
-          paragraphs: [
-            "When declining rural ridership pushed Wakayama's Kishigawa railway to the brink of closure, executives opted for a whimsical marketing gamble by naming a resident calico cat, Tama, as stationmaster.",
-            "Equipped with a miniature peaked cap and compensated solely in cat food, Tama became an international media sensation, transforming a struggling commuter stop into a thriving pilgrimage site.",
-            "Analysts credited the feline official with generating more than a billion yen in regional economic impact—proving that unconventional branding can sometimes rescue even endangered public infrastructure."
-          ],
-          difficultWords: [
-            { word: "whimsical", def: "playfully unusual or amusing" },
-            { word: "compensated", def: "paid for work or services" },
-            { word: "pilgrimage", def: "a special journey made to a famous or beloved place" }
-          ]
-        }
-      }
-    }
-  ];
-
-  // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v5";
-  const LEGACY_KEYS = ["lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
-
+  const STORAGE_KEY = "cineradar_pwa_state_v1";
   const DEFAULT_STATE = {
     settings: {
-      level: "A2",
-      tacticsExamLock: true,
-      tacticsDailyLock: false,
-      ankiIncludeTags: true,
-      geminiKeys: ""
+      tmdbKey: "",
+      omdbKey: "",
+      downloadSite: "https://www.myf2ms.top/",
+      autoTranslatePlot: true
     },
-    stats: { streak: 0, lastStudyDate: "" },
-    tactics: {
-      volume: "basic",
-      activeUnit: 1,
-      startDate: todayISO(),
-      extraUnlockedDays: 0,
-      completed: {},     // "basic_1": true
-      examScores: {},    // "basic_1": 90
-      exams: {},         // "basic_1": { questions: [...] }
-      vocabDb: JSON.parse(JSON.stringify(DEFAULT_VOCAB_DB)),
-      lessons: {},       // "basic_1": { overview, vocab: [{phrase, meaningFa, example, exampleFa}], listeningTraps, transcriptOrGuide }
-      photoCorrections: {}, // photoId: { summaryFa, corrections, pageFlashcards }
-      chats: {},
-      tracksMeta: {},    // "basic_1": [{ id, name, type, size }]
-      photosMeta: {}     // "basic_1": [{ id, name }]
-    },
-    news: {
-      category: "all",
-      userArticles: [],  // manually added articles via link or text
-      translations: {},  // `${id}_${lvl}`: "Persian text"
-      quizzes: {}        // `${id}_${lvl}`: { questions: [...] }
-    },
-    songs: { library: [], activeSongId: "", analyses: {}, lineTranslations: {} },
-    anki: []             // [{ id, front, back, example, exampleFa, source, tag, savedAt }]
+    watchlist: [],          // [{ key, mediaType, id, title, poster, rating, imdbId, year, hqDate, hqReady, watched, addedAt }]
+    imdbCache: {},          // imdbId -> { imdbRating, imdbVotes, rottenTomatoes, metascore, runtime, boxOffice }
+    plotFaCache: {},        // key -> "Persian overview"
+    releaseDateCache: {}    // movieId -> { digitalDate, theatricalDate, checkedAt }
   };
 
   let state = loadState();
 
-  // Runtime vars
+  // Runtime state
   let deferredInstallPrompt = null;
-  let activeTrackId = "";
-  let activeTrackBlob = null;
-  let activePhotoId = "";
-  let activePhotoDataUrl = "";
-  let loopPointA = null;
-  let loopPointB = null;
+  let activeView = "viewHq";
+  let hqMediaType = "movie";
+  let hqGenre = "";
+  let hqMinRating = 6.5;
 
-  // Exam modal runtime
-  let currentExamData = null;
-  let currentExamSelections = {};
-  let currentExamSubmitted = false;
+  let calMode = "movies";
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth(); // 0..11
+  let calSelectedDay = "";              // "YYYY-MM-DD" or ""
+  let calMonthItems = [];               // cached items for current calYear/calMonth
+  let animeCalDay = getTodayEnglishWeekday();
 
-  // News in Levels runtime
-  let allNewsArticles = [];
-  let activeNewsArticle = null;
-  let activeNewsLevel = "2";
+  let boxOfficeMode = "now";
+  let searchScope = "tmdb";
+  let wlFilter = "pending";
 
-  // Songs & Movies runtime
-  let currentSong = null;
-  let currentSongLineIdx = -1;
-  let movieCues = [];
-  let movieFileName = "";
-  let currentMovieCueIdx = -1;
-  let ankiFilterSrc = "all";
-
-  // Bottom Sheet Word Lookup runtime
-  let sheetCurrentWord = "";
-  let sheetCurrentContext = "";
-  let sheetCurrentSource = "news";
-  let sheetCurrentTag = "Lingua::General";
-  const wordCache = new Map();
-  const sentenceCache = new Map();
-
-  // ====== IndexedDB for Persistent MP3 & Photos ======
-  const IDB_NAME = "LinguaStudioMediaDB_v2";
-  const IDB_STORE = "media";
-  let idbPromise = null;
-
-  function openMediaDB() {
-    if (idbPromise) return idbPromise;
-    idbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    return idbPromise;
-  }
-
-  async function idbPut(key, val) {
-    const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put(val, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function idbGet(key) {
-    const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, "readonly");
-      const req = tx.objectStore(IDB_STORE).get(key);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function idbDelete(key) {
-    const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).delete(key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
+  const memCache = new Map();
 
   // ====== Core Utilities ======
   function todayISO() {
@@ -530,14 +49,19 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  function shiftDaysISO(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
   function diffDaysISO(startISO, endISO) {
+    if (!startISO || !endISO) return 0;
     return Math.round((new Date(endISO + "T12:00:00") - new Date(startISO + "T12:00:00")) / 86400000);
   }
 
-  function addCalendarDays(isoStr, days) {
-    const d = new Date(isoStr + "T12:00:00");
-    d.setDate(d.getDate() + days);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function getTodayEnglishWeekday() {
+    return ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][new Date().getDay()];
   }
 
   function escapeHtml(str) {
@@ -548,23 +72,34 @@
       .replace(/"/g, "&quot;");
   }
 
-  function formatTime(sec) {
-    if (!isFinite(sec) || sec < 0) return "00:00";
-    return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  function formatMoney(num) {
+    const n = Number(num) || 0;
+    if (n <= 0) return "نامشخص";
+    if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+    if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e3) return `$${Math.round(n / 1e3)}K`;
+    return `$${n}`;
   }
 
-  function timeStrToSec(ts) {
-    const parts = String(ts || "").trim().replace(",", ".").split(":").map(Number);
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
-    return 0;
+  function formatPersianDate(isoStr) {
+    if (!isoStr || isoStr.length < 10) return isoStr || "نامشخص";
+    try {
+      const d = new Date(isoStr.slice(0, 10) + "T12:00:00");
+      return new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "short", day: "numeric" }).format(d);
+    } catch (_) {
+      return isoStr;
+    }
   }
 
-  function renderMd(text) {
-    let s = escapeHtml(text || "");
-    s = s.replace(/`([^`]+)`/g, `<code style="direction:ltr;unicode-bidi:isolate;background:rgba(0,0,0,0.35);padding:1px 5px;border-radius:4px;color:#6ee7b7;font-family:Consolas,monospace;font-size:12px;">$1</code>`);
-    s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
-    return s.replace(/\n/g, "<br>");
+  function formatMonthLabel(year, monthIdx) {
+    const enMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    try {
+      const mid = new Date(year, monthIdx, 15);
+      const faPart = new Intl.DateTimeFormat("fa-IR", { month: "long", year: "numeric" }).format(mid);
+      return `${enMonths[monthIdx]} ${year} • ${faPart}`;
+    } catch (_) {
+      return `${enMonths[monthIdx]} ${year}`;
+    }
   }
 
   const toastEl = document.getElementById("toast");
@@ -575,44 +110,18 @@
     toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2700);
   }
 
-  function mergeDefaultVocabDb(existing) {
-    const db = existing ? JSON.parse(JSON.stringify(existing)) : {};
-    for (const vol of ["basic", "developing", "expanding"]) {
-      if (!db[vol]) db[vol] = {};
-      const defaults = DEFAULT_VOCAB_DB[vol] || {};
-      for (const [u, list] of Object.entries(defaults)) {
-        if (!Array.isArray(db[vol][u]) || !db[vol][u].length) {
-          db[vol][u] = list.slice();
-        }
-      }
-    }
-    return db;
-  }
-
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || LEGACY_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
       const p = JSON.parse(raw);
-      const merged = {
+      return {
         settings: Object.assign({}, DEFAULT_STATE.settings, p.settings || {}),
-        stats: Object.assign({}, DEFAULT_STATE.stats, p.stats || {}),
-        tactics: Object.assign({}, DEFAULT_STATE.tactics, p.tactics || {}),
-        news: Object.assign({}, DEFAULT_STATE.news, p.news || {}),
-        songs: Object.assign({}, DEFAULT_STATE.songs, p.songs || {}),
-        anki: Array.isArray(p.anki) ? p.anki : []
+        watchlist: Array.isArray(p.watchlist) ? p.watchlist : [],
+        imdbCache: p.imdbCache || {},
+        plotFaCache: p.plotFaCache || {},
+        releaseDateCache: p.releaseDateCache || {}
       };
-      merged.tactics.vocabDb = mergeDefaultVocabDb(merged.tactics.vocabDb);
-      if (!merged.tactics.examScores) merged.tactics.examScores = {};
-      if (!merged.tactics.exams) merged.tactics.exams = {};
-      if (!merged.tactics.photoCorrections) merged.tactics.photoCorrections = {};
-      if (!merged.tactics.photosMeta) merged.tactics.photosMeta = {};
-      if (!merged.news.translations) merged.news.translations = {};
-      if (!merged.news.quizzes) merged.news.quizzes = {};
-      if (!merged.songs.lineTranslations) merged.songs.lineTranslations = {};
-      if (!Array.isArray(merged.songs.library)) merged.songs.library = [];
-      if (!Array.isArray(merged.news.userArticles)) merged.news.userArticles = [];
-      return merged;
     } catch (_) {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -622,3324 +131,1352 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
-      showToast("حافظه مرورگر پر شده — از بخش تنظیمات بکاپ بگیر");
+      // Trim caches if localStorage ever nears quota
+      state.plotFaCache = {};
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (__) {}
     }
   }
 
-  function bumpStreak() {
-    const today = todayISO();
-    if (state.stats.lastStudyDate === today) return;
-    const yesterday = addCalendarDays(today, -1);
-    state.stats.streak = state.stats.lastStudyDate === yesterday ? (state.stats.streak || 0) + 1 : 1;
-    state.stats.lastStudyDate = today;
-    saveState();
-    updateTopBadges();
+  function getDownloadSiteBase() {
+    let u = String(state.settings.downloadSite || "https://www.myf2ms.top/").trim();
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    return u.replace(/\/+$/, "");
   }
 
-  function updateTopBadges() {
-    document.getElementById("streakPill").textContent = `🔥 ${state.stats.streak || 0} روز`;
-    document.getElementById("navAnkiCount").textContent = state.anki.length;
-    document.getElementById("ankiTotalBadge").textContent = `${state.anki.length} کارت`;
-  }
-
-  function isSavedInAnki(term) {
-    const low = String(term || "").trim().toLowerCase();
-    return state.anki.some(c => c.front.trim().toLowerCase() === low);
-  }
-
-  function addCardToAnki({ front, back, example = "", exampleFa = "", source = "tactics", tag = "Lingua::General" }) {
-    const f = String(front || "").trim();
-    const b = String(back || "").trim();
-    if (!f || !b) return false;
-    const idx = state.anki.findIndex(c => c.front.trim().toLowerCase() === f.toLowerCase());
-    const card = {
-      id: idx >= 0 ? state.anki[idx].id : "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      front: f,
-      back: b,
-      example: String(example || "").trim(),
-      exampleFa: String(exampleFa || "").trim(),
-      source,
-      tag: String(tag || "Lingua::General").replace(/\s+/g, "_"),
-      savedAt: new Date().toISOString()
+  function buildDownloadLinks(title, year = "") {
+    const base = getDownloadSiteBase();
+    const cleanTitle = String(title || "").replace(/[:–—]/g, " ").replace(/\s+/g, " ").trim();
+    let host = "myf2ms.top";
+    try { host = new URL(base).hostname.replace(/^www\./, ""); } catch (_) {}
+    return {
+      host,
+      directUrl: `${base}/?s=${encodeURIComponent(cleanTitle)}`,
+      googleSiteUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${host} ${cleanTitle} ${year}`.trim())}`
     };
-    if (idx >= 0) state.anki[idx] = card;
-    else state.anki.unshift(card);
-    saveState();
-    updateTopBadges();
-    renderAnkiList();
-    return true;
   }
 
-  function speakEnglish(text, rate = 0.92, onEnd = null) {
-    if (!text || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    u.rate = rate;
-    if (onEnd) u.onend = onEnd;
-    window.speechSynthesis.speak(u);
+  function tmdbPoster(path, size = "w342") {
+    return path ? `https://image.tmdb.org/t/p/${size}${path}` : "";
   }
 
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => {
-        const res = String(r.result || "");
-        resolve(res.includes(",") ? res.split(",")[1] : res);
-      };
-      r.onerror = () => reject(r.error);
-      r.readAsDataURL(blob);
-    });
-  }
-
-  function compressImageFile(file, maxDim = 1400) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const ratio = Math.min(maxDim / w, maxDim / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
-        const c = document.createElement("canvas");
-        c.width = w; c.height = h;
-        c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.82));
-      };
-      img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
-      img.src = url;
-    });
-  }
-
-  // ====== Free Instant Dictionary & Sentence Translation (0 Gemini Quota!) ======
-  async function translateGoogleFree(text, isWord) {
-    const dt = isWord ? "&dt=t&dt=bd" : "&dt=t";
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa${dt}&q=${encodeURIComponent(text)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    const main = (data[0] || []).map(p => p[0]).filter(Boolean).join("").trim();
-    const alts = [];
-    if (isWord && Array.isArray(data[1])) {
-      for (const grp of data[1]) {
-        const pos = grp[0] || "";
-        const terms = (grp[1] || []).slice(0, 4).join("، ");
-        if (terms) alts.push(pos ? `${pos}: ${terms}` : terms);
-      }
-    }
-    return { main, alts };
-  }
-
-  async function translateMyMemory(text) {
-    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|fa`);
-    const data = await res.json();
-    return { main: (data?.responseData?.translatedText || "").trim(), alts: [] };
-  }
-
-  async function lookupWord(word) {
-    const k = word.toLowerCase();
-    if (wordCache.has(k)) return wordCache.get(k);
-    try {
-      const r = await translateGoogleFree(word, true);
-      if (r.main) { wordCache.set(k, r); return r; }
-    } catch (_) {}
-    const fb = await translateMyMemory(word);
-    wordCache.set(k, fb);
-    return fb;
-  }
-
-  async function lookupSentence(text) {
-    if (!text) return "";
-    if (sentenceCache.has(text)) return sentenceCache.get(text);
-    try {
-      const r = await translateGoogleFree(text, false);
-      if (r.main) { sentenceCache.set(text, r.main); return r.main; }
-    } catch (_) {}
-    const fb = await translateMyMemory(text);
-    sentenceCache.set(text, fb.main);
-    return fb.main;
-  }
-
-  function extractSentenceAroundWord(fullText, word) {
-    const clean = String(fullText || "").replace(/\s+/g, " ").trim();
+  // ====== Free Persian Plot Translator (Google Free GTX — Zero Quota) ======
+  async function translateToPersianFree(enText) {
+    const clean = String(enText || "").trim();
     if (!clean) return "";
-    const sentences = clean.split(/(?<=[.!?])\s+/);
-    const low = word.toLowerCase();
-    const match = sentences.find(s => s.toLowerCase().includes(low));
-    return (match || clean).slice(0, 220).trim();
-  }
-
-  function buildTappableHtml(text, source, tag, difficultSet = null) {
-    const parts = String(text || "").split(/([A-Za-z]+(?:['’-][A-Za-z]+)*)/g);
-    return parts.map(part => {
-      if (!part) return "";
-      if (/^[A-Za-z]+(?:['’-][A-Za-z]+)*$/.test(part)) {
-        const savedCls = isSavedInAnki(part) ? " saved" : "";
-        const diffCls = difficultSet && difficultSet.has(part.toLowerCase()) ? " diff-word" : "";
-        return `<span class="w-tok${savedCls}${diffCls}" data-w="${escapeHtml(part)}" data-src="${escapeHtml(source)}" data-tag="${escapeHtml(tag)}">${escapeHtml(part)}</span>`;
-      }
-      return escapeHtml(part);
-    }).join("");
-  }
-
-  // Bottom Sheet: Word Meaning + English Example + Auto Persian Translation of Example -> Anki
-  const wordSheetBackdrop = document.getElementById("wordSheetBackdrop");
-  const sheetWordEl = document.getElementById("sheetWord");
-  const sheetMeaningEl = document.getElementById("sheetMeaning");
-  const sheetAltsEl = document.getElementById("sheetAlts");
-  const sheetContextEl = document.getElementById("sheetContext");
-  const sheetContextFaEl = document.getElementById("sheetContextFa");
-  const sheetEditMeaning = document.getElementById("sheetEditMeaning");
-  const sheetEditExampleFa = document.getElementById("sheetEditExampleFa");
-  const sheetSaveAnkiBtn = document.getElementById("sheetSaveAnkiBtn");
-
-  async function openWordSheet(word, contextSentence, source, tag) {
-    sheetCurrentWord = word;
-    sheetCurrentContext = extractSentenceAroundWord(contextSentence, word);
-    sheetCurrentSource = source || "news";
-    sheetCurrentTag = tag || "Lingua::General";
-
-    sheetWordEl.textContent = word;
-    sheetMeaningEl.textContent = "در حال ترجمه کلمه...";
-    sheetAltsEl.textContent = "";
-    sheetContextEl.textContent = sheetCurrentContext;
-    sheetContextEl.style.display = sheetCurrentContext ? "block" : "none";
-    sheetContextFaEl.style.display = sheetCurrentContext ? "block" : "none";
-    sheetContextFaEl.textContent = sheetCurrentContext ? "در حال ترجمه فارسی مثال..." : "";
-    sheetEditMeaning.value = "";
-    sheetEditExampleFa.value = "";
-    sheetSaveAnkiBtn.textContent = isSavedInAnki(word) ? "✅ ذخیره شده (به‌روزرسانی)" : "➕ ذخیره در AnkiDroid (با مثال و ترجمه فارسی)";
-    wordSheetBackdrop.classList.add("open");
-
-    // Translate word AND example sentence concurrently!
-    const wPromise = lookupWord(word).catch(() => ({ main: "", alts: [] }));
-    const sPromise = sheetCurrentContext ? lookupSentence(sheetCurrentContext).catch(() => "") : Promise.resolve("");
-
-    const [wRes, sFa] = await Promise.all([wPromise, sPromise]);
-    if (sheetCurrentWord !== word) return;
-
-    sheetMeaningEl.textContent = wRes.main || "معنایی پیدا نشد";
-    sheetAltsEl.textContent = wRes.alts.length ? wRes.alts.slice(0, 2).join(" | ") : "";
-    sheetEditMeaning.value = wRes.main || "";
-
-    if (sheetCurrentContext) {
-      sheetContextFaEl.textContent = sFa || "ترجمه مثال در دسترس نیست (دستی وارد کن)";
-      sheetEditExampleFa.value = sFa || "";
-    }
-  }
-
-  function closeWordSheet() { wordSheetBackdrop.classList.remove("open"); }
-  document.getElementById("closeWordSheetBtn").onclick = closeWordSheet;
-  wordSheetBackdrop.onclick = e => { if (e.target === wordSheetBackdrop) closeWordSheet(); };
-  document.getElementById("sheetSpeakBtn").onclick = () => speakEnglish(sheetCurrentWord);
-
-  sheetSaveAnkiBtn.onclick = () => {
-    const meaning = (sheetEditMeaning.value || sheetMeaningEl.textContent || "").trim();
-    const exampleFa = (sheetEditExampleFa.value || "").trim();
-    if (!sheetCurrentWord || !meaning || meaning.startsWith("در حال")) {
-      showToast("اول معنی فارسی کلمه را وارد کن");
-      return;
-    }
-    addCardToAnki({
-      front: sheetCurrentWord,
-      back: meaning,
-      example: sheetCurrentContext,
-      exampleFa,
-      source: sheetCurrentSource,
-      tag: sheetCurrentTag
-    });
-    showToast(`✅ «${sheetCurrentWord}» با مثال و ترجمه فارسی به Anki اضافه شد!`);
-    closeWordSheet();
-  };
-
-  document.addEventListener("click", e => {
-    const tok = e.target.closest(".w-tok");
-    if (!tok) return;
-    e.stopPropagation();
-    const w = tok.dataset.w;
-    const src = tok.dataset.src || "news";
-    const tag = tok.dataset.tag || "Lingua::General";
-    const container = tok.closest(".bi-sent-en, .lyric-en-txt, p, .script-line, .movie-live-sub");
-    const ctx = container ? container.textContent.replace(/^\d{1,2}:\d{2}\s*/, "").trim() : "";
-    openWordSheet(w, ctx, src, tag);
-  });
-
-  // ====== Multi-Key + Multimodal Free Gemini Engine ======
-  const GEMINI_DEFAULT_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-flash-latest",
-    "gemini-flash-lite-latest"
-  ];
-  const discoveredModelsCache = new Map();
-
-  function getGeminiKeyList() {
-    return String(state.settings.geminiKeys || "")
-      .split(/[\r\n,;]+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-  }
-
-  function parseGoogleErrorMessage(status, rawText) {
-    let msg = "", gStatus = "";
+    // Already Persian?
+    if (/[\u0600-\u06FF]{8,}/.test(clean)) return clean;
     try {
-      const obj = JSON.parse(rawText);
-      msg = obj?.error?.message || "";
-      gStatus = obj?.error?.status || "";
-    } catch (_) {
-      msg = (rawText || "").slice(0, 220);
-    }
-    const low = (msg + " " + gStatus).toLowerCase();
-    if (low.includes("location is not supported")) return { code: "GEO_BLOCKED", fa: "تحریم IP — VPN را روی اروپا/آمریکا روشن کن" };
-    if (low.includes("api_key_invalid") || low.includes("api key not valid")) return { code: "INVALID_KEY", fa: `کلید روی این سرور معتبر نیست: ${msg}` };
-    if (status === 429 || low.includes("resource_exhausted") || low.includes("quota")) return { code: "QUOTA", fa: "سهمیه رایگان موقتاً پر شده (429)" };
-    if (status === 503 || low.includes("overloaded") || low.includes("unavailable")) return { code: "OVERLOADED", fa: "سرور مدل شلوغ است (503)" };
-    if (status === 404 || low.includes("not found")) return { code: "NOT_FOUND", fa: "این مدل در دسترس نیست (404)" };
-    if (status === 401 || status === 403 || low.includes("permission_denied")) return { code: "FORBIDDEN", fa: `عدم دسترسی کلید (${status}): ${msg}` };
-    return { code: "HTTP_" + status, fa: `خطای ${status}: ${msg || "نامشخص"}` };
-  }
-
-  async function discoverModelsForAiStudio(key) {
-    if (discoveredModelsCache.has(key)) return discoveredModelsCache.get(key);
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-      if (!res.ok) return GEMINI_DEFAULT_MODELS;
-      const data = await res.json();
-      const rawModels = (data.models || [])
-        .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
-        .map(m => String(m.name || "").replace(/^models\//, ""))
-        .filter(n =>
-          /^gemini-/i.test(n) &&
-          !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm/i.test(n)
-        );
-      if (!rawModels.length) return GEMINI_DEFAULT_MODELS;
-      const score = name => {
-        let s = 0;
-        if (/flash/i.test(name)) s += 100;
-        if (/2\.5-flash$/i.test(name)) s += 60;
-        if (/2\.5-flash-lite$/i.test(name)) s += 55;
-        if (/3[\.\d]*-flash/i.test(name)) s += 50;
-        if (/flash-latest$/i.test(name)) s += 45;
-        if (/pro/i.test(name)) s += 20;
-        if (/exp|preview|001/i.test(name)) s -= 15;
-        if (/1\.0|1\.5|2\.0/i.test(name)) s -= 40;
-        return s;
-      };
-      rawModels.sort((a, b) => score(b) - score(a));
-      const top = rawModels.slice(0, 6);
-      discoveredModelsCache.set(key, top);
-      return top;
-    } catch (_) {
-      return GEMINI_DEFAULT_MODELS;
-    }
-  }
-
-  async function callGeminiSmart({
-    prompt = "",
-    parts = null,
-    contents = null,
-    systemInstruction = "",
-    jsonMode = false,
-    useGoogleSearch = false,
-    temperature = 0.25,
-    onStatus = null,
-    collectDiagnostics = false
-  }) {
-    const keys = getGeminiKeyList();
-    if (!keys.length) throw new Error("کلید API وارد نشده است (از تنظیمات ⚙️ وارد کن)");
-
-    const payloadContents = contents || [{ role: "user", parts: parts || [{ text: prompt }] }];
-    const attempts = [];
-
-    for (let ki = 0; ki < keys.length; ki++) {
-      const key = keys[ki];
-      const isAqKey = /^AQ\./.test(key);
-      const endpoints = [{
-        name: "AI Studio",
-        buildUrl: m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
-        getModels: () => discoverModelsForAiStudio(key)
-      }];
-      if (isAqKey) {
-        endpoints.push({
-          name: "Vertex AI",
-          buildUrl: m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
-          getModels: async () => ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
-        });
-      }
-
-      for (const ep of endpoints) {
-        const models = await ep.getModels();
-        let epAborted = false;
-        for (const model of models) {
-          if (epAborted) break;
-          const keyTag = `کلید ${ki + 1} (${ep.name})`;
-          if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
-
-          const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
-          if (useGoogleSearch) {
-            bodyObj.tools = [{ google_search: {} }];
-          } else if (jsonMode) {
-            bodyObj.generationConfig.responseMimeType = "application/json";
-          }
-          if (systemInstruction) bodyObj.systemInstruction = { parts: [{ text: systemInstruction }] };
-
-          try {
-            const res = await fetch(ep.buildUrl(model), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(bodyObj)
-            });
-            if (!res.ok) {
-              const errTxt = await res.text().catch(() => "");
-              const parsed = parseGoogleErrorMessage(res.status, errTxt);
-              attempts.push({ keyTag, model, ...parsed });
-              if (["INVALID_KEY", "GEO_BLOCKED", "FORBIDDEN"].includes(parsed.code)) epAborted = true;
-              continue;
-            }
-            const data = await res.json();
-            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (!txt) { attempts.push({ keyTag, model, code: "EMPTY", fa: "پاسخ خالی" }); continue; }
-            return { text: txt, model, keyTag };
-          } catch (_) {
-            attempts.push({ keyTag, model, code: "NETWORK", fa: "خطای شبکه (VPN/اینترنت را چک کن)" });
-            epAborted = true;
-          }
-        }
-      }
-    }
-
-    const priority = ["GEO_BLOCKED", "QUOTA", "OVERLOADED", "FORBIDDEN", "INVALID_KEY", "NETWORK", "NOT_FOUND"];
-    let best = attempts[0] || { fa: "خطا در ارتباط با Gemini" };
-    for (const p of priority) {
-      const f = attempts.find(a => a.code === p);
-      if (f) { best = f; break; }
-    }
-    const err = new Error(`${best.model ? best.model + " ← " : ""}${best.fa}`);
-    if (collectDiagnostics) err.diagnosticLines = attempts.map(a => `• ${a.keyTag} | ${a.model}: ${a.fa}`);
-    throw err;
-  }
-
-  function cleanJsonText(txt) {
-    let c = String(txt || "").trim();
-    const fenced = c.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-    if (fenced) c = fenced[1].trim();
-    const firstBrace = c.indexOf("{");
-    const lastBrace = c.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      c = c.slice(firstBrace, lastBrace + 1);
-    }
-    return c;
-  }
-
-  // ====== Bottom Navigation ======
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.onclick = () => {
-      const target = btn.dataset.view;
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
-      document.getElementById("mainViews").scrollTop = 0;
-      if (target === "viewNews") renderNewsHome();
-      if (target === "viewAnki") renderAnkiList();
-    };
-  });
-
-  // =========================================================================
-  // MODULE 1: TACTICS FOR LISTENING (Full Vocab DB + Page Correction + Exam Lock)
-  // =========================================================================
-  const tacticsVolumeSelect = document.getElementById("tacticsVolumeSelect");
-  const unitsGrid = document.getElementById("unitsGrid");
-  const tacticsAudio = document.getElementById("tacticsAudio");
-  const audioSeekSlider = document.getElementById("audioSeekSlider");
-  const audioCurTime = document.getElementById("audioCurTime");
-  const audioDurTime = document.getElementById("audioDurTime");
-  const audioPlayBtn = document.getElementById("audioPlayBtn");
-  const audioSpeedSelect = document.getElementById("audioSpeedSelect");
-  const audioLoopBtn = document.getElementById("audioLoopBtn");
-  const audioLoopStatus = document.getElementById("audioLoopStatus");
-  const audioNowLabel = document.getElementById("audioNowLabel");
-  const unitTracksStrip = document.getElementById("unitTracksStrip");
-  const bookPhotosBox = document.getElementById("bookPhotosBox");
-  const unitPhotosStrip = document.getElementById("unitPhotosStrip");
-  const bookPhotoImg = document.getElementById("bookPhotoImg");
-  const photoCorrectionOutput = document.getElementById("photoCorrectionOutput");
-  const unitLessonOutput = document.getElementById("unitLessonOutput");
-  const unitTutorPanel = document.getElementById("unitTutorPanel");
-  const unitChatFeed = document.getElementById("unitChatFeed");
-  const unitChatInput = document.getElementById("unitChatInput");
-
-  function getUnitKey(vol = state.tactics.volume, u = state.tactics.activeUnit) {
-    return `${vol}_${u}`;
-  }
-
-  function getUnitVocabWords(vol = state.tactics.volume, u = state.tactics.activeUnit) {
-    return (state.tactics.vocabDb?.[vol]?.[String(u)] || []).slice();
-  }
-
-  function getUnitLockState(vol, unitNum) {
-    if (unitNum <= 1) return { locked: false };
-    if (state.tactics.completed[`${vol}_${unitNum}`]) return { locked: false };
-
-    // 1. Exam Lock: Unit N-1 MUST be passed first!
-    if (state.settings.tacticsExamLock !== false) {
-      const prevPassed = Boolean(state.tactics.completed[`${vol}_${unitNum - 1}`]);
-      if (!prevPassed) {
-        return {
-          locked: true,
-          reason: "exam",
-          message: `🔒 یونیت ${unitNum} قفل است! اول باید آزمون پایان یونیت ${unitNum - 1} را با نمره حداقل ۷۵٪ پاس کنی.`
-        };
-      }
-    }
-
-    // 2. Optional Daily Lock
-    if (state.settings.tacticsDailyLock) {
-      const daysPassed = Math.max(0, diffDaysISO(state.tactics.startDate || todayISO(), todayISO()));
-      const maxDay = 1 + daysPassed + (Number(state.tactics.extraUnlockedDays) || 0);
-      if (unitNum > maxDay) {
-        return {
-          locked: true,
-          reason: "daily",
-          message: `🔒 سهمیه روزانه است. فردا باز می‌شود یا «باز کردن قفل روزانه» را بزن.`
-        };
-      }
-    }
-    return { locked: false };
-  }
-
-  function renderTacticsHeader() {
-    const vol = state.tactics.volume || "basic";
-    tacticsVolumeSelect.value = vol;
-    let doneCount = 0;
-    for (let i = 1; i <= 24; i++) {
-      if (state.tactics.completed[`${vol}_${i}`]) doneCount++;
-    }
-    const pct = Math.round((doneCount / 24) * 100);
-    document.getElementById("tacticsProgressLabel").textContent = `${doneCount} از 24 یونیت پاس‌شده`;
-    document.getElementById("tacticsProgressPct").textContent = `${pct}%`;
-    document.getElementById("tacticsProgressFill").style.width = `${pct}%`;
-
-    document.getElementById("unlockNextDayBtn").style.display = state.settings.tacticsDailyLock ? "inline-flex" : "none";
-
-    const u = state.tactics.activeUnit || 1;
-    const titles = TACTICS_SYLLABUS[vol] || TACTICS_SYLLABUS.basic;
-    const vocabWords = getUnitVocabWords(vol, u);
-    const score = state.tactics.examScores[getUnitKey()];
-
-    document.getElementById("activeUnitBadge").textContent = `${vol.toUpperCase()} • Unit ${u}`;
-    document.getElementById("activeUnitTitle").textContent = titles[u - 1] || `Unit ${u}`;
-    document.getElementById("activeUnitVocabCountPill").textContent = vocabWords.length
-      ? `📚 ${vocabWords.length} لغت در بانک`
-      : `⚠️ بانک کلمات این یونیت خالی است`;
-
-    const scorePill = document.getElementById("activeUnitScorePill");
-    if (score !== undefined && score !== null) {
-      scorePill.style.display = "inline-block";
-      scorePill.className = "pill " + (score >= 75 ? "green" : "streak");
-      scorePill.textContent = `آزمون: ${score}%`;
-    } else {
-      scorePill.style.display = "none";
-    }
-
-    unitsGrid.innerHTML = "";
-    for (let i = 1; i <= 24; i++) {
-      const done = Boolean(state.tactics.completed[`${vol}_${i}`]);
-      const lock = getUnitLockState(vol, i);
-      const sc = state.tactics.examScores[`${vol}_${i}`];
-      const wCnt = getUnitVocabWords(vol, i).length;
-      const tile = document.createElement("div");
-      tile.className = "unit-tile" + (i === u ? " active" : "") + (done ? " done" : "") + (lock.locked ? " locked" : "");
-      tile.innerHTML = `
-        <div class="u-num"><span>یونیت ${i}</span><span>${done ? "✅" : (lock.locked ? "🔒" : "🎧")}</span></div>
-        <div class="u-name">${escapeHtml(titles[i - 1] || "")}</div>
-        <div class="u-sub">${sc !== undefined ? `آزمون ${sc}%` : (wCnt ? `${wCnt} لغت` : "بدون بانک")}</div>
-      `;
-      tile.onclick = () => {
-        if (lock.locked) {
-          showToast(lock.message);
-          return;
-        }
-        selectTacticsUnit(i);
-        unitsGrid.style.display = "none";
-      };
-      unitsGrid.appendChild(tile);
-    }
-  }
-
-  async function selectTacticsUnit(unitNum) {
-    state.tactics.activeUnit = unitNum;
-    saveState();
-    resetAudioLoop();
-    tacticsAudio.pause();
-    tacticsAudio.removeAttribute("src");
-    tacticsAudio.load();
-    activeTrackId = "";
-    activeTrackBlob = null;
-    activePhotoId = "";
-    activePhotoDataUrl = "";
-    audioNowLabel.textContent = "فایل صوتی این یونیت را اضافه کن (روی گوشی ذخیره می‌ماند)";
-    audioCurTime.textContent = "00:00";
-    audioDurTime.textContent = "00:00";
-    audioSeekSlider.value = 0;
-
-    renderTacticsHeader();
-    await loadUnitMedia();
-    renderUnitLesson();
-    renderUnitChat();
-  }
-
-  async function loadUnitMedia() {
-    const key = getUnitKey();
-
-    // 1. Audio Tracks
-    const tracks = state.tactics.tracksMeta[key] || [];
-    unitTracksStrip.innerHTML = "";
-    tracks.forEach((tr, idx) => {
-      const chip = document.createElement("div");
-      chip.className = "track-chip" + (tr.id === activeTrackId ? " active" : "");
-      chip.innerHTML = `<span>🎵 ${escapeHtml(tr.name.slice(0, 24))}</span><span class="track-del" title="حذف">✕</span>`;
-      chip.onclick = e => {
-        if (e.target.classList.contains("track-del")) { e.stopPropagation(); deleteUnitTrack(tr.id); return; }
-        playUnitTrack(tr);
-      };
-      unitTracksStrip.appendChild(chip);
-      if (idx === 0 && !activeTrackId) playUnitTrack(tr, false);
-    });
-
-    // 2. Book Page Photos (supports multiple pages per unit)
-    const photos = state.tactics.photosMeta[key] || [];
-    unitPhotosStrip.innerHTML = "";
-    if (!photos.length) {
-      bookPhotosBox.style.display = "none";
-      photoCorrectionOutput.innerHTML = "";
-      return;
-    }
-
-    bookPhotosBox.style.display = "flex";
-    photos.forEach((ph, idx) => {
-      const chip = document.createElement("div");
-      chip.className = "track-chip" + (ph.id === activePhotoId ? " active" : "");
-      chip.innerHTML = `<span>📷 صفحه ${idx + 1}</span>`;
-      chip.onclick = () => selectUnitPhoto(ph.id);
-      unitPhotosStrip.appendChild(chip);
-    });
-
-    const targetId = photos.some(p => p.id === activePhotoId) ? activePhotoId : photos[photos.length - 1].id;
-    await selectUnitPhoto(targetId);
-  }
-
-  async function selectUnitPhoto(photoId) {
-    activePhotoId = photoId;
-    const dataUrl = await idbGet(`photo_${photoId}`).catch(() => "");
-    activePhotoDataUrl = dataUrl || "";
-    bookPhotoImg.src = activePhotoDataUrl;
-    const photos = state.tactics.photosMeta[getUnitKey()] || [];
-    unitPhotosStrip.querySelectorAll(".track-chip").forEach((c, idx) => {
-      c.classList.toggle("active", photos[idx]?.id === photoId);
-    });
-    renderPhotoCorrectionResult(state.tactics.photoCorrections[photoId]);
-  }
-
-  async function playUnitTrack(tr, autoPlay = true) {
-    try {
-      const blob = await idbGet(`track_${tr.id}`);
-      if (!blob) { showToast("فایل صوتی پیدا نشد — دوباره اضافه کن"); return; }
-      activeTrackId = tr.id;
-      activeTrackBlob = blob;
-      resetAudioLoop();
-      tacticsAudio.src = URL.createObjectURL(blob);
-      tacticsAudio.playbackRate = Number(audioSpeedSelect.value) || 1;
-      audioNowLabel.textContent = `🎵 ${tr.name}`;
-      if (autoPlay) tacticsAudio.play().catch(() => {});
-      const list = state.tactics.tracksMeta[getUnitKey()] || [];
-      unitTracksStrip.querySelectorAll(".track-chip").forEach((c, idx) => {
-        c.classList.toggle("active", list[idx]?.id === tr.id);
-      });
-    } catch (_) {
-      showToast("خطا در پخش صوت");
-    }
-  }
-
-  async function deleteUnitTrack(trackId) {
-    const key = getUnitKey();
-    state.tactics.tracksMeta[key] = (state.tactics.tracksMeta[key] || []).filter(t => t.id !== trackId);
-    saveState();
-    await idbDelete(`track_${trackId}`).catch(() => {});
-    if (activeTrackId === trackId) { activeTrackId = ""; activeTrackBlob = null; tacticsAudio.pause(); tacticsAudio.removeAttribute("src"); }
-    await loadUnitMedia();
-  }
-
-  // Audio Controls + A-B Loop
-  function resetAudioLoop() {
-    loopPointA = null; loopPointB = null;
-    audioLoopBtn.classList.remove("active");
-    audioLoopBtn.textContent = "🔁 A-B";
-    audioLoopStatus.style.display = "none";
-  }
-
-  audioPlayBtn.onclick = () => {
-    if (!tacticsAudio.src) { document.getElementById("unitAudioInput").click(); return; }
-    if (tacticsAudio.paused) tacticsAudio.play().catch(() => {});
-    else tacticsAudio.pause();
-  };
-  tacticsAudio.onplay = () => { audioPlayBtn.textContent = "⏸"; };
-  tacticsAudio.onpause = () => { audioPlayBtn.textContent = "▶"; };
-  document.getElementById("audioBack5Btn").onclick = () => { tacticsAudio.currentTime = Math.max(0, tacticsAudio.currentTime - 5); };
-  document.getElementById("audioFwd5Btn").onclick = () => { tacticsAudio.currentTime = Math.min(tacticsAudio.duration || 0, tacticsAudio.currentTime + 5); };
-  audioSpeedSelect.onchange = () => { tacticsAudio.playbackRate = Number(audioSpeedSelect.value) || 1; };
-
-  tacticsAudio.ontimeupdate = () => {
-    const cur = tacticsAudio.currentTime || 0;
-    const dur = tacticsAudio.duration || 0;
-    audioCurTime.textContent = formatTime(cur);
-    if (dur) { audioDurTime.textContent = formatTime(dur); audioSeekSlider.value = (cur / dur) * 100; }
-    if (loopPointA !== null && loopPointB !== null && cur >= loopPointB) tacticsAudio.currentTime = loopPointA;
-  };
-  audioSeekSlider.oninput = () => { if (tacticsAudio.duration) tacticsAudio.currentTime = (Number(audioSeekSlider.value) / 100) * tacticsAudio.duration; };
-  audioLoopBtn.onclick = () => {
-    if (!tacticsAudio.src) { showToast("اول فایل صوتی باز کن"); return; }
-    if (loopPointA === null) {
-      loopPointA = tacticsAudio.currentTime || 0;
-      audioLoopBtn.classList.add("active");
-      audioLoopBtn.textContent = "🔁 تنظیم B";
-      audioLoopStatus.style.display = "block";
-      audioLoopStatus.textContent = `نقطه A ثبت شد (${formatTime(loopPointA)}) — انتهای جمله دوباره بزن`;
-    } else if (loopPointB === null) {
-      const cur = tacticsAudio.currentTime || 0;
-      if (cur <= loopPointA + 0.5) { showToast("نقطه B باید بعد از A باشد"); return; }
-      loopPointB = cur;
-      audioLoopBtn.textContent = "🔁 خاموش";
-      audioLoopStatus.textContent = `🔁 تکرار خودکار ${formatTime(loopPointA)} تا ${formatTime(loopPointB)} فعال است`;
-      tacticsAudio.currentTime = loopPointA;
-      tacticsAudio.play().catch(() => {});
-    } else {
-      resetAudioLoop();
-      showToast("تکرار A-B خاموش شد");
-    }
-  };
-
-  // Add Audio & Book Page Photos
-  document.getElementById("addAudioFilesBtn").onclick = () => document.getElementById("unitAudioInput").click();
-  document.getElementById("unitAudioInput").onchange = async e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
-    if (!files.length) return;
-    const key = getUnitKey();
-    if (!state.tactics.tracksMeta[key]) state.tactics.tracksMeta[key] = [];
-    for (const f of files) {
-      const id = "tr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await idbPut(`track_${id}`, f);
-      state.tactics.tracksMeta[key].push({ id, name: f.name, type: f.type || "audio/mpeg", size: f.size });
-    }
-    saveState();
-    showToast(`🎵 ${files.length} فایل صوتی ذخیره شد`);
-    await loadUnitMedia();
-    const list = state.tactics.tracksMeta[key];
-    if (list.length) playUnitTrack(list[list.length - 1], false);
-  };
-
-  document.getElementById("addBookPhotoBtn").onclick = () => document.getElementById("unitPhotoInput").click();
-  document.getElementById("unitPhotoInput").onchange = async e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
-    if (!files.length) return;
-    const key = getUnitKey();
-    if (!state.tactics.photosMeta[key]) state.tactics.photosMeta[key] = [];
-    let lastId = "";
-    for (const f of files) {
-      const dataUrl = await compressImageFile(f, 1400);
-      const id = "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await idbPut(`photo_${id}`, dataUrl);
-      state.tactics.photosMeta[key].push({ id, name: f.name });
-      lastId = id;
-    }
-    activePhotoId = lastId;
-    saveState();
-    showToast(`📷 ${files.length} عکس صفحه کتاب اضافه شد — حالا دکمه تصحیح را بزن!`);
-    await loadUnitMedia();
-  };
-
-  document.getElementById("removeActivePhotoBtn").onclick = async () => {
-    if (!activePhotoId) return;
-    const key = getUnitKey();
-    state.tactics.photosMeta[key] = (state.tactics.photosMeta[key] || []).filter(p => p.id !== activePhotoId);
-    delete state.tactics.photoCorrections[activePhotoId];
-    await idbDelete(`photo_${activePhotoId}`).catch(() => {});
-    activePhotoId = "";
-    activePhotoDataUrl = "";
-    saveState();
-    await loadUnitMedia();
-  };
-
-  tacticsVolumeSelect.onchange = () => {
-    state.tactics.volume = tacticsVolumeSelect.value;
-    state.tactics.activeUnit = 1;
-    saveState();
-    selectTacticsUnit(1);
-  };
-  document.getElementById("toggleUnitsGridBtn").onclick = () => {
-    unitsGrid.style.display = unitsGrid.style.display === "none" ? "grid" : "none";
-  };
-  document.getElementById("unlockNextDayBtn").onclick = () => {
-    state.tactics.extraUnlockedDays = (Number(state.tactics.extraUnlockedDays) || 0) + 1;
-    saveState();
-    renderTacticsHeader();
-    showToast("🔓 قفل روزانه یک روز جلوتر باز شد");
-  };
-
-  // ====== Book Page Photo Correction + Page Flashcards ======
-  function renderPhotoCorrectionResult(data) {
-    photoCorrectionOutput.innerHTML = "";
-    if (!data) return;
-    const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}_Page`;
-    let html = "";
-
-    if (data.summaryFa) {
-      html += `<div class="ai-section-card"><h4>📋 نتیجه بررسی و تصحیح این صفحه</h4><div>${renderMd(data.summaryFa)}</div></div>`;
-    }
-
-    if (data.corrections?.length) {
-      html += `<div class="ai-section-card"><h4>✏️ تصحیح تک‌تک تمرین‌ها</h4>
-        ${data.corrections.map(c => `
-          <div class="correction-item ${c.status === "ok" ? "ok" : "fix"}">
-            <div><b>${c.status === "ok" ? "✅" : "❌"} ${escapeHtml(c.item || "")}</b></div>
-            ${c.studentAnswer ? `<div class="muted-xs">پاسخ تو: ${escapeHtml(c.studentAnswer)}</div>` : ""}
-            ${c.status !== "ok" && c.correctAnswer ? `<div style="color:#6ee7b7;">پاسخ درست: <b>${escapeHtml(c.correctAnswer)}</b></div>` : ""}
-            ${c.explanationFa ? `<div>${renderMd(c.explanationFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-    }
-
-    if (data.pageFlashcards?.length) {
-      html += `<div class="ai-section-card">
-        <div class="row-between wrap gap-6">
-          <h4>🃏 فلش‌کارت‌های استخراج‌شده از همین صفحه (${data.pageFlashcards.length} کارت)</h4>
-          <button class="mini-btn green" id="saveAllPageCardsBtn">➕ ذخیره همه در Anki</button>
-        </div>
-        ${data.pageFlashcards.map((fc, i) => `
-          <div class="extract-item">
-            <div class="extract-head">
-              <span class="extract-en">${escapeHtml(fc.phrase)}</span>
-              <div class="row gap-6">
-                <button class="mini-btn" data-speak="${escapeHtml(fc.phrase)}">🔊</button>
-                <button class="mini-btn green page-save-fc" data-i="${i}">➕ Anki</button>
-              </div>
-            </div>
-            <div class="extract-fa">${escapeHtml(fc.meaningFa)}</div>
-            ${fc.example ? `<div class="extract-ex">${escapeHtml(fc.example)}</div>` : ""}
-            ${fc.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(fc.exampleFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-    }
-
-    photoCorrectionOutput.innerHTML = html;
-    photoCorrectionOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-    photoCorrectionOutput.querySelectorAll(".page-save-fc").forEach(b => {
-      b.onclick = () => {
-        const fc = data.pageFlashcards[Number(b.dataset.i)];
-        addCardToAnki({ front: fc.phrase, back: fc.meaningFa, example: fc.example, exampleFa: fc.exampleFa, source: "tactics", tag: unitTag });
-        b.textContent = "✅ ذخیره شد";
-      };
-    });
-    const allBtn = document.getElementById("saveAllPageCardsBtn");
-    if (allBtn) {
-      allBtn.onclick = () => {
-        data.pageFlashcards.forEach(fc => addCardToAnki({ front: fc.phrase, back: fc.meaningFa, example: fc.example, exampleFa: fc.exampleFa, source: "tactics", tag: unitTag }));
-        showToast(`✅ ${data.pageFlashcards.length} فلش‌کارت صفحه با مثال و ترجمه فارسی به Anki اضافه شد!`);
-      };
-    }
-  }
-
-  document.getElementById("correctPhotoBtn").onclick = async () => {
-    if (!activePhotoDataUrl || !activePhotoDataUrl.includes(",")) { showToast("اول عکس صفحه کتاب را انتخاب کن"); return; }
-    if (!getGeminiKeyList().length) { showToast("کلید Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-
-    photoCorrectionOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div id="photoCorrSt">استاد در حال خواندن جواب‌هایت روی عکس صفحه کتاب...</div></div>`;
-    try {
-      const parts = [{ inlineData: { mimeType: "image/jpeg", data: activePhotoDataUrl.split(",")[1] } }];
-      let audioNote = "No MP3 audio attached; check answers using textbook content and standard Tactics for Listening answer keys.";
-      if (activeTrackBlob && activeTrackBlob.size <= 14 * 1024 * 1024) {
-        const stEl = document.getElementById("photoCorrSt");
-        if (stEl) stEl.textContent = "🎧 در حال تطبیق جواب‌های روی عکس با فایل صوتی یونیت...";
-        const b64 = await blobToBase64(activeTrackBlob);
-        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
-        audioNote = "The actual MP3 listening track for this unit is ALSO attached! Listen to the audio carefully to grade every single written/circled/checked answer on the textbook photo accurately!";
-      }
-
-      const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-
-      parts.push({
-        text: `You are a sharp, encouraging Persian English teacher grading a student's physical workbook page photo from Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}").
-${audioNote}
-
-Tasks:
-1. Carefully inspect all handwritten, circled, checked, or filled-in answers on the page photo.
-2. Grade each visible exercise item ("ok" or "fix") with the exact correct answer and a brief Persian explanation. (If the page has no written answers yet, explain how to do each exercise and provide key tips.)
-3. Extract 8 to 12 useful English words, phrases, or expressions appearing on THIS specific page into ready-to-import Anki flashcards. For EVERY flashcard, include:
-   - "phrase": English word/expression
-   - "meaningFa": accurate Persian meaning
-   - "example": natural English sentence from this textbook page/context
-   - "exampleFa": fluent Persian translation of that exact example sentence!
-
-Return ONLY valid JSON:
-{
-  "summaryFa": "ارزیابی کلی ۲-۳ جمله‌ای فارسی از عملکرد دانشجو روی این صفحه",
-  "corrections": [
-    { "item": "مثلاً Listening 1 - شماره ۲", "status": "ok", "studentAnswer": "پاسخ نوشته‌شده", "correctAnswer": "پاسخ درست", "explanationFa": "توضیح کوتاه فارسی" }
-  ],
-  "pageFlashcards": [
-    { "phrase": "English word/phrase", "meaningFa": "معنی فارسی", "example": "English book example sentence.", "exampleFa": "ترجمه روان فارسی همان جمله مثال." }
-  ]
-}`
-      });
-
-      const { text } = await callGeminiSmart({
-        parts,
-        jsonMode: true,
-        temperature: 0.2,
-        onStatus: s => { const el = document.getElementById("photoCorrSt"); if (el) el.textContent = s; }
-      });
-
-      const parsed = JSON.parse(cleanJsonText(text));
-      state.tactics.photoCorrections[activePhotoId] = parsed;
-      saveState();
-      bumpStreak();
-      renderPhotoCorrectionResult(parsed);
-      showToast("✅ تصحیح صفحه و استخراج فلش‌کارت‌ها انجام شد!");
-    } catch (err) {
-      photoCorrectionOutput.innerHTML = `<div class="ai-section-card" style="border-color:var(--red); color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  // ====== Full Unit Vocabulary Teaching (ALL Words from Book Vocab DB + Example + ExampleFa) ======
-  function renderUnitLesson() {
-    const lesson = state.tactics.lessons[getUnitKey()];
-    unitLessonOutput.innerHTML = "";
-    if (!lesson) return;
-
-    const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}`;
-    let html = "";
-
-    if (lesson.overview) {
-      html += `<div class="ai-section-card"><h4>🎯 راهنمای یونیت</h4><div>${renderMd(lesson.overview)}</div></div>`;
-    }
-
-    if (lesson.vocab?.length) {
-      const vCards = lesson.vocab.map((v, i) => `
-        <div class="extract-item">
-          <div class="extract-head">
-            <span class="extract-en">${escapeHtml(v.phrase)}</span>
-            <div class="row gap-6">
-              <button class="mini-btn" data-speak="${escapeHtml(v.phrase)}">🔊</button>
-              <button class="mini-btn green unit-save-vocab" data-i="${i}">${isSavedInAnki(v.phrase) ? "✅ ذخیره شده" : "➕ Anki"}</button>
-            </div>
-          </div>
-          <div class="extract-fa">${escapeHtml(v.meaningFa)}</div>
-          ${v.example ? `<div class="extract-ex">${escapeHtml(v.example)}</div>` : ""}
-          ${v.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(v.exampleFa)}</div>` : ""}
-        </div>`).join("");
-      html += `
-        <div class="ai-section-card">
-          <div class="row-between wrap gap-6">
-            <h4>📚 تمام لغات و عبارات این یونیت (${lesson.vocab.length} مورد)</h4>
-            <button class="mini-btn green" id="saveAllUnitVocabBtn">➕ ذخیره همه (${lesson.vocab.length}) در Anki</button>
-          </div>
-          ${vCards}
-        </div>`;
-    }
-
-    if (lesson.listeningTraps?.length) {
-      html += `
-        <div class="ai-section-card">
-          <h4>👂 تله‌های شنیداری و اتصال کلمات (Connected Speech)</h4>
-          <ul style="padding-right:18px; display:flex; flex-direction:column; gap:6px;">
-            ${lesson.listeningTraps.map(t => `<li>${renderMd(t)}</li>`).join("")}
-          </ul>
-        </div>`;
-    }
-
-    if (lesson.transcriptOrGuide) {
-      html += `
-        <div class="spoiler-box">
-          <details>
-            <summary>📜 متن صوت / مکالمه نمونه این یونیت (بعد از گوش دادن باز کن)</summary>
-            <div style="margin-top:8px; font-size:13px; line-height:1.8; color:#cbd5e1;">${renderMd(lesson.transcriptOrGuide)}</div>
-          </details>
-        </div>`;
-    }
-
-    unitLessonOutput.innerHTML = html;
-
-    unitLessonOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-    unitLessonOutput.querySelectorAll(".unit-save-vocab").forEach(b => {
-      b.onclick = () => {
-        const v = lesson.vocab[Number(b.dataset.i)];
-        addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "tactics", tag: unitTag });
-        b.textContent = "✅ ذخیره شد";
-      };
-    });
-    const saveAllBtn = document.getElementById("saveAllUnitVocabBtn");
-    if (saveAllBtn) {
-      saveAllBtn.onclick = () => {
-        lesson.vocab.forEach(v => addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "tactics", tag: unitTag }));
-        showToast(`✅ همه ${lesson.vocab.length} کارت با مثال و ترجمه فارسی به Anki اضافه شد!`);
-        renderUnitLesson();
-      };
-    }
-  }
-
-  document.getElementById("genUnitLessonBtn").onclick = async () => {
-    if (!getGeminiKeyList().length) { showToast("اول کلید رایگان Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-
-    const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-    const wordList = getUnitVocabWords(vol, u);
-
-    unitLessonOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div id="unitLessonSt">در حال آماده‌سازی تدریس کامل یونیت...</div></div>`;
-
-    try {
-      const allVocabItems = [];
-      let overview = "";
-      let listeningTraps = [];
-      let transcriptOrGuide = "";
-
-      if (wordList.length > 0) {
-        // Chunk words in batches of 18 so ALL words (even 42 words in Unit 6!) are taught without JSON truncation!
-        const BATCH_SIZE = 18;
-        const totalBatches = Math.ceil(wordList.length / BATCH_SIZE);
-
-        for (let b = 0; b < totalBatches; b++) {
-          const slice = wordList.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-          const stEl = document.getElementById("unitLessonSt");
-          if (stEl) stEl.textContent = `📚 در حال ساخت معنی، مثال کتاب و ترجمه فارسی — بخش ${b + 1} از ${totalBatches} (${slice.length} لغت)...`;
-
-          const isFirst = b === 0;
-          const prompt = `You are a Persian English teacher teaching Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}") to a ${state.settings.level} student.
-MANDATORY: Teach EVERY SINGLE ONE of these ${slice.length} vocabulary items from the book's official Vocabulary Index — DO NOT skip or merge ANY item!
-
-Word List (${slice.length} items):
-${JSON.stringify(slice)}
-
-For EVERY item provide:
-- "phrase": exact item from list
-- "meaningFa": crisp, accurate Persian meaning in this unit's context
-- "example": realistic short English sentence matching Oxford Tactics for Listening dialogues
-- "exampleFa": natural, fluent Persian translation of that exact English example sentence
-
-Return ONLY valid JSON:
-{
-  ${isFirst ? `"overview": "توضیح کوتاه و صمیمی فارسی درباره موضوع این یونیت (۲-۳ جمله)",` : ""}
-  "vocab": [
-    { "phrase": "...", "meaningFa": "...", "example": "...", "exampleFa": "..." }
-  ]${isFirst ? `,
-  "listeningTraps": ["۳ تا ۴ نکته کوتاه درباره تلفظ تند و اتصال کلمات (Connected Speech) در این یونیت"],
-  "transcriptOrGuide": "یک مکالمه نمونه کوتاه و کاربردی مرتبط با همین یونیت به انگلیسی همراه با ترجمه فارسی"` : ""}
-}`;
-
-          const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.2 });
-          const parsed = JSON.parse(cleanJsonText(text));
-          if (isFirst) {
-            overview = parsed.overview || "";
-            listeningTraps = parsed.listeningTraps || [];
-            transcriptOrGuide = parsed.transcriptOrGuide || "";
-          }
-          if (Array.isArray(parsed.vocab)) allVocabItems.push(...parsed.vocab);
-        }
-      } else {
-        // Fallback when unit isn't in Vocab DB yet: still generate 15 comprehensive items + remind user to import index
-        const prompt = `You are a Persian English teacher teaching Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}") to a ${state.settings.level} student.
-Provide 15 essential words & expressions for this exact unit (each with Persian meaning, book-style English example, AND fluent Persian translation of the example).
-Return ONLY valid JSON:
-{
-  "overview": "توضیح کوتاه فارسی درباره این یونیت (و یادآوری اینکه می‌توانی عکس صفحه Vocabulary Index این یونیت را در بانک کلمات وارد کنی تا ۱۰۰٪ دقیق شود)",
-  "vocab": [{ "phrase": "...", "meaningFa": "...", "example": "...", "exampleFa": "..." }],
-  "listeningTraps": ["نکته شنیداری ۱", "نکته شنیداری ۲", "نکته شنیداری ۳"],
-  "transcriptOrGuide": "نمونه مکالمه دوزبانه این یونیت"
-}`;
-        const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25 });
-        const parsed = JSON.parse(cleanJsonText(text));
-        overview = parsed.overview || "";
-        listeningTraps = parsed.listeningTraps || [];
-        transcriptOrGuide = parsed.transcriptOrGuide || "";
-        allVocabItems.push(...(parsed.vocab || []));
-      }
-
-      state.tactics.lessons[getUnitKey()] = { overview, vocab: allVocabItems, listeningTraps, transcriptOrGuide };
-      saveState();
-      bumpStreak();
-      renderUnitLesson();
-      showToast(`✅ تدریس کامل ${allVocabItems.length} لغت این یونیت آماده شد!`);
-    } catch (err) {
-      unitLessonOutput.innerHTML = `<div class="ai-section-card" style="border-color:var(--red); color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  // ====== Book Vocabulary Index Database Manager Modal (Photo / PDF / Manual) ======
-  const vocabDbModal = document.getElementById("vocabDbModal");
-  const vocabDbUnitLabel = document.getElementById("vocabDbUnitLabel");
-  const vocabDbUnitCount = document.getElementById("vocabDbUnitCount");
-  const vocabDbUnitTextarea = document.getElementById("vocabDbUnitTextarea");
-  const vocabImportStatus = document.getElementById("vocabImportStatus");
-
-  function openVocabDbModal() {
-    const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const list = getUnitVocabWords(vol, u);
-    vocabDbUnitLabel.textContent = `کلمات ثبت‌شده برای ${vol.toUpperCase()} — یونیت ${u}:`;
-    vocabDbUnitCount.textContent = `${list.length} کلمه/عبارت`;
-    vocabDbUnitTextarea.value = list.join("\n");
-    vocabImportStatus.style.display = "none";
-    vocabDbModal.classList.add("open");
-  }
-
-  document.getElementById("openVocabDbBtn").onclick = openVocabDbModal;
-  document.getElementById("closeVocabDbBtn").onclick = () => vocabDbModal.classList.remove("open");
-  vocabDbModal.onclick = e => { if (e.target === vocabDbModal) vocabDbModal.classList.remove("open"); };
-
-  document.getElementById("saveVocabDbUnitBtn").onclick = () => {
-    const vol = state.tactics.volume;
-    const u = String(state.tactics.activeUnit);
-    const words = vocabDbUnitTextarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    if (!state.tactics.vocabDb[vol]) state.tactics.vocabDb[vol] = {};
-    state.tactics.vocabDb[vol][u] = words;
-    saveState();
-    renderTacticsHeader();
-    vocabDbModal.classList.remove("open");
-    showToast(`✅ ${words.length} لغت برای یونیت ${u} ذخیره شد!`);
-  };
-
-  document.getElementById("restoreDefaultVocabBtn").onclick = () => {
-    state.tactics.vocabDb = mergeDefaultVocabDb(state.tactics.vocabDb);
-    saveState();
-    openVocabDbModal();
-    renderTacticsHeader();
-    showToast("✅ بانک پیش‌فرض Basic (یونیت‌های ۱ تا ۹) بازیابی شد");
-  };
-
-  async function importVocabIndexFromMedia(fileList, isPdf = false) {
-    if (!getGeminiKeyList().length) { showToast("اول کلید Gemini API را در تنظیمات وارد کن"); return; }
-    const files = Array.from(fileList || []);
-    if (!files.length) return;
-
-    vocabImportStatus.style.display = "flex";
-    vocabImportStatus.innerHTML = `<div style="text-align:center;"><div class="spinner"></div><div id="viSt">در حال خواندن ${isPdf ? "فایل PDF کتاب" : `${files.length} عکس صفحه Vocabulary Index`}...</div></div>`;
-
-    try {
-      const parts = [];
-      if (isPdf) {
-        const f = files[0];
-        if (f.size > 18 * 1024 * 1024) throw new Error("حجم PDF بیشتر از ۱۸ مگابایت است — لطفاً از صفحات Vocabulary Index آخر کتاب عکس بگیر و با دکمه عکس آپلود کن.");
-        const b64 = await blobToBase64(f);
-        parts.push({ inlineData: { mimeType: "application/pdf", data: b64 } });
-      } else {
-        for (const f of files.slice(0, 6)) {
-          const dataUrl = await compressImageFile(f, 1600);
-          parts.push({ inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } });
-        }
-      }
-
-      parts.push({
-        text: `Read the "VOCABULARY INDEX" pages from this Oxford Tactics for Listening textbook (${isPdf ? "PDF" : "photos"}).
-Extract EVERY SINGLE unit number (1 to 24) and EVERY SINGLE English word and phrase listed under each unit. Do NOT skip any word!
-Return ONLY valid JSON:
-{
-  "units": {
-    "1": ["word1", "phrase 2", ...],
-    "2": ["..."]
-  }
-}`
-      });
-
-      const { text } = await callGeminiSmart({
-        parts,
-        jsonMode: true,
-        temperature: 0.1,
-        onStatus: s => { const el = document.getElementById("viSt"); if (el) el.textContent = s; }
-      });
-
-      const parsed = JSON.parse(cleanJsonText(text));
-      const unitsObj = parsed.units || {};
-      const vol = state.tactics.volume;
-      if (!state.tactics.vocabDb[vol]) state.tactics.vocabDb[vol] = {};
-
-      let unitCount = 0, wordCount = 0;
-      for (const [uNum, words] of Object.entries(unitsObj)) {
-        const cleanU = String(parseInt(uNum, 10));
-        if (!cleanU || cleanU === "NaN" || !Array.isArray(words) || !words.length) continue;
-        const merged = Array.from(new Set([...(state.tactics.vocabDb[vol][cleanU] || []), ...words.map(w => String(w).trim()).filter(Boolean)]));
-        state.tactics.vocabDb[vol][cleanU] = merged;
-        unitCount++;
-        wordCount += words.length;
-      }
-
-      if (!unitCount) throw new Error("هیچ یونیتی در این فایل شناسایی نشد — مطمئن شو عکس صفحه Vocabulary Index واضح است.");
-      saveState();
-      renderTacticsHeader();
-      const curList = getUnitVocabWords(vol, state.tactics.activeUnit);
-      vocabDbUnitTextarea.value = curList.join("\n");
-      vocabDbUnitCount.textContent = `${curList.length} کلمه/عبارت`;
-      vocabImportStatus.innerHTML = `<div style="color:#6ee7b7; font-weight:700;">✅ عالی! ${wordCount} کلمه و عبارت برای ${unitCount} یونیت استخراج و به پایگاه داده کتاب اضافه شد!</div>`;
-      showToast(`✅ ${wordCount} لغت در ${unitCount} یونیت ذخیره شد!`);
-    } catch (err) {
-      vocabImportStatus.innerHTML = `<div style="color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
-    }
-  }
-
-  document.getElementById("importVocabPhotosBtn").onclick = () => document.getElementById("vocabIndexPhotosInput").click();
-  document.getElementById("vocabIndexPhotosInput").onchange = e => { importVocabIndexFromMedia(e.target.files, false); e.target.value = ""; };
-  document.getElementById("importVocabPdfBtn").onclick = () => document.getElementById("vocabIndexPdfInput").click();
-  document.getElementById("vocabIndexPdfInput").onchange = e => { importVocabIndexFromMedia(e.target.files, true); e.target.value = ""; };
-
-  // ====== Mandatory Strong 10-Question Multi-Skill Unit Mastery Exam ======
-  const unitExamModal = document.getElementById("unitExamModal");
-  const unitExamBody = document.getElementById("unitExamBody");
-
-  function openUnitExamModal() {
-    const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-    document.getElementById("examModalTitle").textContent = `📝 آزمون پایان یونیت ${u}: ${title}`;
-    unitExamModal.classList.add("open");
-
-    const cached = state.tactics.exams[getUnitKey()];
-    if (cached?.questions?.length) {
-      currentExamData = cached;
-      currentExamSelections = {};
-      currentExamSubmitted = false;
-      renderUnitExamUI();
-    } else {
-      renderUnitExamStartState();
-    }
-  }
-
-  function closeUnitExamModal() {
-    window.speechSynthesis?.cancel();
-    unitExamModal.classList.remove("open");
-  }
-
-  document.getElementById("openUnitExamBtn").onclick = openUnitExamModal;
-  document.getElementById("closeUnitExamBtn").onclick = closeUnitExamModal;
-  unitExamModal.onclick = e => { if (e.target === unitExamModal) closeUnitExamModal(); };
-  document.getElementById("regenUnitExamBtn").onclick = () => generateUnitMasteryExam(true);
-
-  function renderUnitExamStartState() {
-    const wCnt = getUnitVocabWords().length;
-    unitExamBody.innerHTML = `
-      <div class="ai-section-card" style="text-align:center; padding:22px 16px; gap:12px;">
-        <h4>🎯 آزمون جامع و قفل‌بازکن پایان یونیت (۱۰ سوال)</h4>
-        <p class="muted-sm">
-          این آزمون برای سنجش واقعی تسلط تو روی این یونیت طراحی می‌شود و شامل ۴ بخش است:<br>
-          <b>🎧 ۳ سوال لیسنینگ صوتی</b> (صوت انگلیسی پخش می‌شود و باید گزینه درست را انتخاب کنی)<br>
-          <b>📚 ۳ سوال واژگان کتاب</b> (${wCnt ? `مستقیماً از ${wCnt} لغت بانک این یونیت` : "از کلمات اصلی این یونیت"})<br>
-          <b>🧩 ۲ سوال گرامر و ساختار</b> • <b>💬 ۲ سوال درک مکالمه</b>
-        </p>
-        <p class="muted-xs" style="color:#fcd34d;">⚠️ برای باز شدن یونیت بعدی باید حداقل <b>۷۵٪ (۸ از ۱۰)</b> بگیری. غلط‌هایت هم خودکار به فلش‌کارت Anki تبدیل می‌شوند!</p>
-        <button class="btn amber full" id="startGenExamBtn" style="padding:11px;">📝 ساخت و شروع آزمون ۱۰ سوالی</button>
-      </div>`;
-    document.getElementById("startGenExamBtn").onclick = () => generateUnitMasteryExam(false);
-  }
-
-  async function generateUnitMasteryExam(forceNew = false) {
-    if (!getGeminiKeyList().length) {
-      showToast("اول کلید Gemini API را در تنظیمات وارد کن");
-      closeUnitExamModal();
-      openSettingsModal();
-      return;
-    }
-
-    const key = getUnitKey();
-    if (!forceNew && state.tactics.exams[key]?.questions?.length) {
-      currentExamData = state.tactics.exams[key];
-      currentExamSelections = {};
-      currentExamSubmitted = false;
-      renderUnitExamUI();
-      return;
-    }
-
-    unitExamBody.innerHTML = `<div class="ai-section-card" style="text-align:center; padding:26px;"><div class="spinner"></div><div id="examGenSt">در حال طراحی ۱۰ سوال لیسنینگ، واژگان، گرامر و مکالمه...</div></div>`;
-
-    try {
-      const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-      const words = getUnitVocabWords(vol, u);
-      const wordBlock = words.length ? `Official Unit Vocabulary Index (MUST test words from this list!): ${JSON.stringify(words)}` : "";
-
-      const prompt = `Create a strong, well-crafted 10-question Mastery Exam for Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}", student level ${state.settings.level}).
-${wordBlock}
-
-EXACT QUESTION BREAKDOWN (10 questions total):
-- Questions 1-3 (type: "listening"): Provide a natural spoken English sentence or short 2-line mini-dialogue in "audioScript" (which the app will play as audio — do NOT reveal it in the question text!). In "question", ask a clear listening comprehension question (or "کدام گزینه با جمله‌ای که شنیدی مطابقت دارد؟"). Options must be realistic and test careful listening (numbers, details, synonyms, traps).
-- Questions 4-6 (type: "vocab"): Test real usage of words/phrases from this unit's Vocabulary Index (sentence fill-in-the-blank or natural meaning in dialogue).
-- Questions 7-8 (type: "grammar"): Test grammar/structure relevant to this unit (verb tenses, prepositions, question forms, word order).
-- Questions 9-10 (type: "dialogue"): Short everyday dialogue with a missing natural response or comprehension question.
-
-For EVERY question include a targeted "flashcard" object (for auto-saving mistakes to Anki!) with { "phrase", "meaningFa", "example", "exampleFa" }.
-
-Return ONLY valid JSON:
-{
-  "questions": [
-    {
-      "type": "listening",
-      "audioScript": "Natural English spoken text (ONLY for listening type, empty string otherwise)",
-      "question": "متن سوال (فارسی یا انگلیسی واضح)",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctIndex": 0,
-      "explanationFa": "توضیح کوتاه فارسی علت درست بودن پاسخ",
-      "flashcard": {
-        "phrase": "Key English word/structure tested",
-        "meaningFa": "معنی یا نکته فارسی",
-        "example": "Short natural English example sentence",
-        "exampleFa": "ترجمه روان فارسی همان جمله مثال"
-      }
-    }
-  ]
-}`;
-
-      const { text } = await callGeminiSmart({
-        prompt,
-        jsonMode: true,
-        temperature: 0.3,
-        onStatus: s => { const el = document.getElementById("examGenSt"); if (el) el.textContent = s; }
-      });
-
-      const parsed = JSON.parse(cleanJsonText(text));
-      if (!parsed.questions?.length) throw new Error("سوالی تولید نشد");
-      currentExamData = parsed;
-      currentExamSelections = {};
-      currentExamSubmitted = false;
-      state.tactics.exams[key] = parsed;
-      saveState();
-      renderUnitExamUI();
-    } catch (err) {
-      unitExamBody.innerHTML = `<div class="ai-section-card" style="text-align:center; color:#fca5a5;"><h4>خطا در ساخت آزمون</h4><p>${escapeHtml(err.message)}</p><button class="btn amber" id="retryExamBtn">🔄 تلاش مجدد</button></div>`;
-      document.getElementById("retryExamBtn").onclick = () => generateUnitMasteryExam(true);
-    }
-  }
-
-  function renderUnitExamUI() {
-    if (!currentExamData?.questions?.length) { renderUnitExamStartState(); return; }
-    const qs = currentExamData.questions;
-    const typeLabels = {
-      listening: "🎧 لیسنینگ (شنیداری)",
-      vocab: "📚 واژگان یونیت",
-      grammar: "🧩 گرامر و ساختار",
-      dialogue: "💬 درک مکالمه"
-    };
-
-    let html = "";
-
-    if (currentExamSubmitted) {
-      let correct = 0;
-      const missed = [];
-      qs.forEach((q, i) => {
-        if (currentExamSelections[i] === q.correctIndex) correct++;
-        else missed.push(q);
-      });
-      const pct = Math.round((correct / qs.length) * 100);
-      const passed = pct >= 75;
-      const nextU = Math.min(24, state.tactics.activeUnit + 1);
-
-      html += `
-        <div class="exam-result-card ${passed ? "pass" : "fail"}">
-          <h4 style="font-size:15.5px;">${passed ? "🎉 آفرین! آزمون را پاس کردی و یونیت بعدی باز شد!" : "⛔ نمره زیر ۷۵٪ شد — یونیت بعدی هنوز قفل است!"}</h4>
-          <div style="font-size:13.5px;">نمره تو: <b>${correct} از ${qs.length} (${pct}%)</b> ${missed.length ? `• ${missed.length} غلط (نکات غلط‌ها خودکار وارد Anki شدند!)` : "• عالی بدون غلط!"}</div>
-          <div class="row gap-8 wrap">
-            ${passed && state.tactics.activeUnit < 24 ? `<button class="btn green" id="examGoNextUnitBtn">🔓 رفتن به یونیت ${nextU}</button>` : ""}
-            <button class="btn amber" id="examRetakeBtn">🔄 آزمون جدید (تلاش مجدد)</button>
-          </div>
-        </div>`;
-    }
-
-    qs.forEach((q, qi) => {
-      const picked = currentExamSelections[qi];
-      const t = q.type || "vocab";
-      html += `<div class="exam-q-card">
-        <span class="exam-q-badge ${escapeHtml(t)}">${qi + 1}. ${typeLabels[t] || t}</span>
-        ${t === "listening" && q.audioScript ? `
-          <div class="exam-listen-bar">
-            <button class="btn sm cyan exam-play-tts" data-qi="${qi}" data-rate="0.95">🔊 پخش صوت سوال</button>
-            <button class="btn sm exam-play-tts" data-qi="${qi}" data-rate="0.72">🐢 پخش آهسته</button>
-            <span class="muted-xs">${currentExamSubmitted ? "متن صوت پایین نمایش داده شد" : "اول گوش بده و گزینه درست را انتخاب کن"}</span>
-          </div>
-          ${currentExamSubmitted ? `<div class="extract-ex">📜 <b>متن صوت:</b> ${escapeHtml(q.audioScript)}</div>` : ""}
-        ` : ""}
-        <div style="font-size:13.5px; font-weight:600; line-height:1.7;">${renderMd(q.question)}</div>
-        <div class="stack-list" style="gap:6px;">
-          ${(q.options || []).map((opt, oi) => {
-            let cls = "exam-opt";
-            if (!currentExamSubmitted && picked === oi) cls += " selected";
-            if (currentExamSubmitted) {
-              if (oi === q.correctIndex) cls += " correct";
-              else if (picked === oi && oi !== q.correctIndex) cls += " wrong";
-            }
-            return `<div class="${cls}" data-qi="${qi}" data-oi="${oi}">
-              <span style="font-weight:700;">${["A", "B", "C", "D"][oi] || oi + 1})</span>
-              <span style="flex:1; direction:ltr; text-align:left;">${escapeHtml(opt)}</span>
-            </div>`;
-          }).join("")}
-        </div>
-        ${currentExamSubmitted && q.explanationFa ? `<div class="exam-exp">💡 ${renderMd(q.explanationFa)}</div>` : ""}
-      </div>`;
-    });
-
-    if (!currentExamSubmitted) {
-      html += `<button class="btn primary full" id="submitUnitExamBtn" style="padding:12px; font-size:14px;">✅ ثبت و تصحیح آزمون پایان یونیت</button>`;
-    }
-
-    unitExamBody.innerHTML = html;
-
-    unitExamBody.querySelectorAll(".exam-play-tts").forEach(btn => {
-      btn.onclick = () => {
-        const q = qs[Number(btn.dataset.qi)];
-        if (q?.audioScript) speakEnglish(q.audioScript, Number(btn.dataset.rate) || 0.95);
-      };
-    });
-
-    if (!currentExamSubmitted) {
-      unitExamBody.querySelectorAll(".exam-opt").forEach(el => {
-        el.onclick = () => {
-          currentExamSelections[Number(el.dataset.qi)] = Number(el.dataset.oi);
-          renderUnitExamUI();
-        };
-      });
-      document.getElementById("submitUnitExamBtn").onclick = () => {
-        if (Object.keys(currentExamSelections).length < qs.length) {
-          showToast(`لطفاً به همه ${qs.length} سوال پاسخ بده (${Object.keys(currentExamSelections).length}/${qs.length})`);
-          return;
-        }
-        currentExamSubmitted = true;
-        let correct = 0;
-        const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}_Exam`;
-        let addedMistakes = 0;
-
-        qs.forEach((q, i) => {
-          if (currentExamSelections[i] === q.correctIndex) {
-            correct++;
-          } else if (q.flashcard?.phrase && q.flashcard?.meaningFa) {
-            addCardToAnki({
-              front: q.flashcard.phrase,
-              back: q.flashcard.meaningFa,
-              example: q.flashcard.example || q.audioScript || "",
-              exampleFa: q.flashcard.exampleFa || "",
-              source: "tactics",
-              tag: unitTag
-            });
-            addedMistakes++;
-          }
-        });
-
-        const pct = Math.round((correct / qs.length) * 100);
-        const key = getUnitKey();
-        state.tactics.examScores[key] = Math.max(state.tactics.examScores[key] || 0, pct);
-        if (pct >= 75) {
-          state.tactics.completed[key] = true;
-          bumpStreak();
-        }
-        saveState();
-        renderTacticsHeader();
-        renderUnitExamUI();
-        unitExamBody.scrollTop = 0;
-        if (addedMistakes > 0) showToast(`🃏 ${addedMistakes} نکته از غلط‌های آزمون خودکار به Anki اضافه شد!`);
-      };
-    } else {
-      const nextBtn = document.getElementById("examGoNextUnitBtn");
-      if (nextBtn) nextBtn.onclick = () => {
-        closeUnitExamModal();
-        selectTacticsUnit(Math.min(24, state.tactics.activeUnit + 1));
-      };
-      const retBtn = document.getElementById("examRetakeBtn");
-      if (retBtn) retBtn.onclick = () => generateUnitMasteryExam(true);
-    }
-  }
-
-  // Tactics Tutor Chat
-  document.getElementById("openUnitTutorToggleBtn").onclick = () => {
-    unitTutorPanel.style.display = unitTutorPanel.style.display === "none" ? "flex" : "none";
-    if (unitTutorPanel.style.display === "flex") renderUnitChat();
-  };
-
-  function renderUnitChat() {
-    const hist = state.tactics.chats[getUnitKey()] || [];
-    unitChatFeed.innerHTML = "";
-    if (!hist.length) {
-      unitChatFeed.innerHTML = `<div class="chat-msg assistant">سلام! هر سوالی از فایل صوتی، کلمات یا تمرین‌های این یونیت داری همین‌جا بپرس تا ساده توضیح بدهم.</div>`;
-      return;
-    }
-    for (const m of hist) {
-      const div = document.createElement("div");
-      div.className = `chat-msg ${m.role === "user" ? "user" : "assistant"}`;
-      div.innerHTML = renderMd(m.text);
-      unitChatFeed.appendChild(div);
-    }
-    unitChatFeed.scrollTop = unitChatFeed.scrollHeight;
-  }
-
-  async function sendUnitChat(customPrompt = null) {
-    const text = (customPrompt !== null ? customPrompt : unitChatInput.value).trim();
-    if (!text) return;
-    if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    if (customPrompt === null) unitChatInput.value = "";
-    const key = getUnitKey();
-    if (!state.tactics.chats[key]) state.tactics.chats[key] = [];
-    state.tactics.chats[key].push({ role: "user", text });
-    renderUnitChat();
-
-    const loadDiv = document.createElement("div");
-    loadDiv.className = "chat-msg assistant";
-    loadDiv.textContent = "⏳ استاد در حال پاسخ...";
-    unitChatFeed.appendChild(loadDiv);
-    unitChatFeed.scrollTop = unitChatFeed.scrollHeight;
-
-    try {
-      const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-      const sys = `You are a warm Persian English teacher coaching a ${state.settings.level} student studying Oxford Tactics for Listening (${vol}, Unit ${u}: ${title}). Focus strictly on Listening & Reading comprehension (no speaking tasks). Explain clearly in Persian.`;
-      const history = state.tactics.chats[key].slice(-8);
-      const apiContents = [];
-      for (let i = 0; i < history.length; i++) {
-        const m = history[i];
-        const parts = [];
-        if (i === history.length - 1 && m.role === "user") {
-          if (activeTrackBlob && activeTrackBlob.size <= 12 * 1024 * 1024) {
-            parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: await blobToBase64(activeTrackBlob) } });
-          }
-          if (activePhotoDataUrl && activePhotoDataUrl.includes(",")) {
-            parts.push({ inlineData: { mimeType: "image/jpeg", data: activePhotoDataUrl.split(",")[1] } });
-          }
-        }
-        parts.push({ text: m.text });
-        apiContents.push({ role: m.role === "user" ? "user" : "model", parts });
-      }
-      const { text: reply, model } = await callGeminiSmart({ contents: apiContents, systemInstruction: sys, temperature: 0.35 });
-      state.tactics.chats[key].push({ role: "assistant", text: reply, model });
-      saveState();
-      renderUnitChat();
-    } catch (err) {
-      loadDiv.textContent = `❌ ${err.message}`;
-    }
-  }
-
-  document.getElementById("unitChatSendBtn").onclick = () => sendUnitChat();
-  document.getElementById("clearUnitChatBtn").onclick = () => { state.tactics.chats[getUnitKey()] = []; saveState(); renderUnitChat(); };
-  document.querySelectorAll(".unit-chip").forEach(btn => { btn.onclick = () => sendUnitChat(btn.dataset.prompt); });
-
-  // =========================================================================
-  // MODULE 2: NEWS IN LEVELS (MANUAL LINK / TEXT + ANTI-BOT BYPASS + 3 LEVELS)
-  // =========================================================================
-  const newsListWrap = document.getElementById("newsListWrap");
-  const newsSyncMeta = document.getElementById("newsSyncMeta");
-  const newsReaderCard = document.getElementById("newsReaderCard");
-  const newsReaderHeroImg = document.getElementById("newsReaderHeroImg");
-  const newsReaderTitle = document.getElementById("newsReaderTitle");
-  const newsReaderMeta = document.getElementById("newsReaderMeta");
-  const newsReaderBody = document.getElementById("newsReaderBody");
-  const newsFullFaBox = document.getElementById("newsFullFaBox");
-  const newsDifficultWordsWrap = document.getElementById("newsDifficultWordsWrap");
-  const newsDifficultWordsList = document.getElementById("newsDifficultWordsList");
-  const newsAiLessonBox = document.getElementById("newsAiLessonBox");
-  const newsAudioSpeed = document.getElementById("newsAudioSpeed");
-  const newsAudioStatus = document.getElementById("newsAudioStatus");
-  const readNewsAloudBtn = document.getElementById("readNewsAloudBtn");
-
-  let newsTranslationDisplayMode = "unified";
-
-  function stripHtml(html) {
-    const tmp = document.createElement("div");
-    tmp.innerHTML = html || "";
-    return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
-  }
-
-  function isBotChallengeText(text) {
-    const low = String(text || "").toLowerCase();
-    return (
-      low.includes("quick security check") ||
-      low.includes("unusual automated traffic") ||
-      low.includes("confirm you are human") ||
-      low.includes("verify you are human") ||
-      low.includes("just a moment...") ||
-      low.includes("checking your browser") ||
-      low.includes("attention required! | cloudflare") ||
-      low.includes("enable javascript and cookies to continue") ||
-      low.includes("cf-browser-verification") ||
-      low.includes("ray id:") ||
-      low.includes("access denied")
-    );
-  }
-
-  function splitIntoSentences(text) {
-    const clean = String(text || "").replace(/\s+/g, " ").trim();
-    if (!clean) return [];
-    const safe = clean
-      .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Inc|Ltd|U\.S|U\.K|E\.U|a\.m|p\.m)\./gi, m => m.replace(/\./g, "§§"))
-      .replace(/(\d)\.(\d)/g, "$1§§$2");
-    const rawParts = safe.split(/(?<=[.!?]["'”’)\]]*)\s+(?=[A-Z0-9"“‘(\[])/);
-    return rawParts.map(s => s.replace(/§§/g, ".").trim()).filter(Boolean);
-  }
-
-  async function fetchTextWithTimeout(url, timeoutMs = 10000) {
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q=${encodeURIComponent(clean.slice(0, 1800))}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
-      return await res.text();
-    } finally {
-      clearTimeout(tid);
-    }
-  }
-
-  async function fetchViaCorsProxies(targetUrl) {
-    const strategies = [
-      async () => {
-        const raw = await fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 9000);
-        const obj = JSON.parse(raw);
-        if (!obj.contents || isBotChallengeText(obj.contents)) throw new Error("Blocked");
-        return obj.contents;
-      },
-      async () => {
-        const txt = await fetchTextWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 9000);
-        if (txt.length < 150 || isBotChallengeText(txt)) throw new Error("Blocked");
-        return txt;
-      }
-    ];
-    for (const run of strategies) {
-      try { return await run(); } catch (_) {}
-    }
-    throw new Error("Proxy blocked");
-  }
-
-  function titleFromSlug(slug) {
-    const clean = String(slug || "").replace(/-level-[123]$/i, "").replace(/-/g, " ").trim();
-    return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "News Article";
-  }
-
-  function parseNilPostHtml(htmlStr) {
-    if (isBotChallengeText(htmlStr)) return { paragraphs: [], difficultWords: [] };
-    const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
-    const root = doc.querySelector("#nContent, .news-content, .entry-content, article") || doc.body;
-    const paragraphs = [];
-    const difficultWords = [];
-    let inDiff = false;
-
-    for (const p of Array.from(root.querySelectorAll("p"))) {
-      const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt || isBotChallengeText(txt)) continue;
-      if (/^difficult words\s*:?/i.test(txt)) {
-        inDiff = true;
-        const after = txt.replace(/^difficult words\s*:?/i, "").trim();
-        if (after) {
-          after.split(/,\s*(?=[a-zA-Z]+\s*\()/).forEach(chunk => {
-            const m = chunk.match(/^([^(]+)\(([^)]+)\)/);
-            if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
-          });
-        }
-        continue;
-      }
-      if (/watch the video|you can watch|subscribe|test your english|original video|level \d\s*$/i.test(txt) && txt.length < 110) continue;
-      if (/^\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}/.test(txt) && txt.length < 30) continue;
-      if (!inDiff && txt.length > 20) paragraphs.push(txt);
-    }
-
-    if (!difficultWords.length) {
-      const bolds = Array.from(root.querySelectorAll("strong, b"))
-        .map(el => (el.textContent || "").trim())
-        .filter(w => /^[A-Za-z][A-Za-z\s'-]{1,24}$/.test(w) && !/^difficult words/i.test(w));
-      Array.from(new Set(bolds)).slice(0, 8).forEach(w => difficultWords.push({ word: w, def: "" }));
-    }
-
-    return { paragraphs, difficultWords };
-  }
-
-  function parseJinaArticleMarkdown(mdText) {
-    if (isBotChallengeText(mdText)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
-    const lines = String(mdText || "").split(/\r?\n/);
-    const paragraphs = [];
-    const difficultWords = [];
-    let inBody = false, inDiff = false;
-    let detectedTitle = "", detectedDate = "", detectedImg = "";
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      if (line.startsWith("Title:")) {
-        const t = line.replace(/^Title:\s*/, "").replace(/\s*[-–—]\s*level\s*[123].*$/i, "").replace(/\s*[-|].*News in Levels.*$/i, "").trim();
-        if (!isBotChallengeText(t)) detectedTitle = t;
-        continue;
-      }
-      if (line.startsWith("Markdown Content:")) { inBody = true; continue; }
-      if (!inBody) continue;
-      if (isBotChallengeText(line)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
-
-      if (!detectedImg) {
-        const im = line.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+newsinlevels\.com\/wp-content\/uploads\/[^)\s]+)\)/i);
-        if (im) detectedImg = im[1];
-      }
-      if (!detectedDate) {
-        const dm = line.match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
-        if (dm) { detectedDate = dm[1]; continue; }
-      }
-      if (/^#+\s*difficult words/i.test(line) || /^\*{0,2}difficult words\s*:?\*{0,2}/i.test(line)) {
-        inDiff = true;
-        const after = line.replace(/^#*\s*\*{0,2}difficult words\s*:?\*{0,2}/i, "").trim();
-        if (after) {
-          after.split(/,\s*(?=[a-zA-Z]+\s*\()/).forEach(ch => {
-            const m = ch.match(/^[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
-            if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
-          });
-        }
-        continue;
-      }
-      if (inDiff) {
-        if (/^(#|you can|watch|more news|level [123]|\[)/i.test(line)) { inDiff = false; continue; }
-        const m = line.match(/^[-*•]?\s*[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
-        if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
-        continue;
-      }
-      if (/^(#|!\[|\[!\[|\*\s*\[|-\s*\[|Level\s+[123]$|Search|Menu|Home|News in Levels|Share|Subscribe|More news|Related)/i.test(line)) continue;
-      if (/^\[[^\]]+\]\(https?:\/\/[^)]+\)$/.test(line)) continue;
-
-      const cleaned = line
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/\*\*([^*]+)\*\*/g, "$1")
-        .replace(/\*([^*]+)\*/g, "$1")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      if (cleaned.length > 35 && !/cookie|privacy policy|copyright|all rights reserved|test your english|watch the video/i.test(cleaned)) {
-        paragraphs.push(cleaned);
-        for (const x of line.matchAll(/\*\*([A-Za-z][A-Za-z\s'-]{1,22})\*\*/g)) {
-          if (!difficultWords.some(d => d.word.toLowerCase() === x[1].toLowerCase())) {
-            difficultWords.push({ word: x[1].trim(), def: "" });
-          }
-        }
-      }
-    }
-    return { title: detectedTitle, date: detectedDate, image: detectedImg, paragraphs, difficultWords: difficultWords.slice(0, 10) };
-  }
-
-  function getCombinedNewsArticles() {
-    const userList = (state.news.userArticles || []).filter(a => !isBotChallengeText(a.title));
-    return [...userList, ...BUILTIN_NIL_ARTICLES];
-  }
-
-  function renderNewsHome() {
-    newsReaderCard.style.display = "none";
-    newsListWrap.style.display = "flex";
-    allNewsArticles = getCombinedNewsArticles();
-    const userCnt = (state.news.userArticles || []).length;
-    newsSyncMeta.textContent = userCnt
-      ? `${userCnt} خبر اضافه شده توسط تو + ${BUILTIN_NIL_ARTICLES.length} خبر تمرینی`
-      : `دکمه «🔗 افزودن خبر» را بزن و لینک خبر از newsinlevels.com یا متن انگلیسی خبر را وارد کن`;
-    renderNewsList();
-  }
-
-  function renderNewsList() {
-    newsListWrap.innerHTML = "";
-    allNewsArticles.forEach(art => {
-      const sampleLvl = art.levels?.["1"] || art.levels?.["2"] || art.levels?.["3"];
-      const snip = art.snippet || (sampleLvl?.paragraphs?.[0] || "").slice(0, 155);
-      const isUserAdded = Boolean(art.isUser);
-      const card = document.createElement("div");
-      card.className = "news-item-card";
-      card.innerHTML = `
-        ${art.image ? `<img class="news-card-img" src="${escapeHtml(art.image)}" loading="lazy" alt="" onerror="this.style.display='none'" />` : ""}
-        <div class="news-card-body">
-          <div class="news-item-meta">
-            <span style="direction:ltr;">🕒 ${escapeHtml(art.date || todayISO())}</span>
-            <div class="row gap-6">
-              <span>${isUserAdded ? "⭐ خبر من" : "آرشیو تمرینی"}</span>
-              ${isUserAdded ? `<button class="news-del-btn" data-del="${escapeHtml(art.id)}" title="حذف خبر">🗑</button>` : ""}
-            </div>
-          </div>
-          <div class="news-item-title">${escapeHtml(art.title)}</div>
-          ${snip ? `<div class="news-item-snip">${escapeHtml(snip)}</div>` : ""}
-          <div class="news-card-levels">
-            <button class="card-lvl-btn l1" data-lvl="1">📶 Level 1</button>
-            <button class="card-lvl-btn l2" data-lvl="2">📶 Level 2</button>
-            <button class="card-lvl-btn l3" data-lvl="3">📶 Level 3</button>
-          </div>
-        </div>
-      `;
-
-      const delBtn = card.querySelector(".news-del-btn");
-      if (delBtn) {
-        delBtn.onclick = e => {
-          e.stopPropagation();
-          state.news.userArticles = (state.news.userArticles || []).filter(x => x.id !== art.id);
-          saveState();
-          renderNewsHome();
-          showToast("خبر حذف شد");
-        };
-      }
-
-      card.querySelectorAll(".card-lvl-btn").forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          openNewsArticle(art, btn.dataset.lvl);
-        };
-      });
-      card.onclick = () => {
-        const defLvl = state.settings.level === "A2" ? "1" : (state.settings.level === "B2" ? "3" : "2");
-        openNewsArticle(art, defLvl);
-      };
-      newsListWrap.appendChild(card);
-    });
-  }
-
-  function openNewsArticle(art, preferredLvl = "1") {
-    activeNewsArticle = art;
-    activeNewsLevel = String(preferredLvl || "1");
-    newsTranslationDisplayMode = "unified";
-
-    newsListWrap.style.display = "none";
-    newsReaderCard.style.display = "flex";
-    newsReaderTitle.textContent = art.title;
-    newsReaderMeta.textContent = art.date || todayISO();
-    if (art.image) {
-      newsReaderHeroImg.src = art.image;
-      newsReaderHeroImg.style.display = "block";
-    } else {
-      newsReaderHeroImg.style.display = "none";
-    }
-    renderActiveNewsLevel();
-    document.getElementById("mainViews").scrollTop = 0;
-  }
-
-  async function ensureNewsLevelLoaded(lvl) {
-    if (!activeNewsArticle) return;
-    if (!activeNewsArticle.levels) activeNewsArticle.levels = {};
-    // Purge any corrupted bot-check cached level if somehow present
-    if (activeNewsArticle.levels[lvl]?.paragraphs?.some(p => isBotChallengeText(p))) {
-      delete activeNewsArticle.levels[lvl];
-    }
-    if (activeNewsArticle.levels[lvl]?.paragraphs?.length) return;
-
-    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div id="nilLoadSt" class="muted-sm">در حال دریافت متن کامل Level ${lvl}...</div></div>`;
-
-    const targetUrl = activeNewsArticle.baseSlug
-      ? `https://www.newsinlevels.com/products/${activeNewsArticle.baseSlug}-level-${lvl}/`
-      : (activeNewsArticle.sourceUrl || "");
-
-    // 1. Try direct clean fetch (only accept if NOT blocked by Quick security check!)
-    if (targetUrl) {
-      try {
-        const md = await fetchTextWithTimeout(`https://r.jina.ai/${targetUrl}`, 9000);
-        const parsed = parseJinaArticleMarkdown(md);
-        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
-          if (parsed.title) { activeNewsArticle.title = parsed.title; newsReaderTitle.textContent = parsed.title; }
-          if (parsed.image && !activeNewsArticle.image) {
-            activeNewsArticle.image = parsed.image;
-            newsReaderHeroImg.src = parsed.image;
-            newsReaderHeroImg.style.display = "block";
-          }
-          activeNewsArticle.levels[lvl] = { paragraphs: parsed.paragraphs, difficultWords: parsed.difficultWords };
-          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
-          saveState();
-          return;
-        }
-      } catch (_) {}
-
-      try {
-        const htmlStr = await fetchViaCorsProxies(targetUrl);
-        const parsed = parseNilPostHtml(htmlStr);
-        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
-          activeNewsArticle.levels[lvl] = parsed;
-          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
-          saveState();
-          return;
-        }
-      } catch (_) {}
-    }
-
-    // 2. If another level of the SAME article is already loaded (e.g. user pasted text or already fetched Level 1), adapt with Gemini!
-    const anyExisting = activeNewsArticle.levels["2"] || activeNewsArticle.levels["1"] || activeNewsArticle.levels["3"];
-    if (anyExisting?.paragraphs?.length && getGeminiKeyList().length) {
-      try {
-        const st = document.getElementById("nilLoadSt");
-        if (st) st.textContent = `✨ در حال تبدیل خبر به سطح Level ${lvl}...`;
-        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short clear sentences)"
-          : lvl === "2" ? "Level 2 (intermediate B1 English)"
-          : "Level 3 (advanced B2/C1 journalistic English)";
-        const { text } = await callGeminiSmart({
-          prompt: `Rewrite this short news article into ${lvlDesc} in the exact style of News in Levels with 5 Difficult Words. Return ONLY valid JSON:
-{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "simple English definition" }] }
-Source:\n${anyExisting.paragraphs.join("\n\n")}`,
-          jsonMode: true,
-          temperature: 0.25
-        });
-        activeNewsArticle.levels[lvl] = JSON.parse(cleanJsonText(text));
-        saveState();
-        return;
-      } catch (_) {}
-    }
-
-    // 3. Anti-Bot Bypass via Gemini Live Google Search Grounding (fetches the real news story for that URL/slug in ALL 3 levels at once!)
-    if (getGeminiKeyList().length && (targetUrl || activeNewsArticle.title)) {
-      try {
-        const st = document.getElementById("nilLoadSt");
-        if (st) st.textContent = "🛡️ سایت سپر ضدربات دارد — در حال دریافت متن واقعی خبر از طریق جست‌وجوی Gemini...";
-        const topicHint = activeNewsArticle.baseSlug ? titleFromSlug(activeNewsArticle.baseSlug) : activeNewsArticle.title;
-        const prompt = `A student pasted this News in Levels article URL: "${targetUrl || topicHint}" (topic: "${topicHint}").
-Use Google Search to look up the exact News in Levels article (or the exact real news event it covers).
-Then write ALL 3 levels (Level 1 = simple A2 English, Level 2 = intermediate B1 English, Level 3 = advanced B2/C1 English) in the exact News in Levels format (3 to 4 clear paragraphs per level, plus 4-6 Difficult Words per level).
-Return ONLY valid JSON (no extra prose):
-{
-  "title": "Clean English headline",
-  "date": "${todayISO()}",
-  "levels": {
-    "1": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
-    "2": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
-    "3": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] }
-  }
-}`;
-        const { text } = await callGeminiSmart({ prompt, useGoogleSearch: true, temperature: 0.25 });
-        const parsed = JSON.parse(cleanJsonText(text));
-        if (parsed.levels && (parsed.levels["1"] || parsed.levels["2"] || parsed.levels["3"])) {
-          if (parsed.title && !isBotChallengeText(parsed.title)) {
-            activeNewsArticle.title = parsed.title;
-            newsReaderTitle.textContent = parsed.title;
-          }
-          if (parsed.date) {
-            activeNewsArticle.date = parsed.date;
-            newsReaderMeta.textContent = parsed.date;
-          }
-          activeNewsArticle.levels = Object.assign(activeNewsArticle.levels, parsed.levels);
-          const firstP = activeNewsArticle.levels[lvl]?.paragraphs?.[0] || activeNewsArticle.levels["1"]?.paragraphs?.[0] || "";
-          if (firstP) activeNewsArticle.snippet = firstP.slice(0, 160);
-          saveState();
-          return;
-        }
-      } catch (err) {
-        newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
-          سایت News in Levels صفحه ضدربات (Security Check) نشان داد و خطای Gemini رخ داد: ${escapeHtml(err.message)}<br>
-          می‌توانی متن خبر را از سایت کپی کنی و در دکمه «🔗 افزودن خبر» داخل کادر <b>متن خبر</b> پیست کنی!
-        </div>`;
-        return;
-      }
-    }
-
-    newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
-      سایت News in Levels سپر ضدربات نشان داد. برای خواندن خودکار از لینک، کلید رایگان Gemini API را در تنظیمات (⚙️) وارد کن یا متن خبر را مستقیم در «🔗 افزودن خبر» پیست کن.
-    </div>`;
-  }
-
-  function renderNewsBodyAndTranslation() {
-    if (!activeNewsArticle) return;
-    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
-    if (!lvlData?.paragraphs?.length) return;
-
-    const diffSet = new Set((lvlData.difficultWords || []).map(d => String(d.word || "").toLowerCase()));
-    const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
-    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
-    const savedTrans = state.news.translations[tKey];
-
-    if (newsTranslationDisplayMode === "bilingual" && savedTrans?.paragraphs?.length) {
-      let biHtml = "";
-      lvlData.paragraphs.forEach((para, pi) => {
-        const enSents = splitIntoSentences(para);
-        const faSents = savedTrans.paragraphs[pi] || [];
-        biHtml += `<div class="bilingual-para">`;
-        enSents.forEach((es, si) => {
-          const fs = faSents[si] || "";
-          biHtml += `
-            <div class="bi-sent-block">
-              <div class="bi-sent-en">${buildTappableHtml(es, "news", tag, diffSet)}</div>
-              ${fs ? `<div class="bi-sent-fa">${escapeHtml(fs)}</div>` : ""}
-            </div>`;
-        });
-        biHtml += `</div>`;
-      });
-      newsReaderBody.innerHTML = biHtml;
-    } else {
-      newsReaderBody.innerHTML = lvlData.paragraphs
-        .map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`)
-        .join("");
-    }
-
-    if (savedTrans) {
-      newsFullFaBox.style.display = "block";
-      const unifiedHtml = savedTrans.paragraphs
-        ? savedTrans.paragraphs.map(faSents => `<p class="fa-trans-para">${escapeHtml((Array.isArray(faSents) ? faSents : [faSents]).join(" "))}</p>`).join("")
-        : `<div>${renderMd(savedTrans.rawText || savedTrans)}</div>`;
-
-      const modeToggleLabel = newsTranslationDisplayMode === "bilingual"
-        ? "📄 حالت متن یکپارچه فارسی"
-        : "🔀 بردن ترجمه زیر هر جمله انگلیسی";
-
-      newsFullFaBox.innerHTML = `
-        <div class="fa-trans-header">
-          <span style="font-weight:700; color:#fcd34d;">🌐 ترجمه دقیق خط‌به‌خط (Level ${activeNewsLevel})</span>
-          <div class="row gap-6">
-            ${savedTrans.paragraphs ? `<button class="mini-btn amber" id="toggleNewsBiModeBtn">${modeToggleLabel}</button>` : ""}
-            <button class="mini-btn" id="hideNewsTransBtn">✕</button>
-          </div>
-        </div>
-        ${savedTrans.titleFa ? `<div style="font-weight:700; color:#fde68a; margin-bottom:8px;">${escapeHtml(savedTrans.titleFa)}</div>` : ""}
-        ${newsTranslationDisplayMode === "bilingual"
-          ? `<div class="muted-xs" style="color:#a7f3d0;">✅ ترجمه فارسی هر جمله دقیقاً زیر جمله انگلیسی در کادر بالا نمایش داده شده است.</div>`
-          : unifiedHtml}
-      `;
-
-      const tgl = document.getElementById("toggleNewsBiModeBtn");
-      if (tgl) tgl.onclick = () => {
-        newsTranslationDisplayMode = newsTranslationDisplayMode === "bilingual" ? "unified" : "bilingual";
-        renderNewsBodyAndTranslation();
-      };
-      const hb = document.getElementById("hideNewsTransBtn");
-      if (hb) hb.onclick = () => {
-        newsTranslationDisplayMode = "unified";
-        newsFullFaBox.style.display = "none";
-        newsReaderBody.innerHTML = lvlData.paragraphs.map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`).join("");
-      };
-    } else {
-      newsFullFaBox.style.display = "none";
-      newsFullFaBox.innerHTML = "";
-    }
-  }
-
-  async function renderActiveNewsLevel() {
-    if (!activeNewsArticle) return;
-    window.speechSynthesis?.cancel();
-    readNewsAloudBtn.textContent = "▶";
-    newsAudioStatus.textContent = `پخش صوتی خبر — Level ${activeNewsLevel}`;
-
-    document.querySelectorAll("#newsLevelSwitcher .lvl-btn").forEach(b => {
-      b.classList.toggle("active", b.dataset.lvl === activeNewsLevel);
-    });
-
-    await ensureNewsLevelLoaded(activeNewsLevel);
-    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
-    if (!lvlData?.paragraphs?.length) return;
-
-    renderNewsBodyAndTranslation();
-
-    const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
-    const dWords = lvlData.difficultWords || [];
-    if (dWords.length) {
-      newsDifficultWordsWrap.style.display = "block";
-      newsDifficultWordsList.innerHTML = dWords.map((d, i) => `
-        <div class="extract-item">
-          <div class="extract-head">
-            <span class="extract-en">${escapeHtml(d.word)}</span>
-            <div class="row gap-6">
-              <button class="mini-btn" data-speak="${escapeHtml(d.word)}">🔊</button>
-              <button class="mini-btn green nil-diff-anki" data-i="${i}">➕ معنی و Anki</button>
-            </div>
-          </div>
-          ${d.def ? `<div class="muted-xs" style="direction:ltr; text-align:left;">${escapeHtml(d.def)}</div>` : ""}
-        </div>`).join("");
-
-      newsDifficultWordsList.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-      newsDifficultWordsList.querySelectorAll(".nil-diff-anki").forEach(b => {
-        b.onclick = () => {
-          const dw = dWords[Number(b.dataset.i)];
-          const ctx = extractSentenceAroundWord((lvlData.paragraphs || []).join(" "), dw.word);
-          openWordSheet(dw.word, ctx, "news", tag);
-        };
-      });
-    } else {
-      newsDifficultWordsWrap.style.display = "none";
-    }
-
-    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
-    renderNewsQuiz(state.news.quizzes[tKey]);
-  }
-
-  document.querySelectorAll("#newsLevelSwitcher .lvl-btn").forEach(b => {
-    b.onclick = () => {
-      activeNewsLevel = b.dataset.lvl;
-      renderActiveNewsLevel();
-    };
-  });
-
-  document.getElementById("backToNewsListBtn").onclick = () => {
-    window.speechSynthesis?.cancel();
-    renderNewsHome();
-  };
-
-  readNewsAloudBtn.onclick = () => {
-    if (!activeNewsArticle) return;
-    if (window.speechSynthesis?.speaking) {
-      window.speechSynthesis.cancel();
-      readNewsAloudBtn.textContent = "▶";
-      newsAudioStatus.textContent = "پخش متوقف شد";
-      return;
-    }
-    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
-    if (!lvlData?.paragraphs?.length) return;
-    const text = `${activeNewsArticle.title}. ${lvlData.paragraphs.join(" ")}`;
-    readNewsAloudBtn.textContent = "⏸";
-    newsAudioStatus.textContent = `🔊 در حال خواندن Level ${activeNewsLevel}...`;
-    speakEnglish(text, Number(newsAudioSpeed.value) || 1, () => {
-      readNewsAloudBtn.textContent = "▶";
-      newsAudioStatus.textContent = `پایان پخش Level ${activeNewsLevel}`;
-    });
-  };
-
-  document.getElementById("translateNewsFullBtn").onclick = async () => {
-    if (!activeNewsArticle) return;
-    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
-    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
-    if (!lvlData?.paragraphs?.length) return;
-
-    if (state.news.translations[tKey]?.paragraphs && newsFullFaBox.style.display === "block") {
-      newsFullFaBox.style.display = "none";
-      newsTranslationDisplayMode = "unified";
-      renderNewsBodyAndTranslation();
-      return;
-    }
-
-    newsFullFaBox.style.display = "block";
-    newsFullFaBox.innerHTML = `<div style="text-align:center;"><div class="spinner"></div>در حال ترجمه دقیق و خط‌به‌خط همه جملات خبر...</div>`;
-
-    const structuredParas = lvlData.paragraphs.map(p => splitIntoSentences(p));
-
-    try {
-      let resultObj = null;
-      if (getGeminiKeyList().length) {
-        const prompt = `Translate this English news article into Persian STRICTLY SENTENCE-BY-SENTENCE (ترجمه دقیق جمله به جمله، وفادار به متن اصلی و در عین حال روان).
-STRICT RULES:
-1. DO NOT paraphrase, summarize, merge two sentences, or add extra ideas not in the English sentence.
-2. Preserve the EXACT number of paragraphs and the EXACT number of sentences inside each paragraph.
-3. Keep Persian natural so sentences read smoothly together as one cohesive paragraph while matching each English sentence 1-to-1.
-4. Return ONLY valid JSON:
-{ "titleFa": "ترجمه دقیق عنوان", "paragraphs": [["ترجمه جمله ۱ پاراگراف ۱", "ترجمه جمله ۲ پاراگراف ۱"]] }
-
-Title: "${activeNewsArticle.title}"
-Structured English Paragraphs:
-${JSON.stringify(structuredParas, null, 2)}`;
-
-        const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.15 });
-        const parsed = JSON.parse(cleanJsonText(text));
-        if (Array.isArray(parsed.paragraphs) && parsed.paragraphs.length === structuredParas.length) {
-          resultObj = { titleFa: parsed.titleFa || "", paragraphs: parsed.paragraphs };
-        }
-      }
-
-      if (!resultObj) {
-        const titleFa = await lookupSentence(activeNewsArticle.title).catch(() => "");
-        const faParas = [];
-        for (const sents of structuredParas) {
-          const faSents = [];
-          for (const s of sents) faSents.push(await lookupSentence(s).catch(() => ""));
-          faParas.push(faSents);
-        }
-        resultObj = { titleFa, paragraphs: faParas };
-      }
-
-      state.news.translations[tKey] = resultObj;
-      saveState();
-      bumpStreak();
-      renderNewsBodyAndTranslation();
-      showToast("✅ ترجمه دقیق خط‌به‌خط خبر آماده شد!");
-    } catch (err) {
-      newsFullFaBox.innerHTML = `<div style="color:#fca5a5;">❌ خطا در ترجمه: ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  function renderNewsQuiz(qData) {
-    newsAiLessonBox.innerHTML = "";
-    if (!qData?.questions?.length) return;
-    newsAiLessonBox.innerHTML = `
-      <div class="ai-section-card">
-        <h4>🎯 آزمون درک مطلب این خبر (Level ${activeNewsLevel})</h4>
-        ${qData.questions.map((q, qi) => `
-          <div class="mini-q-card" data-ans="${q.correctIndex}">
-            <div style="font-weight:700; font-size:13px;">${qi + 1}. ${escapeHtml(q.question)}</div>
-            ${(q.options || []).map((o, oi) => `<div class="mini-q-opt" data-oi="${oi}">${escapeHtml(o)}</div>`).join("")}
-            <div class="muted-xs nil-q-exp" style="display:none; color:#fde68a; margin-top:4px;">💡 ${escapeHtml(q.explanationFa || "")}</div>
-          </div>`).join("")}
-      </div>`;
-    newsAiLessonBox.querySelectorAll(".mini-q-opt").forEach(opt => {
-      opt.onclick = () => {
-        const card = opt.closest(".mini-q-card");
-        const correctIdx = Number(card.dataset.ans);
-        const picked = Number(opt.dataset.oi);
-        card.querySelectorAll(".mini-q-opt").forEach((el, idx) => {
-          el.classList.remove("correct", "wrong");
-          if (idx === correctIdx) el.classList.add("correct");
-          else if (idx === picked) el.classList.add("wrong");
-        });
-        const exp = card.querySelector(".nil-q-exp");
-        if (exp) exp.style.display = "block";
-      };
-    });
-  }
-
-  document.getElementById("aiQuizNewsBtn").onclick = async () => {
-    if (!activeNewsArticle) return;
-    if (!getGeminiKeyList().length) { showToast("اول کلید Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
-    if (!lvlData?.paragraphs?.length) return;
-
-    newsAiLessonBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال طراحی ۴ سوال درک مطلب...</div>`;
-    try {
-      const { text } = await callGeminiSmart({
-        prompt: `Create 4 clear reading comprehension multiple-choice questions for this News in Levels (Level ${activeNewsLevel}) article. Return ONLY valid JSON:
-{ "questions": [{ "question": "Clear English question", "options": ["Opt A", "Opt B", "Opt C"], "correctIndex": 0, "explanationFa": "توضیح کوتاه فارسی" }] }
-Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
-        jsonMode: true,
-        temperature: 0.25
-      });
-      const parsed = JSON.parse(cleanJsonText(text));
-      state.news.quizzes[`${activeNewsArticle.id}_L${activeNewsLevel}`] = parsed;
-      saveState();
-      bumpStreak();
-      renderNewsQuiz(parsed);
-    } catch (err) {
-      newsAiLessonBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  document.getElementById("openDirectNilUrlBtn").onclick = () => {
-    openManualModal("🔗 افزودن خبر (لینک News in Levels یا متن خبر)", [
-      { id: "mNilUrl", label: "لینک خبر از newsinlevels.com (یا هر سایت خبری):", placeholder: "https://www.newsinlevels.com/products/...-level-1/" },
-      { id: "mNilPasteText", label: "یا متن انگلیسی خبر را مستقیم اینجا پیست کن (سریع‌تر و ۱۰۰٪ دقیق):", type: "textarea", placeholder: "(اختیاری) اگر متن را پیست کنی، بلافاصله باز می‌شود و با زدن Level 1/2/3 سطحش هم تغییر می‌کند..." }
-    ], vals => {
-      const url = (vals.mNilUrl || "").trim();
-      const pasted = (vals.mNilPasteText || "").trim();
-      if (!url && !pasted) { showToast("لینک خبر یا متن انگلیسی را وارد کن"); return false; }
-
-      if (!state.news.userArticles) state.news.userArticles = [];
-
-      if (pasted) {
-        const paras = pasted.split(/\n{2,}/).map(p => p.replace(/\s+/g, " ").trim()).filter(Boolean);
-        const mSlug = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
-        const lvl = mSlug?.[2] || "1";
-        const title = mSlug ? titleFromSlug(mSlug[1]) : (paras[0] || "Custom News").slice(0, 75);
-        const customArt = {
-          id: "u_nil_" + Date.now(),
-          isUser: true,
-          baseSlug: mSlug ? mSlug[1].toLowerCase() : "",
-          sourceUrl: url,
-          title,
-          date: todayISO(),
-          image: "",
-          snippet: (paras[0] || "").slice(0, 155),
-          levels: { [lvl]: { paragraphs: paras, difficultWords: [] } }
-        };
-        state.news.userArticles.unshift(customArt);
-        saveState();
-        openNewsArticle(customArt, lvl);
-        return true;
-      }
-
-      // URL only
-      const m = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
-      const slug = m ? m[1].toLowerCase() : "";
-      const lvl = m?.[2] || "1";
-      let fallbackTitle = slug ? titleFromSlug(slug) : "";
-      if (!fallbackTitle) {
-        try {
-          const uObj = new URL(url);
-          const segs = uObj.pathname.split("/").filter(Boolean);
-          fallbackTitle = titleFromSlug(segs[segs.length - 1] || uObj.hostname);
-        } catch (_) {
-          fallbackTitle = "News Article";
-        }
-      }
-      const customArt = {
-        id: "u_nil_" + Date.now(),
-        isUser: true,
-        baseSlug: slug,
-        sourceUrl: url,
-        title: fallbackTitle,
-        date: todayISO(),
-        image: "",
-        snippet: "",
-        levels: {}
-      };
-      state.news.userArticles.unshift(customArt);
-      saveState();
-      openNewsArticle(customArt, lvl);
-      return true;
-    });
-  };
-
-  // =========================================================================
-  // MODULE 3: SONGS (FULL LOCAL MP3 UPLOAD + ID3 READER + AUTO SYNCED LYRICS + AUTO FA)
-  // =========================================================================
-  const songFileInput = document.getElementById("songFileInput");
-  const songLibraryList = document.getElementById("songLibraryList");
-  const songStudioCard = document.getElementById("songStudioCard");
-  const songTitleDisplay = document.getElementById("songTitleDisplay");
-  const songArtistDisplay = document.getElementById("songArtistDisplay");
-  const songSyncBadge = document.getElementById("songSyncBadge");
-  const songAudioWrap = document.getElementById("songAudioWrap");
-  const songAudio = document.getElementById("songAudio");
-  const songSeekSlider = document.getElementById("songSeekSlider");
-  const songCurTime = document.getElementById("songCurTime");
-  const songDurTime = document.getElementById("songDurTime");
-  const songPlayBtn = document.getElementById("songPlayBtn");
-  const songSpeedSelect = document.getElementById("songSpeedSelect");
-  const songSyncOffsetBar = document.getElementById("songSyncOffsetBar");
-  const songOffsetVal = document.getElementById("songOffsetVal");
-  const songLyricsStatus = document.getElementById("songLyricsStatus");
-  const songLyricsContainer = document.getElementById("songLyricsContainer");
-  const songAiAnalysisBox = document.getElementById("songAiAnalysisBox");
-  const translateSongLinesBtn = document.getElementById("translateSongLinesBtn");
-  const toggleSongFaBtn = document.getElementById("toggleSongFaBtn");
-
-  let songFaVisible = true;
-  let songTranslating = false;
-  let activeSongObjectUrl = "";
-
-  // --- Pure-JS ID3v2 / ID3v1 MP3 Metadata Reader (Title & Artist) ---
-  function decodeId3FrameText(bytes) {
-    if (!bytes || !bytes.length) return "";
-    const enc = bytes[0];
-    const payload = bytes.slice(1);
-    try {
-      if (enc === 3) return new TextDecoder("utf-8").decode(payload).replace(/\0+$/g, "").trim();
-      if (enc === 1 || enc === 2) {
-        const isLE = payload.length >= 2 && payload[0] === 0xFF && payload[1] === 0xFE;
-        const start = (payload.length >= 2 && ((payload[0] === 0xFF && payload[1] === 0xFE) || (payload[0] === 0xFE && payload[1] === 0xFF))) ? 2 : 0;
-        return new TextDecoder(isLE ? "utf-16le" : "utf-16be").decode(payload.slice(start)).replace(/\0+$/g, "").trim();
-      }
-      return new TextDecoder("latin1").decode(payload).replace(/\0+$/g, "").trim();
+      const data = await res.json();
+      return (data[0] || []).map(p => p[0]).filter(Boolean).join("").trim();
     } catch (_) {
       return "";
     }
   }
 
-  async function readMp3Id3Tags(file) {
-    const out = { title: "", artist: "" };
-    try {
-      // 1. Try ID3v2 header in first 256 KB
-      const headBuf = await file.slice(0, Math.min(file.size, 262144)).arrayBuffer();
-      const u8 = new Uint8Array(headBuf);
-      if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
-        const ver = u8[3]; // 3 or 4
-        const tagSize = ((u8[6] & 0x7F) << 21) | ((u8[7] & 0x7F) << 14) | ((u8[8] & 0x7F) << 7) | (u8[9] & 0x7F);
-        let pos = 10;
-        const limit = Math.min(u8.length - 10, 10 + tagSize);
-        // Skip extended header if present
-        if (u8[5] & 0x40) {
-          const extSize = (u8[10] << 24) | (u8[11] << 16) | (u8[12] << 8) | u8[13];
-          pos += Math.max(0, extSize);
-        }
-        while (pos + 10 < limit) {
-          const fid = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
-          if (!/^[A-Z0-9]{4}$/.test(fid)) break;
-          const fSize = ver === 4
-            ? ((u8[pos + 4] & 0x7F) << 21) | ((u8[pos + 5] & 0x7F) << 14) | ((u8[pos + 6] & 0x7F) << 7) | (u8[pos + 7] & 0x7F)
-            : ((u8[pos + 4] << 24) | (u8[pos + 5] << 16) | (u8[pos + 6] << 8) | u8[pos + 7]) >>> 0;
-          if (fSize <= 0 || pos + 10 + fSize > u8.length) break;
-          if (fid === "TIT2" && !out.title) out.title = decodeId3FrameText(u8.slice(pos + 10, pos + 10 + fSize));
-          if (fid === "TPE1" && !out.artist) out.artist = decodeId3FrameText(u8.slice(pos + 10, pos + 10 + fSize));
-          pos += 10 + fSize;
-          if (out.title && out.artist) break;
-        }
-      }
-
-      // 2. Fallback to ID3v1 (last 128 bytes)
-      if ((!out.title || !out.artist) && file.size > 128) {
-        const tailBuf = await file.slice(file.size - 128).arrayBuffer();
-        const t8 = new Uint8Array(tailBuf);
-        if (t8[0] === 0x54 && t8[1] === 0x41 && t8[2] === 0x47) { // "TAG"
-          const dec = new TextDecoder("latin1");
-          if (!out.title) out.title = dec.decode(t8.slice(3, 33)).replace(/\0/g, "").trim();
-          if (!out.artist) out.artist = dec.decode(t8.slice(33, 63)).replace(/\0/g, "").trim();
-        }
-      }
-    } catch (_) {}
-
-    // Clean junk website tags inside ID3 fields (very common in downloaded MP3s!)
-    const stripJunk = s => String(s || "")
-      .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "")
-      .replace(/\[[^\]]*(?:music|fa|320|128|download|ir|com|net|org)[^\]]*\]/gi, "")
-      .replace(/\([^)]*(?:music|fa|320|128|download|ir|com|official|audio|video|lyrics)[^)]*\)/gi, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    out.title = stripJunk(out.title);
-    out.artist = stripJunk(out.artist);
-    return out;
+  // ====== TMDB Smart Client (Auto-detects v3 API Key vs v4 Read Access Token) ======
+  function hasTmdbKey() {
+    return Boolean(String(state.settings.tmdbKey || "").trim());
   }
 
-  function parseSongFilename(fileName) {
-    let base = String(fileName || "").replace(/\.[^.]+$/, "");
-    base = base
-      .replace(/\[[^\]]*\]/g, " ")
-      .replace(/\([^)]*(?:official|audio|video|lyrics|hq|hd|320|128|kbps|remix|music|download|ir)[^)]*\)/gi, " ")
-      .replace(/\b(?:320kbps|128kbps|320|128|musicfa|nex1music|upmusics|rozmusic|svmusic|musicdel|ahangify|telegram|channel)\b/gi, " ")
-      .replace(/^\s*\d{1,3}\s*[-._)]\s*/, "")
-      .replace(/_/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+  async function tmdbFetch(endpoint, params = {}) {
+    const rawKey = String(state.settings.tmdbKey || "").trim();
+    if (!rawKey) throw new Error("NO_TMDB_KEY");
 
-    if (base.includes(" - ")) {
-      const parts = base.split(" - ").map(s => s.trim()).filter(Boolean);
-      return { artist: parts[0] || "", title: parts.slice(1).join(" - ") || base };
-    }
-    if (base.includes("-")) {
-      const parts = base.split("-").map(s => s.trim()).filter(Boolean);
-      if (parts.length === 2 && parts[0].length >= 2 && parts[1].length >= 2) {
-        return { artist: parts[0], title: parts[1] };
-      }
-    }
-    return { artist: "", title: base || "My Song" };
-  }
-
-  function getSongKey(song = currentSong) {
-    if (!song) return "";
-    return song.id || `${(song.title || "").toLowerCase()}__${(song.artist || "").toLowerCase()}`;
-  }
-
-  function getSongLinesArray(song = currentSong) {
-    if (!song) return [];
-    if (song.syncedLines?.length) return song.syncedLines.map(l => ({ time: l.time, text: l.text }));
-    return String(song.plainLyrics || "").split(/\r?\n/).filter(l => l.trim()).map(t => ({ time: null, text: t.trim() }));
-  }
-
-  function parseLrc(lrcText) {
-    const lines = [];
-    for (const raw of String(lrcText || "").split(/\r?\n/)) {
-      const tsMatches = Array.from(raw.matchAll(/\[(\d{1,2}:\d{2}(?:\.\d{1,3})?)\]/g));
-      if (!tsMatches.length) continue;
-      const txt = raw.replace(/\[[^\]]+\]/g, "").trim();
-      if (!txt) continue;
-      for (const m of tsMatches) {
-        lines.push({ time: timeStrToSec(m[1]), text: txt });
-      }
-    }
-    lines.sort((a, b) => a.time - b.time);
-    return lines;
-  }
-
-  function normSongStr(s) {
-    return String(s || "").toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  }
-
-  async function fetchSyncedLyricsForSong(title, artist, durationSec = 0) {
-    const cleanTitle = String(title || "").replace(/\s*\([^)]*(?:remaster|version|edit|feat|ft|live|remix)[^)]*\)/gi, "").trim();
-    const cleanArtist = String(artist || "").split(/[,&]|feat\.|ft\./i)[0].trim();
-
-    // 1. Exact LRCLIB /api/get (returns best duration-matched Synced LRC!)
-    if (cleanTitle && cleanArtist) {
-      try {
-        const qs = new URLSearchParams({ track_name: cleanTitle, artist_name: cleanArtist });
-        if (durationSec > 20) qs.set("duration", String(Math.round(durationSec)));
-        const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
-        if (r.ok) {
-          const d = await r.json();
-          if (d && (d.syncedLyrics || d.plainLyrics)) {
-            return {
-              title: d.trackName || title,
-              artist: d.artistName || artist,
-              plainLyrics: d.plainLyrics || "",
-              syncedLines: d.syncedLyrics ? parseLrc(d.syncedLyrics) : []
-            };
-          }
-        }
-      } catch (_) {}
-    }
-
-    // 2. LRCLIB /api/search (preferring syncedLyrics + closest duration!)
-    const queries = [];
-    if (cleanArtist && cleanTitle) queries.push(`${cleanArtist} ${cleanTitle}`);
-    if (cleanTitle) queries.push(cleanTitle);
-
-    for (const q of queries) {
-      try {
-        const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
-        if (!r.ok) continue;
-        const arr = await r.json();
-        const candidates = (Array.isArray(arr) ? arr : []).filter(t => t.syncedLyrics || t.plainLyrics);
-        if (!candidates.length) continue;
-
-        const nt = normSongStr(cleanTitle);
-        const na = normSongStr(cleanArtist);
-        candidates.sort((a, b) => {
-          const scoreOf = x => {
-            let s = 0;
-            if (x.syncedLyrics) s += 120; // Strongly prefer timestamp-synced LRC!
-            if (nt && normSongStr(x.trackName).includes(nt)) s += 50;
-            if (na && normSongStr(x.artistName).includes(na)) s += 40;
-            if (durationSec > 20 && x.duration) {
-              const diff = Math.abs(x.duration - durationSec);
-              if (diff <= 3) s += 60;
-              else if (diff <= 10) s += 30;
-              else s -= Math.min(30, diff / 2);
-            }
-            return s;
-          };
-          return scoreOf(b) - scoreOf(a);
-        });
-        const best = candidates[0];
-        return {
-          title: best.trackName || title,
-          artist: best.artistName || artist,
-          plainLyrics: best.plainLyrics || "",
-          syncedLines: best.syncedLyrics ? parseLrc(best.syncedLyrics) : []
-        };
-      } catch (_) {}
-    }
-
-    // 3. Fallback: lyrics.ovh (plain lyrics)
-    if (cleanTitle && cleanArtist) {
-      try {
-        const r = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`);
-        if (r.ok) {
-          const d = await r.json();
-          if (d.lyrics && d.lyrics.trim().length > 30) {
-            return { title, artist, plainLyrics: d.lyrics.trim(), syncedLines: [] };
-          }
-        }
-      } catch (_) {}
-    }
-
-    return { title, artist, plainLyrics: "", syncedLines: [] };
-  }
-
-  function renderSongLibrary() {
-    const lib = state.songs.library || [];
-    songLibraryList.innerHTML = "";
-    if (!lib.length) {
-      songLibraryList.innerHTML = `<div class="muted-xs" style="text-align:center; padding:6px;">هنوز آهنگی اضافه نکرده‌ای — دکمه آبی «🎵 افزودن آهنگ از گوشی» را بزن.</div>`;
-      return;
-    }
-
-    lib.forEach(s => {
-      const card = document.createElement("div");
-      card.className = "song-lib-card" + (currentSong?.id === s.id ? " active" : "");
-      const hasSynced = Boolean(s.syncedLines?.length);
-      const hasPlain = Boolean(s.plainLyrics);
-      const badge = hasSynced ? "⏱ هماهنگ" : (hasPlain ? "📄 متن" : "🎵 صوت");
-      card.innerHTML = `
-        <span style="font-size:18px; flex-shrink:0;">${currentSong?.id === s.id ? "🔊" : "🎵"}</span>
-        <div class="song-lib-meta">
-          <div class="song-lib-title">${escapeHtml(s.title)}</div>
-          <div class="song-lib-sub">${escapeHtml(s.artist || s.fileName || "")}${s.durationSec ? " • " + formatTime(s.durationSec) : ""}</div>
-        </div>
-        <span class="tag-pill">${badge}</span>
-        <button class="news-del-btn" data-del="${escapeHtml(s.id)}" title="حذف آهنگ">🗑</button>
-      `;
-
-      card.querySelector(".news-del-btn").onclick = async e => {
-        e.stopPropagation();
-        state.songs.library = (state.songs.library || []).filter(x => x.id !== s.id);
-        delete state.songs.lineTranslations[s.id];
-        delete state.songs.analyses[s.id];
-        await idbDelete(`song_audio_${s.id}`).catch(() => {});
-        if (currentSong?.id === s.id) {
-          songAudio.pause();
-          songAudio.removeAttribute("src");
-          currentSong = null;
-          state.songs.activeSongId = "";
-          songStudioCard.style.display = "none";
-        }
-        saveState();
-        renderSongLibrary();
-        showToast("آهنگ حذف شد");
-      };
-
-      card.onclick = () => selectSongFromLibrary(s.id, false);
-      songLibraryList.appendChild(card);
-    });
-  }
-
-  async function selectSongFromLibrary(songId, autoFetchAndTranslate = false) {
-    const song = (state.songs.library || []).find(x => x.id === songId);
-    if (!song) return;
-
-    currentSong = song;
-    state.songs.activeSongId = song.id;
-    currentSongLineIdx = -1;
-    songFaVisible = true;
-    saveState();
-
-    renderSongLibrary();
-    songStudioCard.style.display = "flex";
-    songTitleDisplay.textContent = song.title;
-    songArtistDisplay.textContent = song.artist || song.fileName || "";
-    songAiAnalysisBox.innerHTML = "";
-    songOffsetVal.textContent = `${(song.syncOffset || 0) >= 0 ? "+" : ""}${Number(song.syncOffset || 0).toFixed(1)}s`;
-
-    // Load full MP3 Blob from IndexedDB!
-    songAudio.pause();
-    if (activeSongObjectUrl) { URL.revokeObjectURL(activeSongObjectUrl); activeSongObjectUrl = ""; }
-
-    if (song.hasAudioBlob) {
-      const blob = await idbGet(`song_audio_${song.id}`).catch(() => null);
-      if (blob) {
-        activeSongObjectUrl = URL.createObjectURL(blob);
-        songAudio.src = activeSongObjectUrl;
-        songAudio.playbackRate = Number(songSpeedSelect.value) || 1;
-        songAudioWrap.style.display = "flex";
-        songPlayBtn.textContent = "▶";
-        songCurTime.textContent = "00:00";
-        songDurTime.textContent = song.durationSec ? formatTime(song.durationSec) : "00:00";
-        songSeekSlider.value = 0;
-
-        songAudio.onloadedmetadata = () => {
-          if (songAudio.duration && isFinite(songAudio.duration)) {
-            song.durationSec = Math.round(songAudio.duration);
-            songDurTime.textContent = formatTime(song.durationSec);
-            saveState();
-            renderSongLibrary();
-          }
-        };
-      } else {
-        songAudioWrap.style.display = "none";
-      }
+    const isBearer = rawKey.length > 48 || /^eyJ/.test(rawKey);
+    const qs = new URLSearchParams(params);
+    const headers = { Accept: "application/json" };
+    if (isBearer) {
+      headers.Authorization = `Bearer ${rawKey}`;
     } else {
-      songAudioWrap.style.display = "none";
+      qs.set("api_key", rawKey);
     }
 
-    // Auto-fetch synced lyrics if missing!
-    let lines = getSongLinesArray(song);
-    if (autoFetchAndTranslate && !lines.length) {
-      songLyricsStatus.style.display = "block";
-      songLyricsStatus.textContent = `🔍 در حال جست‌وجوی خودکار لیریک هماهنگ برای «${song.title}»...`;
-      songLyricsContainer.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div></div>`;
-      const found = await fetchSyncedLyricsForSong(song.title, song.artist, song.durationSec || 0);
-      if (found.syncedLines.length || found.plainLyrics) {
-        song.title = found.title || song.title;
-        song.artist = found.artist || song.artist;
-        song.syncedLines = found.syncedLines;
-        song.plainLyrics = found.plainLyrics;
-        songTitleDisplay.textContent = song.title;
-        songArtistDisplay.textContent = song.artist || "";
-        saveState();
-        renderSongLibrary();
-        showToast(found.syncedLines.length ? "⏱ لیریک زمان‌دار هماهنگ با آهنگ پیدا شد!" : "📄 متن آهنگ پیدا شد!");
-      } else {
-        showToast("متن آهنگ خودکار پیدا نشد — روی «✏️ اصلاح نام» بزن");
+    const url = `https://api.themoviedb.org/3${endpoint}?${qs.toString()}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => "");
+      if (res.status === 401) throw new Error("کلید TMDB نامعتبر است (401) — دوباره از themoviedb.org چک کن");
+      throw new Error(`TMDB HTTP ${res.status}: ${errTxt.slice(0, 90)}`);
+    }
+    return await res.json();
+  }
+
+  // Extract earliest Digital (type 4) or Blu-ray/Physical (type 5) release date from TMDB release_dates
+  function extractReleaseDatesInfo(releaseDatesObj, fallbackTheatrical = "") {
+    const results = releaseDatesObj?.results || [];
+    const usEntry = results.find(r => r.iso_3166_1 === "US");
+    const ordered = usEntry ? [usEntry, ...results.filter(r => r !== usEntry)] : results;
+
+    let digitalDate = "";
+    let blurayDate = "";
+    let theatricalDate = fallbackTheatrical || "";
+
+    for (const country of ordered) {
+      for (const rd of (country.release_dates || [])) {
+        const dStr = String(rd.release_date || "").slice(0, 10);
+        if (!dStr) continue;
+        if (rd.type === 4) {
+          if (!digitalDate || dStr < digitalDate) digitalDate = dStr;
+        } else if (rd.type === 5) {
+          if (!blurayDate || dStr < blurayDate) blurayDate = dStr;
+        } else if ((rd.type === 3 || rd.type === 2) && !theatricalDate) {
+          theatricalDate = dStr;
+        }
       }
-      songLyricsStatus.style.display = "none";
-      lines = getSongLinesArray(song);
+      // Prefer US dates if found
+      if (country === usEntry && (digitalDate || blurayDate)) break;
     }
 
-    renderSongLyrics();
+    let hqDate = "";
+    if (digitalDate && blurayDate) hqDate = digitalDate <= blurayDate ? digitalDate : blurayDate;
+    else hqDate = digitalDate || blurayDate;
 
-    const tag = `Lingua::Songs::${song.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-    const cachedAnalysis = state.songs.analyses[getSongKey(song)];
-    if (cachedAnalysis) renderSongAnalysis(cachedAnalysis, tag);
+    return { digitalDate, blurayDate, hqDate, theatricalDate };
+  }
 
-    // Auto-translate line-by-line into Persian right under every English line!
-    const sKey = getSongKey(song);
-    const hasFa = Array.isArray(state.songs.lineTranslations?.[sKey]) && state.songs.lineTranslations[sKey].some(Boolean);
-    if (autoFetchAndTranslate && lines.length && !hasFa) {
-      translateAllSongLines(false);
+  async function getMovieHqDateCached(movieId, fallbackTheatrical = "") {
+    const cached = state.releaseDateCache[String(movieId)];
+    const today = todayISO();
+    if (cached && cached.checkedAt === today) return cached;
+    try {
+      const rd = await tmdbFetch(`/movie/${movieId}/release_dates`);
+      const info = extractReleaseDatesInfo(rd, fallbackTheatrical);
+      info.checkedAt = today;
+      state.releaseDateCache[String(movieId)] = info;
+      return info;
+    } catch (_) {
+      return { digitalDate: "", blurayDate: "", hqDate: "", theatricalDate: fallbackTheatrical };
     }
   }
 
-  function renderSongLyrics() {
-    if (!currentSong) return;
-    const lines = getSongLinesArray(currentSong);
-    const sKey = getSongKey(currentSong);
-    const faLines = state.songs.lineTranslations?.[sKey] || [];
-    const hasFa = Array.isArray(faLines) && faLines.some(Boolean);
-    const isSynced = Boolean(currentSong.syncedLines?.length);
-    const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+  // ====== OMDb IMDb & Rotten Tomatoes Rating Client ======
+  async function fetchImdbInfo(imdbId) {
+    if (!imdbId) return null;
+    if (state.imdbCache[imdbId]) return state.imdbCache[imdbId];
+    const omdbKey = String(state.settings.omdbKey || "").trim();
+    if (!omdbKey) return null;
 
-    songSyncBadge.style.display = isSynced ? "inline-block" : "none";
-    songSyncOffsetBar.style.display = (isSynced && currentSong.hasAudioBlob) ? "flex" : "none";
-    toggleSongFaBtn.style.display = hasFa ? "inline-flex" : "none";
-    toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
-    songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
-    songLyricsContainer.innerHTML = "";
+    try {
+      const res = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(omdbKey)}`);
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (d.Response === "False") return null;
+      const rtObj = (d.Ratings || []).find(r => /rotten tomatoes/i.test(r.Source));
+      const info = {
+        imdbRating: d.imdbRating && d.imdbRating !== "N/A" ? d.imdbRating : "",
+        imdbVotes: d.imdbVotes && d.imdbVotes !== "N/A" ? d.imdbVotes : "",
+        rottenTomatoes: rtObj ? rtObj.Value : "",
+        metascore: d.Metascore && d.Metascore !== "N/A" ? d.Metascore : "",
+        boxOffice: d.BoxOffice && d.BoxOffice !== "N/A" ? d.BoxOffice : "",
+        rated: d.Rated && d.Rated !== "N/A" ? d.Rated : "",
+        runtime: d.Runtime && d.Runtime !== "N/A" ? d.Runtime : ""
+      };
+      state.imdbCache[imdbId] = info;
+      saveState();
+      return info;
+    } catch (_) {
+      return null;
+    }
+  }
 
-    if (!lines.length) {
-      songLyricsContainer.innerHTML = `<div class="muted-sm" style="text-align:center; padding:16px; line-height:1.8;">
-        متن این آهنگ هنوز پیدا نشده.<br>
-        روی <b>«✏️ اصلاح نام / جست‌وجوی مجدد لیریک»</b> بزن و اسم انگلیسی آهنگ (مثلاً <code>Die With A Smile</code>) را وارد کن تا لیریک هماهنگ و ترجمه‌اش بیاید!
-      </div>`;
+  // ====== Jikan (MyAnimeList) Free Client — ZERO API Key Required! ======
+  async function jikanFetch(path) {
+    if (memCache.has(path)) return memCache.get(path);
+    const res = await fetch(`https://api.jikan.moe/v4${path}`);
+    if (!res.ok) throw new Error(`MAL/Jikan HTTP ${res.status}`);
+    const data = await res.json();
+    memCache.set(path, data);
+    return data;
+  }
+
+  // ====== Watchlist Helpers ======
+  function makeItemKey(mediaType, id) { return `${mediaType}_${id}`; }
+
+  function isInWatchlist(mediaType, id) {
+    const k = makeItemKey(mediaType, id);
+    return state.watchlist.some(x => x.key === k);
+  }
+
+  function toggleWatchlistItem(item) {
+    const key = makeItemKey(item.mediaType, item.id);
+    const idx = state.watchlist.findIndex(x => x.key === key);
+    if (idx >= 0) {
+      state.watchlist.splice(idx, 1);
+      saveState();
+      updateWatchlistBadge();
+      showToast(`از لیست انتظار حذف شد`);
+      return false;
+    }
+    state.watchlist.unshift({
+      key,
+      mediaType: item.mediaType,
+      id: item.id,
+      title: item.title,
+      poster: item.poster || "",
+      rating: item.rating || 0,
+      imdbId: item.imdbId || "",
+      year: item.year || "",
+      hqDate: item.hqDate || "",
+      hqReady: Boolean(item.hqReady),
+      watched: false,
+      addedAt: todayISO()
+    });
+    saveState();
+    updateWatchlistBadge();
+    showToast(`⭐ «${item.title}» به لیست انتظار اضافه شد!`);
+    return true;
+  }
+
+  function updateWatchlistBadge() {
+    const pending = state.watchlist.filter(x => !x.watched).length;
+    document.getElementById("navWlCount").textContent = pending;
+    renderWatchlistReadyBanner();
+  }
+
+  function renderWatchlistReadyBanner() {
+    const banner = document.getElementById("watchlistReadyBanner");
+    const today = todayISO();
+    const readyItems = state.watchlist.filter(x => !x.watched && (x.hqReady || (x.hqDate && x.hqDate <= today)));
+    if (!readyItems.length) {
+      banner.style.display = "none";
       return;
     }
+    banner.style.display = "flex";
+    banner.innerHTML = `
+      <div class="row-between wrap gap-6">
+        <strong style="color:#86efac; font-size:13px;">🔔 ${readyItems.length} عنوان از لیست انتظارت کیفیت خوبش آماده دانلود است!</strong>
+      </div>
+      <div class="chip-scroll">
+        ${readyItems.slice(0, 6).map(x => `<button class="mini-btn gold ready-jump-btn" data-type="${x.mediaType}" data-id="${x.id}">⬇ ${escapeHtml(x.title)}</button>`).join("")}
+      </div>`;
+    banner.querySelectorAll(".ready-jump-btn").forEach(b => {
+      b.onclick = () => openDetailModal(b.dataset.type, b.dataset.id);
+    });
+  }
 
-    const frag = document.createDocumentFragment();
-    lines.forEach((ln, idx) => {
-      const div = document.createElement("div");
-      div.className = "lyric-line" + (ln.time !== null ? " synced" : "") + (idx === currentSongLineIdx ? " current" : "");
-      div.dataset.idx = idx;
-      const fa = faLines[idx] || "";
-      div.innerHTML = `
-        <div class="lyric-en-row">
-          ${ln.time !== null ? `<span class="lyric-ts">${formatTime(ln.time)}</span>` : ""}
-          <span class="lyric-en-txt">${buildTappableHtml(ln.text, "songs", tag)}</span>
+  // ====== Shared Poster Card Renderer ======
+  function renderPosterCard(item) {
+    const saved = isInWatchlist(item.mediaType, item.id);
+    const imdbCached = item.imdbId ? state.imdbCache[item.imdbId] : null;
+    const scoreVal = imdbCached?.imdbRating || (item.rating ? Number(item.rating).toFixed(1) : "—");
+    const scoreTag = item.mediaType === "anime"
+      ? `<span class="mal-mini-tag">MAL</span>`
+      : (imdbCached?.imdbRating ? `<span class="imdb-mini-tag">IMDb</span>` : `<span class="tmdb-mini-tag">TMDB</span>`);
+
+    let ribbon = "";
+    if (item.mediaType === "anime") ribbon = `<span class="hq-ribbon anime">ANIME</span>`;
+    else if (item.hqBadge === "WEB-DL") ribbon = `<span class="hq-ribbon">WEB-DL / HD</span>`;
+    else if (item.hqBadge === "TV") ribbon = `<span class="hq-ribbon">SERIES</span>`;
+
+    const card = document.createElement("div");
+    card.className = "poster-card";
+    card.innerHTML = `
+      <div class="poster-wrap">
+        ${item.poster ? `<img src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : `<div class="poster-placeholder">🎬</div>`}
+        ${ribbon}
+        <button class="wl-fab ${saved ? "saved" : ""}" title="افزودن به لیست انتظار">${saved ? "★" : "☆"}</button>
+      </div>
+      <div class="card-body">
+        <div class="rating-row">
+          <span class="imdb-score"><span class="star">★</span>${escapeHtml(scoreVal)}</span>
+          ${scoreTag}
         </div>
-        ${fa ? `<div class="lyric-fa-txt">${escapeHtml(fa)}</div>` : ""}
-      `;
-      div.onclick = e => {
-        if (e.target.closest(".w-tok")) return;
-        if (ln.time !== null && songAudio.src) {
-          const offset = Number(currentSong.syncOffset || 0);
-          songAudio.currentTime = Math.max(0, ln.time - offset);
-          songAudio.play().catch(() => {});
-        }
-      };
-      frag.appendChild(div);
-    });
-    songLyricsContainer.appendChild(frag);
-  }
+        <div class="card-title-en">${escapeHtml(item.title)}</div>
+        <div class="card-date">${escapeHtml(item.dateLabel || item.year || "")}</div>
+      </div>
+    `;
 
-  // Upload Full MP3 File(s) -> Save in IndexedDB -> Read ID3 -> Auto-Fetch Synced LRC -> Auto-Translate!
-  document.getElementById("songUploadBtn").onclick = () => songFileInput.click();
-  songFileInput.onchange = async e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
-    if (!files.length) return;
-
-    if (!state.songs.library) state.songs.library = [];
-    let lastId = "";
-
-    for (const f of files) {
-      const id = "song_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await idbPut(`song_audio_${id}`, f);
-
-      const id3 = await readMp3Id3Tags(f);
-      const parsedName = parseSongFilename(f.name);
-      const title = id3.title || parsedName.title;
-      const artist = id3.artist || parsedName.artist;
-
-      const rec = {
-        id,
-        title,
-        artist,
-        fileName: f.name,
-        hasAudioBlob: true,
-        durationSec: 0,
-        plainLyrics: "",
-        syncedLines: [],
-        syncOffset: 0,
-        addedAt: new Date().toISOString()
-      };
-      state.songs.library.unshift(rec);
-      lastId = id;
-    }
-
-    saveState();
-    renderSongLibrary();
-    showToast(`🎵 ${files.length} آهنگ روی گوشی ذخیره شد — در حال پیدا کردن لیریک هماهنگ...`);
-    if (lastId) selectSongFromLibrary(lastId, true);
-  };
-
-  // Custom Song Audio Player Controls + Real-Time Karaoke Sync!
-  songPlayBtn.onclick = () => {
-    if (!songAudio.src) return;
-    if (songAudio.paused) songAudio.play().catch(() => {});
-    else songAudio.pause();
-  };
-  songAudio.onplay = () => { songPlayBtn.textContent = "⏸"; };
-  songAudio.onpause = () => { songPlayBtn.textContent = "▶"; };
-  document.getElementById("songBack5Btn").onclick = () => { songAudio.currentTime = Math.max(0, songAudio.currentTime - 5); };
-  document.getElementById("songFwd5Btn").onclick = () => { songAudio.currentTime = Math.min(songAudio.duration || 0, songAudio.currentTime + 5); };
-  songSpeedSelect.onchange = () => { songAudio.playbackRate = Number(songSpeedSelect.value) || 1; };
-  songSeekSlider.oninput = () => {
-    if (songAudio.duration) songAudio.currentTime = (Number(songSeekSlider.value) / 100) * songAudio.duration;
-  };
-
-  function adjustSongOffset(delta, reset = false) {
-    if (!currentSong) return;
-    currentSong.syncOffset = reset ? 0 : Math.round(((currentSong.syncOffset || 0) + delta) * 10) / 10;
-    songOffsetVal.textContent = `${currentSong.syncOffset >= 0 ? "+" : ""}${currentSong.syncOffset.toFixed(1)}s`;
-    saveState();
-  }
-  document.getElementById("songOffsetMinusBtn").onclick = () => adjustSongOffset(-0.5);
-  document.getElementById("songOffsetPlusBtn").onclick = () => adjustSongOffset(0.5);
-  document.getElementById("songOffsetResetBtn").onclick = () => adjustSongOffset(0, true);
-
-  songAudio.ontimeupdate = () => {
-    const cur = songAudio.currentTime || 0;
-    const dur = songAudio.duration || 0;
-    songCurTime.textContent = formatTime(cur);
-    if (dur) {
-      songDurTime.textContent = formatTime(dur);
-      songSeekSlider.value = (cur / dur) * 100;
-    }
-
-    if (!currentSong?.syncedLines?.length) return;
-    const adjT = cur + Number(currentSong.syncOffset || 0);
-    let found = -1;
-    for (let i = 0; i < currentSong.syncedLines.length; i++) {
-      if (adjT >= currentSong.syncedLines[i].time) found = i;
-      else break;
-    }
-    if (found !== currentSongLineIdx) {
-      currentSongLineIdx = found;
-      songLyricsContainer.querySelectorAll(".lyric-line.current").forEach(el => el.classList.remove("current"));
-      if (found >= 0) {
-        const el = songLyricsContainer.querySelector(`.lyric-line[data-idx="${found}"]`);
-        if (el) {
-          el.classList.add("current");
-          el.scrollIntoView({ block: "center", behavior: "smooth" });
-        }
-      }
-    }
-  };
-
-  // Fix Title / Re-Fetch Synced Lyrics Modal (useful if MP3 filename was generic like Track01.mp3)
-  document.getElementById("songFixLyricsBtn").onclick = () => {
-    if (!currentSong) return;
-    openManualModal("✏️ اصلاح نام آهنگ و جست‌وجوی لیریک هماهنگ", [
-      { id: "mFixTitle", label: "نام دقیق آهنگ (انگلیسی):", placeholder: "مثلاً: Die With A Smile" },
-      { id: "mFixArtist", label: "نام خواننده (اختیاری):", placeholder: "مثلاً: Lady Gaga" }
-    ], vals => {
-      const nt = (vals.mFixTitle || "").trim();
-      const na = (vals.mFixArtist || "").trim();
-      if (!nt) { showToast("نام آهنگ را وارد کن"); return false; }
-      currentSong.title = nt;
-      currentSong.artist = na;
-      currentSong.syncedLines = [];
-      currentSong.plainLyrics = "";
-      delete state.songs.lineTranslations[getSongKey(currentSong)];
-      saveState();
-      selectSongFromLibrary(currentSong.id, true);
-      return true;
-    });
-    setTimeout(() => {
-      const tEl = document.getElementById("mFixTitle");
-      const aEl = document.getElementById("mFixArtist");
-      if (tEl) tEl.value = currentSong.title || "";
-      if (aEl) aEl.value = currentSong.artist || "";
-    }, 20);
-  };
-
-  document.getElementById("songManualPasteBtn").onclick = () => {
-    openManualModal("📋 وارد کردن دستی متن آهنگ", [
-      { id: "mSongTitle", label: "نام آهنگ:", placeholder: "مثلاً: Another Love" },
-      { id: "mSongArtist", label: "خواننده (اختیاری):", placeholder: "مثلاً: Tom Odell" },
-      { id: "mSongLyrics", label: "متن انگلیسی آهنگ (ساده یا فرمت زمان‌دار LRC):", type: "textarea", placeholder: "متن آهنگ را اینجا پیست کن..." }
-    ], vals => {
-      if (!vals.mSongLyrics.trim()) { showToast("متن خالی است"); return false; }
-      const raw = vals.mSongLyrics.trim();
-      const parsedLrc = parseLrc(raw);
-      const id = "song_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      const rec = {
-        id,
-        title: vals.mSongTitle.trim() || "My Song",
-        artist: vals.mSongArtist.trim() || "",
-        fileName: "متن دستی",
-        hasAudioBlob: false,
-        durationSec: 0,
-        plainLyrics: parsedLrc.length ? "" : raw,
-        syncedLines: parsedLrc,
-        syncOffset: 0,
-        addedAt: new Date().toISOString()
-      };
-      if (!state.songs.library) state.songs.library = [];
-      state.songs.library.unshift(rec);
-      saveState();
-      selectSongFromLibrary(id, true);
-      return true;
-    });
-  };
-
-  async function translateAllSongLines(force = true) {
-    if (!currentSong || songTranslating) return;
-    const lines = getSongLinesArray(currentSong);
-    if (!lines.length) { showToast("اول متن انگلیسی آهنگ پیدا یا وارد شود"); return; }
-
-    const sKey = getSongKey(currentSong);
-    if (!force && state.songs.lineTranslations?.[sKey]?.some(Boolean)) {
-      renderSongLyrics();
-      return;
-    }
-
-    songTranslating = true;
-    translateSongLinesBtn.disabled = true;
-    translateSongLinesBtn.textContent = "⏳ در حال ترجمه...";
-    songLyricsStatus.style.display = "block";
-    songLyricsStatus.textContent = "⏳ در حال ترجمه خط‌به‌خط فارسی زیر هر سطر آهنگ...";
-
-    try {
-      const enTexts = lines.map(l => l.text);
-      const faOut = new Array(enTexts.length).fill("");
-      let usedGemini = false;
-
-      if (getGeminiKeyList().length) {
-        try {
-          const BATCH = 35;
-          for (let start = 0; start < enTexts.length; start += BATCH) {
-            const slice = enTexts.slice(start, start + BATCH);
-            songLyricsStatus.textContent = `⏳ ترجمه خط ${start + 1} تا ${Math.min(start + BATCH, enTexts.length)} از ${enTexts.length}...`;
-            const prompt = `Translate EVERY SINGLE lyric line from "${currentSong.title}" by ${currentSong.artist} into natural, expressive Persian (understanding slang like I'ma, wanna, gonna, ain't).
-STRICT RULE: Return JSON {"translations": [...]} with EXACTLY ${slice.length} Persian strings matching the input lines 1-to-1 in exact order!
-Input (${slice.length} lines):
-${JSON.stringify(slice)}`;
-            const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25 });
-            const parsed = JSON.parse(cleanJsonText(text));
-            const arr = Array.isArray(parsed.translations) ? parsed.translations : [];
-            for (let j = 0; j < slice.length; j++) faOut[start + j] = arr[j] || "";
-          }
-          usedGemini = faOut.some(Boolean);
-        } catch (_) {}
-      }
-
-      if (!usedGemini) {
-        const BATCH = 12;
-        for (let start = 0; start < enTexts.length; start += BATCH) {
-          const slice = enTexts.slice(start, start + BATCH);
-          songLyricsStatus.textContent = `⏳ ترجمه رایگان خط ${start + 1} تا ${Math.min(start + BATCH, enTexts.length)} از ${enTexts.length}...`;
-          const res = await translateGoogleFree(slice.join("\n"), false);
-          const splitFa = String(res.main || "").split(/\r?\n/);
-          for (let j = 0; j < slice.length; j++) faOut[start + j] = (splitFa[j] || "").trim();
-        }
-      }
-
-      if (!state.songs.lineTranslations) state.songs.lineTranslations = {};
-      state.songs.lineTranslations[sKey] = faOut;
-      saveState();
-      songFaVisible = true;
-      renderSongLyrics();
-      bumpStreak();
-      showToast(`✅ ترجمه فارسی زیر هر ${lines.length} خط آهنگ آماده شد!`);
-    } catch (err) {
-      showToast(`❌ خطا در ترجمه آهنگ: ${err.message}`);
-    } finally {
-      songTranslating = false;
-      translateSongLinesBtn.disabled = false;
-      translateSongLinesBtn.textContent = "🌐 ترجمه خط‌به‌خط";
-      songLyricsStatus.style.display = "none";
-    }
-  }
-
-  translateSongLinesBtn.onclick = () => translateAllSongLines(true);
-  toggleSongFaBtn.onclick = () => {
-    songFaVisible = !songFaVisible;
-    songLyricsContainer.classList.toggle("lyrics-hide-fa", !songFaVisible);
-    toggleSongFaBtn.textContent = songFaVisible ? "👁 مخفی ترجمه" : "👁 نمایش ترجمه";
-  };
-
-  function renderSongAnalysis(data, tag) {
-    songAiAnalysisBox.innerHTML = "";
-    if (!data) return;
-    let html = "";
-    if (data.themeFa) html += `<div class="ai-section-card"><h4>🎼 موضوع آهنگ</h4><div>${renderMd(data.themeFa)}</div></div>`;
-    if (data.expressions?.length) {
-      html += `<div class="ai-section-card">
-        <div class="row-between"><h4>🔥 اسلنگ‌ها و اصطلاحات آهنگ</h4><button class="mini-btn green" id="saveAllSongExpBtn">➕ همه در Anki</button></div>
-        ${data.expressions.map((ex, i) => `
-          <div class="extract-item">
-            <div class="extract-head">
-              <span class="extract-en">${escapeHtml(ex.phrase)}</span>
-              <div class="row gap-6">
-                <button class="mini-btn" data-speak="${escapeHtml(ex.phrase)}">🔊</button>
-                <button class="mini-btn green song-save-exp" data-i="${i}">➕ Anki</button>
-              </div>
-            </div>
-            <div class="extract-fa">${escapeHtml(ex.meaningFa)}</div>
-            ${ex.line ? `<div class="extract-ex">${escapeHtml(ex.line)}</div>` : ""}
-            ${ex.lineFa ? `<div class="extract-ex-fa">${escapeHtml(ex.lineFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-    }
-    songAiAnalysisBox.innerHTML = html;
-    songAiAnalysisBox.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-    songAiAnalysisBox.querySelectorAll(".song-save-exp").forEach(b => {
-      b.onclick = () => {
-        const ex = data.expressions[Number(b.dataset.i)];
-        addCardToAnki({ front: ex.phrase, back: ex.meaningFa, example: ex.line || "", exampleFa: ex.lineFa || "", source: "songs", tag });
-        b.textContent = "✅ ذخیره شد";
-      };
-    });
-    const allB = document.getElementById("saveAllSongExpBtn");
-    if (allB) allB.onclick = () => {
-      data.expressions.forEach(ex => addCardToAnki({ front: ex.phrase, back: ex.meaningFa, example: ex.line || "", exampleFa: ex.lineFa || "", source: "songs", tag }));
-      showToast(`✅ ${data.expressions.length} اصطلاح آهنگ با ترجمه مثال به Anki اضافه شد!`);
+    card.querySelector(".wl-fab").onclick = e => {
+      e.stopPropagation();
+      const nowSaved = toggleWatchlistItem(item);
+      const btn = e.currentTarget;
+      btn.classList.toggle("saved", nowSaved);
+      btn.textContent = nowSaved ? "★" : "☆";
     };
+    card.onclick = () => openDetailModal(item.mediaType, item.id, item);
+    return card;
   }
 
-  document.getElementById("aiAnalyzeSongBtn").onclick = async () => {
-    if (!currentSong) return;
-    if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const rawLyrics = getSongLinesArray(currentSong).map(l => l.text).join("\n");
-    if (!rawLyrics.trim()) { showToast("ابتدا متن آهنگ بارگذاری شود"); return; }
-    songAiAnalysisBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال تحلیل اصطلاحات آهنگ...</div>`;
-    try {
-      const { text } = await callGeminiSmart({
-        prompt: `Analyze these song lyrics ("${currentSong.title}") for a ${state.settings.level} Persian learner. Extract 8-12 useful idioms/slang/expressions. Return ONLY valid JSON:
-{
-  "themeFa": "خلاصه کوتاه فارسی",
-  "expressions": [{ "phrase": "...", "meaningFa": "معنی فارسی محاوره‌ای", "line": "Exact lyric line", "lineFa": "ترجمه روان فارسی همان خط آهنگ" }]
-}
-Lyrics:\n${rawLyrics.slice(0, 12000)}`,
-        jsonMode: true,
-        temperature: 0.3
-      });
-      const parsed = JSON.parse(cleanJsonText(text));
-      const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-      state.songs.analyses[getSongKey(currentSong)] = parsed;
-      saveState();
-      bumpStreak();
-      renderSongAnalysis(parsed, tag);
-    } catch (err) {
-      songAiAnalysisBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
   // =========================================================================
-  // MODULE 4: MOVIES & TV SERIES (Pre-Watch + Dialogue Persian Translation)
+  // VIEW 1: HQ RELEASES (WEB-DL / BLU-RAY MOVIES, ON-AIR TV, SEASONAL ANIME)
   // =========================================================================
-  const movieVideo = document.getElementById("movieVideo");
-  const movieVideoCard = document.getElementById("movieVideoCard");
-  const movieLiveSub = document.getElementById("movieLiveSub");
-  const moviePrepCard = document.getElementById("moviePrepCard");
-  const movieSubTitle = document.getElementById("movieSubTitle");
-  const movieSubStats = document.getElementById("movieSubStats");
-  const moviePrepOutput = document.getElementById("moviePrepOutput");
-  const movieScriptSearch = document.getElementById("movieScriptSearch");
-  const movieScriptList = document.getElementById("movieScriptList");
+  const hqGrid = document.getElementById("hqGrid");
+  const hqSubtitle = document.getElementById("hqSubtitle");
+  const hqGenreChips = document.getElementById("hqGenreChips");
+  const hqMinRatingSelect = document.getElementById("hqMinRatingSelect");
 
-  function parseSrt(raw) {
-    const blocks = String(raw || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split(/\n{2,}/);
-    const out = [];
-    const timeRe = /(\d{1,2}:\d{2}:\d{2}[,.]\d{3}|\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{3}|\d{2}:\d{2}[,.]\d{3})/;
-    for (const blk of blocks) {
-      const lines = blk.trim().split("\n");
-      let tIdx = -1, m = null;
-      for (let i = 0; i < Math.min(3, lines.length); i++) { m = lines[i].match(timeRe); if (m) { tIdx = i; break; } }
-      if (!m) continue;
-      const body = lines.slice(tIdx + 1).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-      if (body) out.push({ start: timeStrToSec(m[1]), end: timeStrToSec(m[2]), text: body });
-    }
-    return out;
-  }
+  async function loadHqFeed(force = false) {
+    hqGenreChips.style.display = hqMediaType === "anime" ? "none" : "flex";
+    const cacheKey = `hq_${hqMediaType}_${hqGenre}_${hqMinRating}`;
 
-  function renderMovieScript(filter = "") {
-    movieScriptList.innerHTML = "";
-    const q = filter.trim().toLowerCase();
-    const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-    const slice = movieCues.filter(c => !q || c.text.toLowerCase().includes(q)).slice(0, 250);
-    const frag = document.createDocumentFragment();
-    for (const c of slice) {
-      const div = document.createElement("div");
-      div.className = "script-line";
-      div.innerHTML = `<span class="lyric-ts">${formatTime(c.start)}</span>${buildTappableHtml(c.text, "movies", tag)}`;
-      div.onclick = e => { if (!e.target.closest(".w-tok") && movieVideo.src) { movieVideo.currentTime = c.start; movieVideo.play().catch(() => {}); } };
-      frag.appendChild(div);
-    }
-    movieScriptList.appendChild(frag);
-  }
-
-  document.getElementById("moviePickSrtBtn").onclick = () => document.getElementById("movieSrtInput").click();
-  document.getElementById("movieSrtInput").onchange = e => {
-    const f = e.target.files?.[0]; e.target.value = "";
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      movieFileName = f.name.replace(/\.[^.]+$/, "");
-      movieCues = parseSrt(reader.result);
-      currentMovieCueIdx = -1;
-      moviePrepCard.style.display = "flex";
-      movieSubTitle.textContent = movieFileName;
-      movieSubStats.textContent = `${movieCues.length} خط دیالوگ`;
-      moviePrepOutput.innerHTML = "";
-      renderMovieScript();
-      showToast(`📄 زیرنویس با ${movieCues.length} خط آماده شد!`);
-    };
-    reader.readAsText(f, "utf-8");
-  };
-  document.getElementById("moviePickVideoBtn").onclick = () => document.getElementById("movieVideoInput").click();
-  document.getElementById("movieVideoInput").onchange = e => {
-    const f = e.target.files?.[0]; e.target.value = "";
-    if (!f) return;
-    movieVideo.src = URL.createObjectURL(f);
-    movieVideoCard.style.display = "flex";
-  };
-  movieVideo.ontimeupdate = () => {
-    if (!movieCues.length) return;
-    const t = movieVideo.currentTime || 0;
-    let found = -1;
-    for (let i = 0; i < movieCues.length; i++) { if (t >= movieCues[i].start && t <= movieCues[i].end) { found = i; break; } }
-    if (found !== currentMovieCueIdx) {
-      currentMovieCueIdx = found;
-      const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-      movieLiveSub.innerHTML = found >= 0 ? buildTappableHtml(movieCues[found].text, "movies", tag) : "";
-    }
-  };
-  movieScriptSearch.oninput = () => renderMovieScript(movieScriptSearch.value);
-
-  document.getElementById("genMoviePrepBtn").onclick = async () => {
-    if (!movieCues.length) { showToast("اول زیرنویس (.srt) را انتخاب کن"); return; }
-    if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    moviePrepOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال استخراج ۱۵ اصطلاح طلایی با ترجمه دیالوگ...</div>`;
-    try {
-      let compact = "";
-      const step = Math.max(1, Math.floor(movieCues.length / 450));
-      for (let i = 0; i < movieCues.length; i += step) {
-        compact += `[${formatTime(movieCues[i].start)}] ${movieCues[i].text}\n`;
-        if (compact.length > 36000) break;
-      }
-      const { text } = await callGeminiSmart({
-        prompt: `Extract 12-15 high-value everyday idioms, phrasal verbs, and tricky expressions from these subtitles ("${movieFileName}") for a ${state.settings.level} Persian learner BEFORE watching.
-Return ONLY valid JSON:
-{
-  "items": [
-    { "phrase": "...", "meaningFa": "معنی فارسی در بافت فیلم", "movieLine": "Exact dialogue line", "movieLineFa": "ترجمه روان فارسی همان دیالوگ", "time": "MM:SS" }
-  ]
-}
-Subtitles:\n${compact}`,
-        jsonMode: true,
-        temperature: 0.25
-      });
-      const items = JSON.parse(cleanJsonText(text)).items || [];
-      const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-      moviePrepOutput.innerHTML = `<div class="ai-section-card">
-        <div class="row-between wrap gap-6"><h4>🎬 ${items.length} اصطلاح طلایی قبل از تماشا</h4><button class="mini-btn green" id="saveAllMovieItemsBtn">➕ همه در Anki</button></div>
-        ${items.map((it, i) => `
-          <div class="extract-item">
-            <div class="extract-head">
-              <span class="extract-en">${escapeHtml(it.phrase)}</span>
-              <div class="row gap-6">
-                <span class="muted-xs" style="direction:ltr;">${escapeHtml(it.time || "")}</span>
-                <button class="mini-btn" data-speak="${escapeHtml(it.phrase)}">🔊</button>
-                <button class="mini-btn green movie-save-it" data-i="${i}">➕ Anki</button>
-              </div>
-            </div>
-            <div class="extract-fa">${escapeHtml(it.meaningFa)}</div>
-            ${it.movieLine ? `<div class="extract-ex">${escapeHtml(it.movieLine)}</div>` : ""}
-            ${it.movieLineFa ? `<div class="extract-ex-fa">${escapeHtml(it.movieLineFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-      moviePrepOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-      moviePrepOutput.querySelectorAll(".movie-save-it").forEach(b => {
-        b.onclick = () => {
-          const it = items[Number(b.dataset.i)];
-          addCardToAnki({ front: it.phrase, back: it.meaningFa, example: it.movieLine, exampleFa: it.movieLineFa, source: "movies", tag });
-          b.textContent = "✅ ذخیره شد";
-        };
-      });
-      document.getElementById("saveAllMovieItemsBtn").onclick = () => {
-        items.forEach(it => addCardToAnki({ front: it.phrase, back: it.meaningFa, example: it.movieLine, exampleFa: it.movieLineFa, source: "movies", tag }));
-        showToast(`✅ ${items.length} اصطلاح فیلم با ترجمه دیالوگ به Anki اضافه شد!`);
-      };
-      bumpStreak();
-    } catch (err) {
-      moviePrepOutput.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  // =========================================================================
-  // MODULE 5: UNIFIED ANKIDROID DECK (Example + ExampleFa + Fixed Tag Header)
-  // =========================================================================
-  const ankiCardsList = document.getElementById("ankiCardsList");
-  const ankiSearchInput = document.getElementById("ankiSearchInput");
-  const optAnkiIncludeTags = document.getElementById("optAnkiIncludeTags");
-
-  function getFilteredAnkiCards() {
-    const q = ankiSearchInput.value.trim().toLowerCase();
-    return state.anki.filter(c => {
-      if (ankiFilterSrc !== "all" && c.source !== ankiFilterSrc) return false;
-      if (q && !(c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q) || (c.tag || "").toLowerCase().includes(q))) return false;
-      return true;
-    });
-  }
-
-  function renderAnkiList() {
-    updateTopBadges();
-    optAnkiIncludeTags.checked = state.settings.ankiIncludeTags !== false;
-    const list = getFilteredAnkiCards();
-    ankiCardsList.innerHTML = "";
-    if (!list.length) {
-      ankiCardsList.innerHTML = `<div class="card muted-sm" style="text-align:center;">هنوز کارتی در این بخش ذخیره نشده.</div>`;
-      return;
-    }
-    const frag = document.createDocumentFragment();
-    list.forEach(c => {
-      const card = document.createElement("div");
-      card.className = "extract-item";
-      card.style.background = "var(--panel)";
-      card.innerHTML = `
-        <div class="extract-head">
-          <span class="extract-en">${escapeHtml(c.front)}</span>
-          <div class="row gap-6">
-            <button class="mini-btn" data-speak="${escapeHtml(c.front)}">🔊</button>
-            <button class="mini-btn danger" data-del="${escapeHtml(c.id)}">🗑</button>
+    if (hqMediaType !== "anime" && !hasTmdbKey()) {
+      hqGrid.innerHTML = `
+        <div class="card" style="grid-column:1/-1; text-align:center; padding:24px;">
+          <h3 style="color:var(--gold); margin-bottom:6px;">🎬 کلید رایگان TMDB لازم است</h3>
+          <p class="muted-sm">برای دیدن فیلم‌های تازه‌منتشرشده با کیفیت خوب (WEB-DL/Blu-ray) و سریال‌ها، کلید رایگان TMDB را در تنظیمات وارد کن.<br>ضمناً تب <b>«🇯🇵 انیمه‌های فصل»</b> همین الان بدون نیاز به هیچ کلیدی کار می‌کند!</p>
+          <div class="row gap-8 wrap" style="justify-content:center; margin-top:8px;">
+            <button class="btn gold" id="hqGoSetBtn">⚙️ تنظیمات API</button>
+            <button class="btn" id="hqTryAnimeBtn">🇯🇵 دیدن انیمه‌های فصل</button>
           </div>
-        </div>
-        <div class="extract-fa">${escapeHtml(c.back)}</div>
-        ${c.example ? `<div class="extract-ex">${escapeHtml(c.example)}</div>` : ""}
-        ${c.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(c.exampleFa)}</div>` : ""}
-        <div class="muted-xs" style="direction:ltr; text-align:left;">#${escapeHtml(c.tag || "")}</div>
-      `;
-      card.querySelector("[data-speak]").onclick = () => speakEnglish(c.front);
-      card.querySelector("[data-del]").onclick = () => {
-        state.anki = state.anki.filter(x => x.id !== c.id);
-        saveState();
-        renderAnkiList();
-      };
-      frag.appendChild(card);
-    });
-    ankiCardsList.appendChild(frag);
+        </div>`;
+      document.getElementById("hqGoSetBtn").onclick = openSettingsModal;
+      document.getElementById("hqTryAnimeBtn").onclick = () => switchHqType("anime");
+      return;
+    }
+
+    if (!force && memCache.has(cacheKey)) {
+      renderHqItems(memCache.get(cacheKey));
+      return;
+    }
+
+    hqGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px;"><div class="spinner"></div><div class="muted-xs">در حال دریافت تازه‌ترین عناوین باکیفیت...</div></div>`;
+
+    try {
+      let items = [];
+      if (hqMediaType === "movie") {
+        hqSubtitle.textContent = "فیلم‌هایی که نسخه WEB-DL / Blu-ray آن‌ها در ۴۵ روز اخیر منتشر شده";
+        const fromDate = shiftDaysISO(-45);
+        const toDate = todayISO();
+        const params = {
+          region: "US",
+          with_release_type: "4|5",
+          "release_date.gte": fromDate,
+          "release_date.lte": toDate,
+          sort_by: "popularity.desc",
+          "vote_count.gte": "15",
+          language: "en-US",
+          page: "1"
+        };
+        if (hqGenre) params.with_genres = hqGenre;
+        if (hqMinRating > 0) params["vote_average.gte"] = String(hqMinRating);
+
+        const [p1, p2] = await Promise.all([
+          tmdbFetch("/discover/movie", params),
+          tmdbFetch("/discover/movie", Object.assign({}, params, { page: "2" })).catch(() => ({ results: [] }))
+        ]);
+        const raw = [...(p1.results || []), ...(p2.results || [])];
+        const seen = new Set();
+        items = raw.filter(m => !seen.has(m.id) && seen.add(m.id)).slice(0, 30).map(m => ({
+          mediaType: "movie",
+          id: m.id,
+          title: m.title || m.original_title,
+          poster: tmdbPoster(m.poster_path),
+          rating: m.vote_average || 0,
+          year: (m.release_date || "").slice(0, 4),
+          dateLabel: m.release_date ? formatPersianDate(m.release_date) : "",
+          hqBadge: "WEB-DL",
+          hqReady: true
+        }));
+      } else if (hqMediaType === "tv") {
+        hqSubtitle.textContent = "سریال‌های محبوب در حال پخش و تازه‌منتشرشده";
+        const params = {
+          sort_by: "popularity.desc",
+          "air_date.gte": shiftDaysISO(-30),
+          "air_date.lte": shiftDaysISO(7),
+          "vote_count.gte": "10",
+          language: "en-US",
+          page: "1"
+        };
+        if (hqGenre) params.with_genres = hqGenre;
+        if (hqMinRating > 0) params["vote_average.gte"] = String(hqMinRating);
+
+        const data = await tmdbFetch("/discover/tv", params);
+        items = (data.results || []).slice(0, 24).map(t => ({
+          mediaType: "tv",
+          id: t.id,
+          title: t.name || t.original_name,
+          poster: tmdbPoster(t.poster_path),
+          rating: t.vote_average || 0,
+          year: (t.first_air_date || "").slice(0, 4),
+          dateLabel: t.first_air_date ? `شروع: ${t.first_air_date.slice(0, 4)}` : "در حال پخش",
+          hqBadge: "TV",
+          hqReady: true
+        }));
+      } else {
+        hqSubtitle.textContent = "انیمه‌های در حال پخش فصل جاری با امتیاز زنده MyAnimeList";
+        const data = await jikanFetch("/seasons/now?limit=24&sfw=true");
+        items = (data.data || [])
+          .filter(a => !hqMinRating || (a.score || 0) >= hqMinRating)
+          .map(a => ({
+            mediaType: "anime",
+            id: a.mal_id,
+            title: a.title_english || a.title,
+            poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || "",
+            rating: a.score || 0,
+            year: a.year ? String(a.year) : "",
+            dateLabel: a.episodes ? `${a.episodes} قسمت` : "در حال پخش",
+            hqBadge: "ANIME",
+            hqReady: true,
+            rawAnime: a
+          }));
+      }
+
+      memCache.set(cacheKey, items);
+      renderHqItems(items);
+    } catch (err) {
+      hqGrid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:#fca5a5;">❌ خطا در دریافت لیست: ${escapeHtml(err.message)}</div>`;
+    }
   }
 
-  optAnkiIncludeTags.onchange = () => {
-    state.settings.ankiIncludeTags = optAnkiIncludeTags.checked;
-    saveState();
-  };
+  function renderHqItems(items) {
+    hqGrid.innerHTML = "";
+    if (!items.length) {
+      hqGrid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;" class="muted-sm">موردی با این فیلتر پیدا نشد — حداقل امتیاز یا ژانر را تغییر بده.</div>`;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    items.forEach(it => frag.appendChild(renderPosterCard(it)));
+    hqGrid.appendChild(frag);
+  }
 
-  document.querySelectorAll("#ankiFilterTabs .pill-tab").forEach(b => {
-    b.onclick = () => {
-      ankiFilterSrc = b.dataset.src;
-      document.querySelectorAll("#ankiFilterTabs .pill-tab").forEach(x => x.classList.toggle("active", x === b));
-      renderAnkiList();
+  function switchHqType(type) {
+    hqMediaType = type;
+    document.querySelectorAll("#hqMediaTabs .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.type === type));
+    loadHqFeed(false);
+  }
+
+  document.querySelectorAll("#hqMediaTabs .seg-btn").forEach(b => { b.onclick = () => switchHqType(b.dataset.type); });
+  document.querySelectorAll("#hqGenreChips .chip").forEach(c => {
+    c.onclick = () => {
+      hqGenre = c.dataset.genre;
+      document.querySelectorAll("#hqGenreChips .chip").forEach(x => x.classList.toggle("active", x === c));
+      loadHqFeed(false);
     };
   });
-  ankiSearchInput.oninput = renderAnkiList;
+  hqMinRatingSelect.onchange = () => { hqMinRating = Number(hqMinRatingSelect.value) || 0; loadHqFeed(false); };
 
-  function csvEsc(v) { return `"${String(v ?? "").replace(/"/g, '""')}"`; }
+  // =========================================================================
+  // VIEW 2: MONTHLY HQ RELEASE CALENDAR + WEEKLY ANIME SCHEDULE
+  // =========================================================================
+  const calMovieControls = document.getElementById("calMovieControls");
+  const calAnimeControls = document.getElementById("calAnimeControls");
+  const calMonthLabel = document.getElementById("calMonthLabel");
+  const calDaysGrid = document.getElementById("calDaysGrid");
+  const calFilterInfo = document.getElementById("calFilterInfo");
+  const calShowAllMonthBtn = document.getElementById("calShowAllMonthBtn");
+  const calResultsList = document.getElementById("calResultsList");
 
-  document.getElementById("exportAllAnkiCsvBtn").onclick = () => {
-    const list = getFilteredAnkiCards();
-    if (!list.length) { showToast("کارتی برای خروجی گرفتن نیست!"); return; }
+  async function loadCalendarView(force = false) {
+    calMovieControls.style.display = calMode === "movies" ? "flex" : "none";
+    calAnimeControls.style.display = calMode === "anime" ? "block" : "none";
 
-    const includeTags = optAnkiIncludeTags.checked;
-    // Official Anki / AnkiDroid CSV metadata headers!
-    // #tags column:3 GUARANTEES column 3 is imported strictly as Anki Tags (NEVER printed on the back of the card!).
-    const headerLines = [
-      "#separator:comma",
-      "#html:true"
-    ];
-    if (includeTags) headerLines.push("#tags column:3");
-
-    const rows = list.map(c => {
-      const frontHtml = `<div dir="ltr" style="font-size:1.2em;font-weight:bold;">${escapeHtml(c.front)}</div>`;
-      const exBlock = c.example
-        ? `<hr style="border:0;border-top:1px solid rgba(150,150,150,0.35);margin:10px 0;"><div dir="ltr" style="text-align:left;font-size:0.95em;opacity:0.92;"><i>${escapeHtml(c.example)}</i></div>${c.exampleFa ? `<div dir="rtl" style="text-align:right;font-size:0.9em;opacity:0.82;margin-top:5px;">${escapeHtml(c.exampleFa)}</div>` : ""}`
-        : "";
-      const backHtml = `<div dir="rtl" style="line-height:1.8;"><div style="font-size:1.15em;font-weight:bold;">${escapeHtml(c.back)}</div>${exBlock}</div>`;
-
-      if (includeTags) {
-        const cleanTag = String(c.tag || "Lingua::General").replace(/\s+/g, "_");
-        return [csvEsc(frontHtml), csvEsc(backHtml), csvEsc(cleanTag)].join(",");
-      }
-      return [csvEsc(frontHtml), csvEsc(backHtml)].join(",");
-    });
-
-    const csvContent = "\uFEFF" + [...headerLines, ...rows].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `lingua_ankidroid_${ankiFilterSrc}_${todayISO()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`⬇ ${list.length} کارت با فرمت استاندارد AnkiDroid (بدون چاپ تگ روی کارت!) دانلود شد!`);
-  };
-
-  document.getElementById("addCustomCardBtn").onclick = () => {
-    openManualModal("➕ افزودن کارت جدید به AnkiDroid", [
-      { id: "mCardFront", label: "لغت یا عبارت انگلیسی:", placeholder: "مثلاً: straight hair" },
-      { id: "mCardBack", label: "معنی فارسی:", placeholder: "مثلاً: موی صاف" },
-      { id: "mCardEx", label: "جمله مثال انگلیسی:", placeholder: "He has short, straight hair." },
-      { id: "mCardExFa", label: "ترجمه فارسی مثال:", placeholder: "او موهای کوتاه و صافی دارد." }
-    ], vals => {
-      if (!vals.mCardFront.trim() || !vals.mCardBack.trim()) { showToast("روی کارت و معنی فارسی را پر کن"); return false; }
-      addCardToAnki({ front: vals.mCardFront, back: vals.mCardBack, example: vals.mCardEx, exampleFa: vals.mCardExFa, source: "tactics", tag: "Lingua::Custom" });
-      showToast("✅ کارت اضافه شد!");
-      return true;
-    });
-  };
-
-  document.getElementById("clearAnkiFilteredBtn").onclick = () => {
-    if (!state.anki.length) return;
-    if (confirm("همه کارت‌های ذخیره‌شده پاک شوند؟")) {
-      state.anki = [];
-      saveState();
-      renderAnkiList();
+    if (calMode === "anime") {
+      await loadAnimeSchedule(animeCalDay, force);
+      return;
     }
+
+    calMonthLabel.textContent = formatMonthLabel(calYear, calMonth);
+    if (!hasTmdbKey()) {
+      calDaysGrid.innerHTML = "";
+      calResultsList.innerHTML = `<div class="card" style="text-align:center;"><p class="muted-sm">برای مشاهده تقویم ماهانه انتشار کیفیت خوب فیلم‌ها، کلید رایگان TMDB را در تنظیمات وارد کن.</p><button class="btn sm gold" style="margin:8px auto 0;" id="calGoSetBtn">⚙️ تنظیمات</button></div>`;
+      document.getElementById("calGoSetBtn").onclick = openSettingsModal;
+      return;
+    }
+
+    const ymKey = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
+    const cacheKey = `cal_movies_${ymKey}`;
+    if (!force && memCache.has(cacheKey)) {
+      calMonthItems = memCache.get(cacheKey);
+      renderMovieCalendarGridAndList();
+      return;
+    }
+
+    calDaysGrid.innerHTML = "";
+    calResultsList.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div class="muted-xs">در حال استخراج تاریخ دقیق نسخه WEB-DL / Blu-ray فیلم‌های این ماه...</div></div>`;
+
+    try {
+      const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
+      const gte = `${ymKey}-01`;
+      const lte = `${ymKey}-${String(lastDay).padStart(2, "0")}`;
+
+      const params = {
+        region: "US",
+        with_release_type: "4|5",
+        "release_date.gte": gte,
+        "release_date.lte": lte,
+        sort_by: "popularity.desc",
+        language: "en-US",
+        page: "1"
+      };
+      const [p1, p2] = await Promise.all([
+        tmdbFetch("/discover/movie", params),
+        tmdbFetch("/discover/movie", Object.assign({}, params, { page: "2" })).catch(() => ({ results: [] }))
+      ]);
+      const seen = new Set();
+      const candidates = [...(p1.results || []), ...(p2.results || [])]
+        .filter(m => !seen.has(m.id) && seen.add(m.id))
+        .slice(0, 26);
+
+      // Fetch exact Digital / Blu-ray date for each candidate in small parallel batches
+      const enriched = [];
+      for (let i = 0; i < candidates.length; i += 6) {
+        const chunk = candidates.slice(i, i + 6);
+        const infos = await Promise.all(chunk.map(m => getMovieHqDateCached(m.id, m.release_date)));
+        chunk.forEach((m, idx) => {
+          const info = infos[idx];
+          // Use exact Digital/Blu-ray date if it falls inside this month; otherwise fall back to release_date if inside month
+          let displayDate = "";
+          if (info.hqDate && info.hqDate >= gte && info.hqDate <= lte) displayDate = info.hqDate;
+          else if (m.release_date && m.release_date >= gte && m.release_date <= lte) displayDate = m.release_date;
+          else if (info.hqDate) displayDate = info.hqDate;
+          else displayDate = m.release_date || gte;
+
+          enriched.push({
+            mediaType: "movie",
+            id: m.id,
+            title: m.title || m.original_title,
+            poster: tmdbPoster(m.poster_path, "w185"),
+            rating: m.vote_average || 0,
+            year: (m.release_date || "").slice(0, 4),
+            hqDate: displayDate,
+            hqReady: displayDate <= todayISO(),
+            inSelectedMonth: displayDate >= gte && displayDate <= lte
+          });
+        });
+      }
+      saveState();
+
+      // Keep items belonging to this month, sorted chronologically
+      const finalItems = enriched
+        .filter(x => x.inSelectedMonth)
+        .sort((a, b) => a.hqDate.localeCompare(b.hqDate));
+
+      calMonthItems = finalItems;
+      memCache.set(cacheKey, finalItems);
+      renderMovieCalendarGridAndList();
+    } catch (err) {
+      calResultsList.innerHTML = `<div class="card" style="text-align:center; color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderMovieCalendarGridAndList() {
+    const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    // Saturday = 0 .. Friday = 6 (Iranian calendar week layout!)
+    const firstDowSat = (new Date(calYear, calMonth, 1).getDay() + 1) % 7;
+    const today = todayISO();
+
+    const countByDate = new Map();
+    for (const it of calMonthItems) {
+      countByDate.set(it.hqDate, (countByDate.get(it.hqDate) || 0) + 1);
+    }
+
+    calDaysGrid.innerHTML = "";
+    for (let b = 0; b < firstDowSat; b++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-day-cell empty";
+      calDaysGrid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${ymPrefix}-${String(d).padStart(2, "0")}`;
+      const cnt = countByDate.get(iso) || 0;
+      const cell = document.createElement("div");
+      cell.className = "cal-day-cell"
+        + (cnt ? " has-items" : "")
+        + (iso === today ? " today" : "")
+        + (iso === calSelectedDay ? " selected" : "");
+      cell.innerHTML = `<span>${d}</span>${cnt ? `<span class="cal-dot-count">${cnt}</span>` : ""}`;
+      cell.onclick = () => {
+        calSelectedDay = calSelectedDay === iso ? "" : iso;
+        renderMovieCalendarGridAndList();
+      };
+      calDaysGrid.appendChild(cell);
+    }
+
+    const filtered = calSelectedDay ? calMonthItems.filter(x => x.hqDate === calSelectedDay) : calMonthItems;
+    calFilterInfo.textContent = calSelectedDay
+      ? `فیلم‌های باکیفیت روز ${calSelectedDay} (${formatPersianDate(calSelectedDay)}) — ${filtered.length} عنوان`
+      : `مجموع ${filtered.length} فیلم با کیفیت خوب در این ماه`;
+    calShowAllMonthBtn.style.display = calSelectedDay ? "inline-flex" : "none";
+
+    calResultsList.innerHTML = "";
+    if (!filtered.length) {
+      calResultsList.innerHTML = `<div class="card muted-sm" style="text-align:center;">برای این تاریخ فیلمی ثبت نشده — روی روزهای طلایی تقویم بزن یا «نمایش کل ماه» را بزن.</div>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const daysLeft = diffDaysISO(today, item.hqDate);
+      const pill = item.hqReady
+        ? `<span class="status-pill ready">✅ کیفیت خوب آماده</span>`
+        : `<span class="status-pill soon">⏳ ${daysLeft} روز تا کیفیت خوب</span>`;
+      const card = document.createElement("div");
+      card.className = "list-media-card";
+      card.innerHTML = `
+        ${item.poster ? `<img class="list-poster" src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : `<div class="list-poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
+        <div class="list-info">
+          <div class="row-between wrap gap-6">
+            <span class="imdb-score"><span class="star">★</span>${item.rating ? item.rating.toFixed(1) : "—"}</span>
+            <span class="muted-xs" style="direction:ltr;">📅 ${escapeHtml(item.hqDate)} (${formatPersianDate(item.hqDate)})</span>
+          </div>
+          <div class="list-title">${escapeHtml(item.title)}</div>
+          <div class="row-between wrap gap-6" style="margin-top:auto;">
+            ${pill}
+            <button class="mini-btn ${isInWatchlist("movie", item.id) ? "gold" : ""} cal-wl-btn">${isInWatchlist("movie", item.id) ? "★ در لیست" : "☆ پیگیری"}</button>
+          </div>
+        </div>`;
+      card.querySelector(".cal-wl-btn").onclick = e => {
+        e.stopPropagation();
+        const saved = toggleWatchlistItem(item);
+        e.currentTarget.classList.toggle("gold", saved);
+        e.currentTarget.textContent = saved ? "★ در لیست" : "☆ پیگیری";
+      };
+      card.onclick = () => openDetailModal("movie", item.id, item);
+      calResultsList.appendChild(card);
+    });
+  }
+
+  async function loadAnimeSchedule(day, force = false) {
+    animeCalDay = day;
+    document.querySelectorAll("#animeDayChips .chip").forEach(c => c.classList.toggle("active", c.dataset.day === day));
+    const path = `/schedules?filter=${day}&sfw=true&limit=20`;
+    if (force) memCache.delete(path);
+
+    calResultsList.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div class="muted-xs">در حال دریافت جدول پخش انیمه‌ها از MyAnimeList...</div></div>`;
+    try {
+      const data = await jikanFetch(path);
+      const list = (data.data || []).sort((a, b) => (b.score || 0) - (a.score || 0));
+      calResultsList.innerHTML = "";
+      if (!list.length) {
+        calResultsList.innerHTML = `<div class="card muted-sm" style="text-align:center;">انیمه‌ای برای این روز ثبت نشده.</div>`;
+        return;
+      }
+      list.forEach(a => {
+        const item = {
+          mediaType: "anime",
+          id: a.mal_id,
+          title: a.title_english || a.title,
+          poster: a.images?.jpg?.image_url || "",
+          rating: a.score || 0,
+          year: a.year ? String(a.year) : "",
+          hqReady: true,
+          rawAnime: a
+        };
+        const card = document.createElement("div");
+        card.className = "list-media-card";
+        card.innerHTML = `
+          ${item.poster ? `<img class="list-poster" src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : ""}
+          <div class="list-info">
+            <div class="row-between wrap gap-6">
+              <span class="imdb-score"><span class="star">★</span>${a.score ? a.score.toFixed(2) : "—"} <span class="mal-mini-tag">MAL</span></span>
+              <span class="muted-xs" style="direction:ltr;">🕒 ${escapeHtml(a.broadcast?.time || "Weekly")} JST</span>
+            </div>
+            <div class="list-title">${escapeHtml(item.title)}</div>
+            <div class="muted-xs">${escapeHtml((a.genres || []).slice(0, 3).map(g => g.name).join(" • "))}${a.episodes ? ` • ${a.episodes} قسمت` : ""}</div>
+            <div class="row-between wrap gap-6" style="margin-top:auto;">
+              <span class="status-pill ready">🇯🇵 در حال پخش</span>
+              <button class="mini-btn ${isInWatchlist("anime", item.id) ? "gold" : ""} cal-wl-btn">${isInWatchlist("anime", item.id) ? "★ در لیست" : "☆ پیگیری"}</button>
+            </div>
+          </div>`;
+        card.querySelector(".cal-wl-btn").onclick = e => {
+          e.stopPropagation();
+          const saved = toggleWatchlistItem(item);
+          e.currentTarget.classList.toggle("gold", saved);
+          e.currentTarget.textContent = saved ? "★ در لیست" : "☆ پیگیری";
+        };
+        card.onclick = () => openDetailModal("anime", item.id, item);
+        calResultsList.appendChild(card);
+      });
+    } catch (err) {
+      calResultsList.innerHTML = `<div class="card" style="text-align:center; color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.querySelectorAll("#calModeTabs .seg-btn").forEach(b => {
+    b.onclick = () => {
+      calMode = b.dataset.cal;
+      document.querySelectorAll("#calModeTabs .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+      loadCalendarView(false);
+    };
+  });
+  document.getElementById("calPrevMonthBtn").onclick = () => {
+    calSelectedDay = "";
+    calMonth--;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    loadCalendarView(false);
+  };
+  document.getElementById("calNextMonthBtn").onclick = () => {
+    calSelectedDay = "";
+    calMonth++;
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    loadCalendarView(false);
+  };
+  calShowAllMonthBtn.onclick = () => { calSelectedDay = ""; renderMovieCalendarGridAndList(); };
+  document.querySelectorAll("#animeDayChips .chip").forEach(c => { c.onclick = () => loadAnimeSchedule(c.dataset.day, false); });
+
+  // =========================================================================
+  // VIEW 3: BOX OFFICE LEADERBOARD (REVENUE, BUDGET, IMDb & HQ STATUS)
+  // =========================================================================
+  const boxOfficeList = document.getElementById("boxOfficeList");
+
+  async function loadBoxOffice(force = false) {
+    if (!hasTmdbKey()) {
+      boxOfficeList.innerHTML = `<div class="card" style="text-align:center;"><p class="muted-sm">برای مشاهده جدول گیشه و فروش باکس آفیس فیلم‌ها، کلید رایگان TMDB را در تنظیمات وارد کن.</p><button class="btn sm gold" style="margin:8px auto 0;" id="boGoSetBtn">⚙️ تنظیمات</button></div>`;
+      document.getElementById("boGoSetBtn").onclick = openSettingsModal;
+      return;
+    }
+
+    const cacheKey = `boxoffice_${boxOfficeMode}`;
+    if (!force && memCache.has(cacheKey)) {
+      renderBoxOfficeList(memCache.get(cacheKey));
+      return;
+    }
+
+    boxOfficeList.innerHTML = `<div class="card" style="text-align:center; padding:24px;"><div class="spinner"></div><div class="muted-xs">در حال دریافت آمار فروش گیشه، بودجه و وضعیت نسخه دیجیتال...</div></div>`;
+
+    try {
+      let rawList = [];
+      if (boxOfficeMode === "now") {
+        const data = await tmdbFetch("/movie/now_playing", { region: "US", language: "en-US", page: "1" });
+        rawList = (data.results || []).slice(0, 15);
+      } else {
+        const yr = new Date().getFullYear();
+        const data = await tmdbFetch("/discover/movie", {
+          primary_release_year: String(yr),
+          sort_by: "revenue.desc",
+          language: "en-US",
+          page: "1"
+        });
+        rawList = (data.results || []).slice(0, 15);
+      }
+
+      // Fetch full details (budget, revenue, imdb_id, release_dates) in batches of 5
+      const detailed = [];
+      for (let i = 0; i < rawList.length; i += 5) {
+        const chunk = rawList.slice(i, i + 5);
+        const resArr = await Promise.all(
+          chunk.map(m => tmdbFetch(`/movie/${m.id}`, { append_to_response: "release_dates,external_ids", language: "en-US" }).catch(() => null))
+        );
+        for (const d of resArr) {
+          if (!d) continue;
+          const rdInfo = extractReleaseDatesInfo(d.release_dates, d.release_date);
+          const imdbId = d.external_ids?.imdb_id || d.imdb_id || "";
+          const imdbData = imdbId ? await fetchImdbInfo(imdbId) : null;
+          detailed.push({
+            mediaType: "movie",
+            id: d.id,
+            title: d.title || d.original_title,
+            poster: tmdbPoster(d.poster_path, "w185"),
+            rating: d.vote_average || 0,
+            imdbId,
+            imdbRating: imdbData?.imdbRating || "",
+            revenue: d.revenue || 0,
+            budget: d.budget || 0,
+            year: (d.release_date || "").slice(0, 4),
+            hqDate: rdInfo.hqDate,
+            hqReady: Boolean(rdInfo.hqDate && rdInfo.hqDate <= todayISO())
+          });
+        }
+      }
+
+      detailed.sort((a, b) => (b.revenue || 0) - (a.revenue || 0));
+      memCache.set(cacheKey, detailed);
+      renderBoxOfficeList(detailed);
+    } catch (err) {
+      boxOfficeList.innerHTML = `<div class="card" style="text-align:center; color:#fca5a5;">❌ خطا در دریافت باکس آفیس: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderBoxOfficeList(items) {
+    boxOfficeList.innerHTML = "";
+    const today = todayISO();
+    items.forEach((m, idx) => {
+      const rank = idx + 1;
+      const scoreHtml = m.imdbRating
+        ? `<span class="imdb-score"><span class="star">★</span>${escapeHtml(m.imdbRating)} <span class="imdb-mini-tag">IMDb</span></span>`
+        : `<span class="imdb-score"><span class="star">★</span>${m.rating ? m.rating.toFixed(1) : "—"} <span class="tmdb-mini-tag">TMDB</span></span>`;
+
+      let hqPill = `<span class="status-pill cinema">🎬 فعلاً فقط در سینما</span>`;
+      if (m.hqReady) hqPill = `<span class="status-pill ready">✅ کیفیت خوب اومده</span>`;
+      else if (m.hqDate) hqPill = `<span class="status-pill soon">⏳ کیفیت خوب: ${m.hqDate} (${diffDaysISO(today, m.hqDate)} روز)</span>`;
+
+      const card = document.createElement("div");
+      card.className = "list-media-card";
+      card.innerHTML = `
+        <span class="bo-rank ${rank > 3 ? "silver" : ""}">#${rank}</span>
+        ${m.poster ? `<img class="list-poster" src="${escapeHtml(m.poster)}" loading="lazy" alt="" />` : ""}
+        <div class="list-info">
+          <div class="row-between wrap gap-6">
+            ${scoreHtml}
+            <span class="muted-xs">${escapeHtml(m.year)}</span>
+          </div>
+          <div class="list-title">${escapeHtml(m.title)}</div>
+          <div class="bo-stats-grid">
+            <div class="bo-stat-box">
+              <span class="bo-stat-lbl">فروش کل گیشه</span>
+              <span class="bo-stat-val green">${formatMoney(m.revenue)}</span>
+            </div>
+            <div class="bo-stat-box">
+              <span class="bo-stat-lbl">بودجه ساخت</span>
+              <span class="bo-stat-val">${formatMoney(m.budget)}</span>
+            </div>
+          </div>
+          <div style="margin-top:3px;">${hqPill}</div>
+        </div>`;
+      card.onclick = () => openDetailModal("movie", m.id, m);
+      boxOfficeList.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll("#boxOfficeModeTabs .seg-btn").forEach(b => {
+    b.onclick = () => {
+      boxOfficeMode = b.dataset.bo;
+      document.querySelectorAll("#boxOfficeModeTabs .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+      loadBoxOffice(false);
+    };
+  });
+
+  // =========================================================================
+  // VIEW 4: UNIFIED SEARCH (MOVIES, TV SERIES & ANIME)
+  // =========================================================================
+  const searchQueryInput = document.getElementById("searchQueryInput");
+  const searchResultsGrid = document.getElementById("searchResultsGrid");
+
+  async function runUnifiedSearch() {
+    const q = searchQueryInput.value.trim();
+    if (!q) { showToast("نام فیلم، سریال یا انیمه را بنویس"); return; }
+
+    if (searchScope === "tmdb" && !hasTmdbKey()) {
+      showToast("برای جست‌وجوی فیلم و سریال، اول کلید رایگان TMDB را وارد کن");
+      openSettingsModal();
+      return;
+    }
+
+    searchResultsGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:26px;"><div class="spinner"></div></div>`;
+
+    try {
+      let items = [];
+      if (searchScope === "tmdb") {
+        const data = await tmdbFetch("/search/multi", { query: q, language: "en-US", page: "1" });
+        items = (data.results || [])
+          .filter(r => r.media_type === "movie" || r.media_type === "tv")
+          .slice(0, 24)
+          .map(r => ({
+            mediaType: r.media_type,
+            id: r.id,
+            title: r.media_type === "movie" ? (r.title || r.original_title) : (r.name || r.original_name),
+            poster: tmdbPoster(r.poster_path),
+            rating: r.vote_average || 0,
+            year: (r.release_date || r.first_air_date || "").slice(0, 4),
+            dateLabel: (r.release_date || r.first_air_date || "").slice(0, 4),
+            hqBadge: r.media_type === "tv" ? "TV" : ""
+          }));
+      } else {
+        const data = await jikanFetch(`/anime?q=${encodeURIComponent(q)}&limit=20&sfw=true`);
+        items = (data.data || []).map(a => ({
+          mediaType: "anime",
+          id: a.mal_id,
+          title: a.title_english || a.title,
+          poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || "",
+          rating: a.score || 0,
+          year: a.year ? String(a.year) : "",
+          dateLabel: a.episodes ? `${a.episodes} قسمت` : (a.status || ""),
+          hqBadge: "ANIME",
+          rawAnime: a
+        }));
+      }
+
+      searchResultsGrid.innerHTML = "";
+      if (!items.length) {
+        searchResultsGrid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;">نتیجه‌ای پیدا نشد.</div>`;
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      items.forEach(it => frag.appendChild(renderPosterCard(it)));
+      searchResultsGrid.appendChild(frag);
+    } catch (err) {
+      searchResultsGrid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("searchRunBtn").onclick = runUnifiedSearch;
+  searchQueryInput.addEventListener("keydown", e => { if (e.key === "Enter") runUnifiedSearch(); });
+  document.querySelectorAll("#searchScopeTabs .seg-btn").forEach(b => {
+    b.onclick = () => {
+      searchScope = b.dataset.scope;
+      document.querySelectorAll("#searchScopeTabs .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+      if (searchQueryInput.value.trim()) runUnifiedSearch();
+    };
+  });
+
+  // =========================================================================
+  // VIEW 5: WATCHLIST & AUTO HQ RELEASE CHECKER
+  // =========================================================================
+  const watchlistContainer = document.getElementById("watchlistContainer");
+
+  function renderWatchlistView() {
+    updateWatchlistBadge();
+    const list = state.watchlist.filter(x => wlFilter === "watched" ? x.watched : !x.watched);
+    watchlistContainer.innerHTML = "";
+    if (!list.length) {
+      watchlistContainer.innerHTML = `<div class="card muted-sm" style="text-align:center;">${wlFilter === "watched" ? "هنوز عنوانی را به‌عنوان دیده‌شده ثبت نکرده‌ای." : "لیست انتظارت خالی است! روی آیکون ☆ هر فیلم، سریال یا انیمه بزن تا اینجا پیگیری شود."}</div>`;
+      return;
+    }
+
+    const today = todayISO();
+    list.forEach(item => {
+      const dl = buildDownloadLinks(item.title, item.year);
+      const isReady = item.hqReady || (item.hqDate && item.hqDate <= today) || item.mediaType !== "movie";
+      let statusHtml = `<span class="status-pill cinema">🎬 هنوز کیفیت خوب تایید نشده</span>`;
+      if (item.mediaType === "anime") statusHtml = `<span class="status-pill ready">🇯🇵 انیمه</span>`;
+      else if (item.mediaType === "tv") statusHtml = `<span class="status-pill ready">📺 سریال</span>`;
+      else if (isReady) statusHtml = `<span class="status-pill ready">✅ کیفیت خوب آماده دانلود!</span>`;
+      else if (item.hqDate) statusHtml = `<span class="status-pill soon">⏳ ${diffDaysISO(today, item.hqDate)} روز تا کیفیت خوب (${item.hqDate})</span>`;
+
+      const card = document.createElement("div");
+      card.className = "list-media-card";
+      card.innerHTML = `
+        ${item.poster ? `<img class="list-poster" src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : `<div class="list-poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
+        <div class="list-info">
+          <div class="row-between wrap gap-6">
+            <span class="imdb-score"><span class="star">★</span>${item.rating ? Number(item.rating).toFixed(1) : "—"}</span>
+            <span class="muted-xs">${escapeHtml(item.year || "")}</span>
+          </div>
+          <div class="list-title">${escapeHtml(item.title)}</div>
+          <div>${statusHtml}</div>
+          <div class="row gap-6 wrap" style="margin-top:4px;">
+            <a class="mini-btn gold wl-dl-link" href="${escapeHtml(dl.directUrl)}" target="_blank" rel="noopener noreferrer">⬇ دانلود (${escapeHtml(dl.host)})</a>
+            <button class="mini-btn wl-watched-btn">${item.watched ? "↩ برگرد به انتظار" : "✅ دیدم"}</button>
+            <button class="mini-btn wl-del-btn" style="color:#fca5a5;">🗑</button>
+          </div>
+        </div>`;
+
+      card.querySelector(".wl-dl-link").onclick = e => e.stopPropagation();
+      card.querySelector(".wl-watched-btn").onclick = e => {
+        e.stopPropagation();
+        item.watched = !item.watched;
+        saveState();
+        renderWatchlistView();
+      };
+      card.querySelector(".wl-del-btn").onclick = e => {
+        e.stopPropagation();
+        state.watchlist = state.watchlist.filter(x => x.key !== item.key);
+        saveState();
+        renderWatchlistView();
+      };
+      card.onclick = () => openDetailModal(item.mediaType, item.id, item);
+      watchlistContainer.appendChild(card);
+    });
+  }
+
+  async function recheckWatchlistHqStatus(silent = false) {
+    if (!hasTmdbKey()) {
+      if (!silent) showToast("کلید TMDB تنظیم نشده است");
+      return;
+    }
+    const pendingMovies = state.watchlist.filter(x => !x.watched && x.mediaType === "movie");
+    if (!pendingMovies.length) {
+      if (!silent) showToast("فیلمی در لیست انتظار نیست");
+      return;
+    }
+    if (!silent) showToast(`🔍 در حال بررسی وضعیت کیفیت خوب ${pendingMovies.length} فیلم...`);
+    const today = todayISO();
+    let newlyReady = 0;
+
+    for (const m of pendingMovies) {
+      const info = await getMovieHqDateCached(m.id);
+      if (info.hqDate) {
+        const wasReady = m.hqReady;
+        m.hqDate = info.hqDate;
+        m.hqReady = info.hqDate <= today;
+        if (m.hqReady && !wasReady) newlyReady++;
+      }
+    }
+    saveState();
+    updateWatchlistBadge();
+    if (activeView === "viewWatchlist") renderWatchlistView();
+    if (!silent) {
+      showToast(newlyReady > 0 ? `🎉 ${newlyReady} فیلم جدید از لیستت کیفیت خوبش اومده!` : "✅ وضعیت همه فیلم‌های لیست انتظار به‌روزرسانی شد");
+    }
+  }
+
+  document.getElementById("recheckWatchlistBtn").onclick = () => recheckWatchlistHqStatus(false);
+  document.querySelectorAll("#wlFilterTabs .seg-btn").forEach(b => {
+    b.onclick = () => {
+      wlFilter = b.dataset.wl;
+      document.querySelectorAll("#wlFilterTabs .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+      renderWatchlistView();
+    };
+  });
+
+  // =========================================================================
+  // RICH DETAIL MODAL (IMDb Rating + Persian Plot + HQ Date + Box Office + myf2ms.top)
+  // =========================================================================
+  const detailModal = document.getElementById("detailModal");
+  const detailModalBody = document.getElementById("detailModalBody");
+
+  function closeDetailModal() { detailModal.classList.remove("open"); }
+  document.getElementById("closeDetailModalBtn").onclick = closeDetailModal;
+  detailModal.onclick = e => { if (e.target === detailModal) closeDetailModal(); };
+
+  async function openDetailModal(mediaType, id, seedItem = null) {
+    detailModal.classList.add("open");
+    detailModalBody.innerHTML = `<div style="padding:40px; text-align:center;"><div class="spinner"></div><div class="muted-xs">در حال دریافت نمره IMDb، خلاصه داستان و تاریخ کیفیت خوب...</div></div>`;
+
+    try {
+      let title = "", year = "", poster = "", backdrop = "", genres = [], runtimeTxt = "";
+      let tmdbScore = 0, imdbId = "", imdbData = null, malScore = 0, malRank = 0;
+      let enOverview = "", faOverview = "";
+      let hqDate = "", theatricalDate = "", hqReady = false;
+      let budget = 0, revenue = 0, seasonsTxt = "", trailerKey = "";
+
+      const itemKey = makeItemKey(mediaType, id);
+
+      if (mediaType === "movie") {
+        const [enData, faData] = await Promise.all([
+          tmdbFetch(`/movie/${id}`, { append_to_response: "release_dates,external_ids,videos", language: "en-US" }),
+          tmdbFetch(`/movie/${id}`, { language: "fa-IR" }).catch(() => ({}))
+        ]);
+        title = enData.title || enData.original_title;
+        year = (enData.release_date || "").slice(0, 4);
+        poster = tmdbPoster(enData.poster_path, "w342");
+        backdrop = tmdbPoster(enData.backdrop_path, "w780");
+        genres = (enData.genres || []).map(g => g.name);
+        runtimeTxt = enData.runtime ? `${enData.runtime} دقیقه` : "";
+        tmdbScore = enData.vote_average || 0;
+        imdbId = enData.external_ids?.imdb_id || enData.imdb_id || "";
+        enOverview = enData.overview || "";
+        faOverview = (faData.overview && /[\u0600-\u06FF]{10,}/.test(faData.overview)) ? faData.overview : "";
+        budget = enData.budget || 0;
+        revenue = enData.revenue || 0;
+
+        const rdInfo = extractReleaseDatesInfo(enData.release_dates, enData.release_date);
+        hqDate = rdInfo.hqDate;
+        theatricalDate = rdInfo.theatricalDate;
+        hqReady = Boolean(hqDate && hqDate <= todayISO());
+
+        const tr = (enData.videos?.results || []).find(v => v.site === "YouTube" && v.type === "Trailer");
+        trailerKey = tr ? tr.key : "";
+
+        if (imdbId) imdbData = await fetchImdbInfo(imdbId);
+      } else if (mediaType === "tv") {
+        const [enData, faData] = await Promise.all([
+          tmdbFetch(`/tv/${id}`, { append_to_response: "external_ids,videos", language: "en-US" }),
+          tmdbFetch(`/tv/${id}`, { language: "fa-IR" }).catch(() => ({}))
+        ]);
+        title = enData.name || enData.original_name;
+        year = (enData.first_air_date || "").slice(0, 4);
+        poster = tmdbPoster(enData.poster_path, "w342");
+        backdrop = tmdbPoster(enData.backdrop_path, "w780");
+        genres = (enData.genres || []).map(g => g.name);
+        seasonsTxt = `${enData.number_of_seasons || 1} فصل • ${enData.number_of_episodes || "?"} قسمت`;
+        tmdbScore = enData.vote_average || 0;
+        imdbId = enData.external_ids?.imdb_id || "";
+        enOverview = enData.overview || "";
+        faOverview = (faData.overview && /[\u0600-\u06FF]{10,}/.test(faData.overview)) ? faData.overview : "";
+        hqReady = true;
+
+        const tr = (enData.videos?.results || []).find(v => v.site === "YouTube" && v.type === "Trailer");
+        trailerKey = tr ? tr.key : "";
+
+        if (imdbId) imdbData = await fetchImdbInfo(imdbId);
+      } else {
+        // Anime via Jikan / MyAnimeList
+        const raw = seedItem?.rawAnime || (await jikanFetch(`/anime/${id}`)).data;
+        title = raw.title_english || raw.title;
+        year = raw.year ? String(raw.year) : (raw.aired?.from || "").slice(0, 4);
+        poster = raw.images?.jpg?.large_image_url || raw.images?.jpg?.image_url || "";
+        backdrop = raw.trailer?.images?.maximum_image_url || poster;
+        genres = (raw.genres || []).map(g => g.name);
+        malScore = raw.score || 0;
+        malRank = raw.rank || 0;
+        seasonsTxt = `${raw.episodes || "?"} قسمت • ${raw.status || ""}`;
+        enOverview = raw.synopsis || "";
+        hqReady = true;
+        trailerKey = raw.trailer?.youtube_id || "";
+      }
+
+      // Persian plot summary (TMDB fa-IR or cached/auto free Google Translate)
+      if (!faOverview && state.plotFaCache[itemKey]) {
+        faOverview = state.plotFaCache[itemKey];
+      } else if (!faOverview && enOverview && state.settings.autoTranslatePlot !== false) {
+        const translated = await translateToPersianFree(enOverview);
+        if (translated) {
+          faOverview = translated;
+          state.plotFaCache[itemKey] = translated;
+          saveState();
+        }
+      }
+
+      const dl = buildDownloadLinks(title, year);
+      const saved = isInWatchlist(mediaType, id);
+      const today = todayISO();
+
+      // Build HQ Status Box
+      let hqStatusHtml = "";
+      if (mediaType === "movie") {
+        if (hqReady) {
+          hqStatusHtml = `<span class="status-pill ready">✅ کیفیت خوب (WEB-DL / Blu-ray) منتشر شده • ${hqDate} (${formatPersianDate(hqDate)})</span>`;
+        } else if (hqDate) {
+          const left = diffDaysISO(today, hqDate);
+          hqStatusHtml = `<span class="status-pill soon">⏳ ${left} روز مانده تا انتشار کیفیت خوب • ${hqDate} (${formatPersianDate(hqDate)})</span>`;
+        } else {
+          hqStatusHtml = `<span class="status-pill cinema">🎬 تاریخ نسخه دیجیتال هنوز اعلام نشده (اکران سینما: ${theatricalDate || "نامشخص"})</span>`;
+        }
+      } else if (mediaType === "tv") {
+        hqStatusHtml = `<span class="status-pill ready">📺 سریال — ${escapeHtml(seasonsTxt)}</span>`;
+      } else {
+        hqStatusHtml = `<span class="status-pill ready">🇯🇵 انیمه — ${escapeHtml(seasonsTxt)}</span>`;
+      }
+
+      // Build Ratings Strip (IMDb + RT + Metascore + TMDB/MAL)
+      let ratingsHtml = "";
+      if (mediaType === "anime") {
+        ratingsHtml = `
+          <div class="rating-box imdb">
+            <span class="rb-src">MyAnimeList</span>
+            <span class="rb-val">★ ${malScore ? malScore.toFixed(2) : "—"}</span>
+            <span class="rb-sub">${malRank ? `Rank #${malRank}` : "Anime"}</span>
+          </div>`;
+      } else {
+        if (imdbData?.imdbRating) {
+          ratingsHtml += `
+            <div class="rating-box imdb">
+              <span class="rb-src">IMDb</span>
+              <span class="rb-val">★ ${escapeHtml(imdbData.imdbRating)}<span style="font-size:11px;color:#9ca3af;">/10</span></span>
+              <span class="rb-sub">${escapeHtml(imdbData.imdbVotes)} votes</span>
+            </div>`;
+        } else {
+          ratingsHtml += `
+            <div class="rating-box imdb">
+              <span class="rb-src">TMDB / IMDb</span>
+              <span class="rb-val">★ ${tmdbScore ? tmdbScore.toFixed(1) : "—"}<span style="font-size:11px;color:#9ca3af;">/10</span></span>
+              <span class="rb-sub">${imdbId ? "کلید OMDb = نمره دقیق IMDb" : "TMDB Score"}</span>
+            </div>`;
+        }
+        if (imdbData?.rottenTomatoes) {
+          ratingsHtml += `
+            <div class="rating-box">
+              <span class="rb-src">Rotten Tomatoes</span>
+              <span class="rb-val">🍅 ${escapeHtml(imdbData.rottenTomatoes)}</span>
+              <span class="rb-sub">Critics</span>
+            </div>`;
+        }
+        if (imdbData?.metascore) {
+          ratingsHtml += `
+            <div class="rating-box">
+              <span class="rb-src">Metascore</span>
+              <span class="rb-val" style="color:#4ade80;">${escapeHtml(imdbData.metascore)}</span>
+              <span class="rb-sub">Metacritic</span>
+            </div>`;
+        }
+      }
+
+      // Box Office section for Movies
+      const boxOfficeHtml = (mediaType === "movie" && (revenue > 0 || budget > 0)) ? `
+        <div class="bo-stats-grid">
+          <div class="bo-stat-box">
+            <span class="bo-stat-lbl">💰 فروش کل گیشه (Box Office)</span>
+            <span class="bo-stat-val green">${formatMoney(revenue)}</span>
+          </div>
+          <div class="bo-stat-box">
+            <span class="bo-stat-lbl">🎬 بودجه ساخت (Budget)</span>
+            <span class="bo-stat-val">${formatMoney(budget)}</span>
+          </div>
+        </div>` : "";
+
+      detailModalBody.innerHTML = `
+        <div class="detail-hero">
+          ${backdrop ? `<img class="detail-backdrop-img" src="${escapeHtml(backdrop)}" alt="" />` : `<div style="height:105px;background:#141414;"></div>`}
+          <div class="detail-hero-overlay">
+            ${poster ? `<img class="detail-poster-lg" src="${escapeHtml(poster)}" alt="" />` : ""}
+            <div style="flex:1; min-width:0; direction:ltr; text-align:left; padding-bottom:4px;">
+              <h2 style="font-size:18px; font-weight:900; line-height:1.3; color:#fff;">${escapeHtml(title)}</h2>
+              <div class="muted-xs" style="margin-top:4px;">
+                ${escapeHtml(year)} ${runtimeTxt ? "• " + escapeHtml(runtimeTxt) : ""} ${imdbData?.rated ? "• " + escapeHtml(imdbData.rated) : ""}
+              </div>
+              <div class="muted-xs" style="color:var(--gold); margin-top:3px;">${escapeHtml(genres.slice(0, 4).join(" • "))}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-content">
+          <div>${hqStatusHtml}</div>
+
+          <div class="ratings-strip">
+            ${ratingsHtml}
+            ${imdbId ? `<a class="rating-box" href="https://www.imdb.com/title/${escapeHtml(imdbId)}/" target="_blank" rel="noopener noreferrer" style="text-decoration:none; justify-content:center; align-items:center;"><span class="imdb-mini-tag" style="font-size:11px; padding:3px 7px;">IMDb ↗</span><span class="rb-sub" style="margin-top:4px;">صفحه رسمی</span></a>` : ""}
+          </div>
+
+          ${boxOfficeHtml}
+
+          <!-- Prominent Film2Movie (myf2ms.top) Download Box -->
+          <div class="download-cta-box">
+            <a class="btn gold full" href="${escapeHtml(dl.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:14px; padding:11px;">
+              ⬇ جست‌وجو و دانلود در ${escapeHtml(dl.host)}
+            </a>
+            <div class="row gap-6 wrap">
+              <a class="btn sm" style="flex:1;" href="${escapeHtml(dl.googleSiteUrl)}" target="_blank" rel="noopener noreferrer">🔍 سرچ گوگل در سایت</a>
+              <button class="btn sm" id="detailCopyTitleBtn">📋 کپی نام</button>
+              <button class="btn sm ${saved ? "gold-outline" : ""}" id="detailToggleWlBtn">${saved ? "★ در لیست انتظار" : "☆ افزودن به لیست"}</button>
+              ${trailerKey ? `<a class="btn sm" href="https://www.youtube.com/watch?v=${escapeHtml(trailerKey)}" target="_blank" rel="noopener noreferrer">▶ تریلر</a>` : ""}
+            </div>
+          </div>
+
+          <!-- Plot Summary -->
+          <div>
+            <div class="row-between" style="margin-bottom:6px;">
+              <strong style="font-size:14px; color:var(--gold);">📖 خلاصه داستان</strong>
+              ${enOverview && faOverview ? `<button class="mini-btn" id="togglePlotLangBtn">English</button>` : ""}
+            </div>
+            <div class="plot-box" id="detailPlotBox">
+              ${escapeHtml(faOverview || enOverview || "خلاصه داستانی ثبت نشده است.")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Wire Detail Modal buttons
+      document.getElementById("detailCopyTitleBtn").onclick = async () => {
+        try { await navigator.clipboard.writeText(title); showToast(`نام «${title}» کپی شد!`); }
+        catch (_) { showToast(title); }
+      };
+
+      const wlBtn = document.getElementById("detailToggleWlBtn");
+      wlBtn.onclick = () => {
+        const nowSaved = toggleWatchlistItem({
+          mediaType, id, title, poster,
+          rating: imdbData?.imdbRating ? Number(imdbData.imdbRating) : (tmdbScore || malScore),
+          imdbId, year, hqDate, hqReady
+        });
+        wlBtn.classList.toggle("gold-outline", nowSaved);
+        wlBtn.textContent = nowSaved ? "★ در لیست انتظار" : "☆ افزودن به لیست";
+      };
+
+      const langToggle = document.getElementById("togglePlotLangBtn");
+      if (langToggle) {
+        let showingFa = true;
+        langToggle.onclick = () => {
+          showingFa = !showingFa;
+          const pBox = document.getElementById("detailPlotBox");
+          pBox.style.direction = showingFa ? "rtl" : "ltr";
+          pBox.style.textAlign = showingFa ? "right" : "left";
+          pBox.textContent = showingFa ? faOverview : enOverview;
+          langToggle.textContent = showingFa ? "English" : "فارسی";
+        };
+      }
+    } catch (err) {
+      detailModalBody.innerHTML = `<div style="padding:24px; text-align:center; color:#fca5a5;">❌ خطا در دریافت جزئیات: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ====== Navigation & Top Controls ======
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.onclick = () => {
+      const target = btn.dataset.view;
+      activeView = target;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
+      document.getElementById("mainViews").scrollTop = 0;
+      if (target === "viewHq") loadHqFeed(false);
+      else if (target === "viewCalendar") loadCalendarView(false);
+      else if (target === "viewBoxOffice") loadBoxOffice(false);
+      else if (target === "viewWatchlist") renderWatchlistView();
+    };
+  });
+
+  document.getElementById("refreshActiveBtn").onclick = () => {
+    if (activeView === "viewHq") loadHqFeed(true);
+    else if (activeView === "viewCalendar") loadCalendarView(true);
+    else if (activeView === "viewBoxOffice") loadBoxOffice(true);
+    else if (activeView === "viewWatchlist") recheckWatchlistHqStatus(false);
+    else if (activeView === "viewSearch" && searchQueryInput.value.trim()) runUnifiedSearch();
+    showToast("🔄 در حال به‌روزرسانی...");
   };
 
-  // ====== Reusable Manual Modal ======
-  const manualModal = document.getElementById("manualModal");
-  let manualOnConfirm = null;
-
-  function openManualModal(title, fields, onConfirm) {
-    document.getElementById("manualModalTitle").textContent = title;
-    document.getElementById("manualModalBody").innerHTML = fields.map(f => `
-      <div class="setting-col">
-        <label>${escapeHtml(f.label)}</label>
-        ${f.type === "textarea"
-          ? `<textarea id="${f.id}" rows="6" placeholder="${escapeHtml(f.placeholder || "")}" style="direction:ltr;"></textarea>`
-          : `<input type="text" id="${f.id}" placeholder="${escapeHtml(f.placeholder || "")}" />`}
-      </div>`).join("");
-    manualOnConfirm = () => {
-      const vals = {};
-      fields.forEach(f => { vals[f.id] = document.getElementById(f.id)?.value || ""; });
-      if (onConfirm(vals) !== false) manualModal.classList.remove("open");
-    };
-    manualModal.classList.add("open");
-  }
-  document.getElementById("manualModalConfirmBtn").onclick = () => manualOnConfirm && manualOnConfirm();
-  document.getElementById("closeManualModalBtn").onclick = () => manualModal.classList.remove("open");
-  manualModal.onclick = e => { if (e.target === manualModal) manualModal.classList.remove("open"); };
-
-  // ====== Settings, API Diagnostic Test & JSON Backup/Restore ======
+  // ====== Settings Modal & API Test ======
   const settingsModal = document.getElementById("settingsModal");
 
+  function updateSetupBanner() {
+    document.getElementById("tmdbSetupBanner").style.display = hasTmdbKey() ? "none" : "block";
+  }
+
   function openSettingsModal() {
-    document.getElementById("optLevel").value = state.settings.level || "A2";
-    document.getElementById("optTacticsExamLock").checked = state.settings.tacticsExamLock !== false;
-    document.getElementById("optTacticsDailyLock").checked = Boolean(state.settings.tacticsDailyLock);
-    document.getElementById("optGeminiKeys").value = state.settings.geminiKeys || "";
+    document.getElementById("optDownloadSite").value = state.settings.downloadSite || "https://www.myf2ms.top/";
+    document.getElementById("optTmdbKey").value = state.settings.tmdbKey || "";
+    document.getElementById("optOmdbKey").value = state.settings.omdbKey || "";
+    document.getElementById("optAutoTranslatePlot").checked = state.settings.autoTranslatePlot !== false;
+    document.getElementById("apiTestBox").style.display = "none";
     settingsModal.classList.add("open");
   }
+
   document.getElementById("openSettingsBtn").onclick = openSettingsModal;
+  document.getElementById("bannerOpenSettingsBtn").onclick = openSettingsModal;
   document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("open");
   settingsModal.onclick = e => { if (e.target === settingsModal) settingsModal.classList.remove("open"); };
 
   document.getElementById("saveSettingsBtn").onclick = () => {
-    state.settings.level = document.getElementById("optLevel").value;
-    state.settings.tacticsExamLock = document.getElementById("optTacticsExamLock").checked;
-    state.settings.tacticsDailyLock = document.getElementById("optTacticsDailyLock").checked;
-    state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
-    discoveredModelsCache.clear();
+    state.settings.downloadSite = document.getElementById("optDownloadSite").value.trim() || "https://www.myf2ms.top/";
+    state.settings.tmdbKey = document.getElementById("optTmdbKey").value.trim();
+    state.settings.omdbKey = document.getElementById("optOmdbKey").value.trim();
+    state.settings.autoTranslatePlot = document.getElementById("optAutoTranslatePlot").checked;
+    memCache.clear();
     saveState();
-    renderTacticsHeader();
+    updateSetupBanner();
     settingsModal.classList.remove("open");
     showToast("✅ تنظیمات ذخیره شد!");
+    if (activeView === "viewHq") loadHqFeed(true);
+    else if (activeView === "viewCalendar") loadCalendarView(true);
+    else if (activeView === "viewBoxOffice") loadBoxOffice(true);
   };
 
-  document.getElementById("testApiBtn").onclick = async () => {
-    state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
-    discoveredModelsCache.clear();
-    const box = document.getElementById("apiTestReportBox");
-    const btn = document.getElementById("testApiBtn");
+  document.getElementById("testApisBtn").onclick = async () => {
+    state.settings.tmdbKey = document.getElementById("optTmdbKey").value.trim();
+    state.settings.omdbKey = document.getElementById("optOmdbKey").value.trim();
+    const box = document.getElementById("apiTestBox");
     box.style.display = "block";
-    box.style.borderColor = "#3b82f6";
-    box.innerHTML = `<span style="color:#93c5fd;">در حال بررسی کلیدها...</span>`;
-    btn.disabled = true;
-    try {
-      const { model, keyTag } = await callGeminiSmart({
-        prompt: "Reply OK only.",
-        temperature: 0,
-        collectDiagnostics: true,
-        onStatus: s => { box.innerHTML = `<span style="color:#93c5fd;">${escapeHtml(s)}</span>`; }
-      });
-      box.style.borderColor = "#10b981";
-      box.innerHTML = `<div style="color:#6ee7b7;font-weight:700;">✅ اتصال موفق!</div><div>مدل فعال: <code>${escapeHtml(model)}</code> (${escapeHtml(keyTag)})</div>`;
-      showToast(`✅ اتصال موفق با ${model}!`);
-    } catch (err) {
-      box.style.borderColor = "#ef4444";
-      const lines = (err.diagnosticLines || [err.message]).slice(0, 6).map(l => `<div>${escapeHtml(l)}</div>`).join("");
-      box.innerHTML = `<div style="color:#fca5a5;font-weight:700;">❌ خطا:</div>${lines}`;
-    } finally {
-      btn.disabled = false;
+    box.innerHTML = `<span style="color:var(--gold);">⏳ در حال تست TMDB و OMDb...</span>`;
+    const lines = [];
+
+    // 1. Test TMDB
+    if (state.settings.tmdbKey) {
+      try {
+        await tmdbFetch("/configuration");
+        lines.push(`<div style="color:#86efac;">✅ <b>TMDB:</b> متصل شد!</div>`);
+      } catch (e) {
+        lines.push(`<div style="color:#fca5a5;">❌ <b>TMDB:</b> ${escapeHtml(e.message)}</div>`);
+      }
+    } else {
+      lines.push(`<div style="color:var(--gold);">⚠️ <b>TMDB:</b> کلید وارد نشده است.</div>`);
     }
+
+    // 2. Test OMDb (IMDb)
+    if (state.settings.omdbKey) {
+      try {
+        const r = await fetch(`https://www.omdbapi.com/?i=tt15398776&apikey=${encodeURIComponent(state.settings.omdbKey)}`);
+        const d = await r.json();
+        if (d.Response === "True") {
+          lines.push(`<div style="color:#86efac;">✅ <b>OMDb (IMDb):</b> متصل شد! (تست Oppenheimer: IMDb ${escapeHtml(d.imdbRating)})</div>`);
+        } else {
+          lines.push(`<div style="color:#fca5a5;">❌ <b>OMDb:</b> ${escapeHtml(d.Error || "کلید نامعتبر")}</div>`);
+        }
+      } catch (e) {
+        lines.push(`<div style="color:#fca5a5;">❌ <b>OMDb:</b> خطای شبکه</div>`);
+      }
+    } else {
+      lines.push(`<div class="muted-xs">ℹ️ <b>OMDb:</b> خالی (اختیاری — برای نمره دقیق IMDb و Rotten Tomatoes).</div>`);
+    }
+
+    box.innerHTML = lines.join("");
   };
 
-  document.getElementById("backupJsonBtn").onclick = () => {
+  // Backup / Restore
+  document.getElementById("exportBackupBtn").onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v5_backup_${todayISO()}.json`;
+    a.download = `cineradar_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("⬇ فایل پشتیبان دانلود شد");
+    showToast("⬇ فایل بکاپ دانلود شد");
   };
-
-  document.getElementById("restoreJsonBtn").onclick = () => document.getElementById("restoreJsonInput").click();
-  document.getElementById("restoreJsonInput").onchange = e => {
+  document.getElementById("importBackupBtn").onclick = () => document.getElementById("importBackupInput").click();
+  document.getElementById("importBackupInput").onchange = e => {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
     const reader = new FileReader();
@@ -3947,19 +1484,18 @@ Subtitles:\n${compact}`,
       try {
         const parsed = JSON.parse(reader.result);
         state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
-        state.tactics.vocabDb = mergeDefaultVocabDb(state.tactics.vocabDb);
         saveState();
-        bootUI();
+        boot();
         settingsModal.classList.remove("open");
-        showToast("✅ پشتیبان بازیابی شد!");
+        showToast("✅ بکاپ بازیابی شد!");
       } catch (_) {
-        showToast("فایل پشتیبان نامعتبر است");
+        showToast("فایل بکاپ نامعتبر است");
       }
     };
     reader.readAsText(f, "utf-8");
   };
 
-  // ====== PWA Install Prompt & Service Worker ======
+  // ====== PWA Install Prompt & SW ======
   const installPwaBtn = document.getElementById("installPwaBtn");
   window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();
@@ -3979,14 +1515,14 @@ Subtitles:\n${compact}`,
   }
 
   // ====== Boot ======
-  function bootUI() {
-    updateTopBadges();
-    selectTacticsUnit(state.tactics.activeUnit || 1);
-    renderNewsHome();
-    renderSongLibrary();
-    if (state.songs.activeSongId) selectSongFromLibrary(state.songs.activeSongId, false);
-    renderAnkiList();
+  function boot() {
+    updateSetupBanner();
+    updateWatchlistBadge();
+    loadHqFeed(false);
+    if (hasTmdbKey() && state.watchlist.some(x => !x.watched && x.mediaType === "movie")) {
+      setTimeout(() => recheckWatchlistHqStatus(true), 1200);
+    }
   }
 
-  bootUI();
+  boot();
 })();

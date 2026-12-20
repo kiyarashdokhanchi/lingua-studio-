@@ -13,6 +13,7 @@
       tmdbKey: "",
       omdbKey: "",
       downloadSite: "https://www.myf2ms.top/",
+      animeDownloadSite: "https://animegate.net/",
       autoTranslatePlot: true
     },
     watchlist: [],          // [{ key, mediaType, id, title, poster, rating, imdbId, year, hqDate, hqReady, watched, addedAt }]
@@ -137,22 +138,38 @@
     }
   }
 
-  function getDownloadSiteBase() {
-    let u = String(state.settings.downloadSite || "https://www.myf2ms.top/").trim();
+  function getDownloadSiteBase(mediaType = "movie") {
+    const fallback = mediaType === "anime" ? "https://animegate.net/" : "https://www.myf2ms.top/";
+    const raw = mediaType === "anime"
+      ? (state.settings.animeDownloadSite || fallback)
+      : (state.settings.downloadSite || fallback);
+    let u = String(raw).trim() || fallback;
     if (!/^https?:\/\//i.test(u)) u = "https://" + u;
     return u.replace(/\/+$/, "");
   }
 
-  function buildDownloadLinks(title, year = "") {
-    const base = getDownloadSiteBase();
+  function buildDownloadLinks(title, year = "", mediaType = "movie") {
+    const base = getDownloadSiteBase(mediaType);
     const cleanTitle = String(title || "").replace(/[:–—]/g, " ").replace(/\s+/g, " ").trim();
-    let host = "myf2ms.top";
+    let host = mediaType === "anime" ? "animegate.net" : "myf2ms.top";
     try { host = new URL(base).hostname.replace(/^www\./, ""); } catch (_) {}
     return {
       host,
+      baseUrl: base + "/",
       directUrl: `${base}/?s=${encodeURIComponent(cleanTitle)}`,
-      googleSiteUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${host} ${cleanTitle} ${year}`.trim())}`
+      googleSiteUrl: `https://www.google.com/search?q=${encodeURIComponent(`site:${host} ${cleanTitle} ${mediaType === "anime" ? "" : year}`.trim())}`
     };
+  }
+
+  function stripHtmlTags(str) {
+    return String(str || "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;|&apos;/g, "'")
+      .replace(/&amp;/g, "&")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
 
   function tmdbPoster(path, size = "w342") {
@@ -282,14 +299,292 @@
     }
   }
 
-  // ====== Jikan (MyAnimeList) Free Client — ZERO API Key Required! ======
-  async function jikanFetch(path) {
-    if (memCache.has(path)) return memCache.get(path);
-    const res = await fetch(`https://api.jikan.moe/v4${path}`);
-    if (!res.ok) throw new Error(`MAL/Jikan HTTP ${res.status}`);
-    const data = await res.json();
-    memCache.set(path, data);
-    return data;
+  // ====== 2-Layer Unbreakable Anime Engine (AniList GraphQL -> TMDB Anime Fallback) ======
+  async function anilistQuery(query, variables = {}) {
+    const cacheKey = "anilist_" + JSON.stringify({ query: query.slice(0, 80), variables });
+    if (memCache.has(cacheKey)) return memCache.get(cacheKey);
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables })
+      });
+      if (!res.ok) throw new Error(`AniList HTTP ${res.status}`);
+      const json = await res.json();
+      if (json.errors?.length) throw new Error(json.errors[0].message || "AniList GraphQL Error");
+      memCache.set(cacheKey, json.data);
+      return json.data;
+    } finally {
+      clearTimeout(tid);
+    }
+  }
+
+  function mapAnilistMedia(m) {
+    const title = m.title?.english || m.title?.romaji || m.title?.native || "Anime";
+    const romaji = m.title?.romaji || "";
+    const score10 = m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : 0;
+    let epLabel = m.episodes ? `${m.episodes} قسمت` : "در حال پخش";
+    if (m.nextAiringEpisode?.episode) {
+      const days = Math.max(0, Math.round((m.nextAiringEpisode.timeUntilAiring || 0) / 86400));
+      epLabel = days > 0 ? `قسمت ${m.nextAiringEpisode.episode} (${days} روز دیگر)` : `قسمت ${m.nextAiringEpisode.episode} (امروز)`;
+    }
+    return {
+      mediaType: "anime",
+      animeSource: "anilist",
+      id: "al_" + m.id,
+      anilistId: m.id,
+      title,
+      romaji,
+      poster: m.coverImage?.extraLarge || m.coverImage?.large || "",
+      backdrop: m.bannerImage || m.coverImage?.extraLarge || "",
+      rating: score10,
+      year: m.seasonYear ? String(m.seasonYear) : (m.startDate?.year ? String(m.startDate.year) : ""),
+      dateLabel: epLabel,
+      episodes: m.episodes || 0,
+      status: m.status || "",
+      genres: m.genres || [],
+      overview: stripHtmlTags(m.description || ""),
+      trailerKey: m.trailer?.site === "youtube" ? (m.trailer.id || "") : "",
+      nextAiring: m.nextAiringEpisode || null,
+      hqBadge: "ANIME",
+      hqReady: true
+    };
+  }
+
+  async function fetchSeasonalAnimeSmart(minRating = 0) {
+    // Layer 1: Official AniList GraphQL API (CORS *, no key needed!)
+    try {
+      const q = `query ($page: Int, $perPage: Int) {
+        Page(page: $page, perPage: $perPage) {
+          media(type: ANIME, status: RELEASING, isAdult: false, sort: POPULARITY_DESC) {
+            id
+            title { english romaji native }
+            coverImage { extraLarge large }
+            bannerImage
+            averageScore
+            episodes
+            seasonYear
+            status
+            genres
+            description(asHtml: false)
+            trailer { id site }
+            nextAiringEpisode { episode timeUntilAiring airingAt }
+          }
+        }
+      }`;
+      const data = await anilistQuery(q, { page: 1, perPage: 30 });
+      const list = (data?.Page?.media || [])
+        .map(mapAnilistMedia)
+        .filter(a => !minRating || (a.rating || 0) >= minRating);
+      if (list.length) return { items: list, sourceLabel: "AniList • دانلود از AnimeGate" };
+    } catch (_) {}
+
+    // Layer 2: Seamless TMDB Japanese Anime fallback (uses user's already-working TMDB key!)
+    if (hasTmdbKey()) {
+      const params = {
+        with_genres: "16",
+        with_original_language: "ja",
+        sort_by: "popularity.desc",
+        "air_date.gte": shiftDaysISO(-60),
+        "air_date.lte": shiftDaysISO(14),
+        language: "en-US",
+        page: "1"
+      };
+      if (minRating > 0) params["vote_average.gte"] = String(minRating);
+      const d = await tmdbFetch("/discover/tv", params);
+      const items = (d.results || []).slice(0, 24).map(t => ({
+        mediaType: "anime",
+        animeSource: "tmdb",
+        id: "tmdb_" + t.id,
+        tmdbId: t.id,
+        title: t.name || t.original_name,
+        romaji: t.original_name || "",
+        poster: tmdbPoster(t.poster_path),
+        backdrop: tmdbPoster(t.backdrop_path, "w780"),
+        rating: t.vote_average || 0,
+        year: (t.first_air_date || "").slice(0, 4),
+        dateLabel: t.first_air_date ? `پخش ${t.first_air_date.slice(0, 4)}` : "در حال پخش",
+        overview: t.overview || "",
+        hqBadge: "ANIME",
+        hqReady: true
+      }));
+      return { items, sourceLabel: "TMDB Anime • دانلود از AnimeGate" };
+    }
+
+    throw new Error("اتصال به سرور انیمه برقرار نشد — VPN را بررسی کن یا کلید TMDB را وارد کن");
+  }
+
+  async function fetchAnimeWeeklyScheduleSmart(dayName) {
+    const dayMap = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+    const targetDow = dayMap[dayName] ?? 6;
+    const now = new Date();
+    const diff = (targetDow - now.getDay() + 7) % 7;
+    const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+    const startSec = Math.floor(new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0).getTime() / 1000);
+    const endSec = startSec + 86399;
+
+    // Layer 1: AniList Exact Airing Schedule for that day
+    try {
+      const q = `query ($start: Int, $end: Int) {
+        Page(page: 1, perPage: 35) {
+          airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+            episode
+            airingAt
+            media {
+              id
+              isAdult
+              title { english romaji native }
+              coverImage { extraLarge large }
+              bannerImage
+              averageScore
+              episodes
+              seasonYear
+              status
+              genres
+              description(asHtml: false)
+              trailer { id site }
+            }
+          }
+        }
+      }`;
+      const data = await anilistQuery(q, { start: startSec, end: endSec });
+      const seen = new Set();
+      const items = [];
+      for (const sch of (data?.Page?.airingSchedules || [])) {
+        const m = sch.media;
+        if (!m || m.isAdult || seen.has(m.id)) continue;
+        seen.add(m.id);
+        const mapped = mapAnilistMedia(m);
+        const airTimeStr = sch.airingAt
+          ? new Date(sch.airingAt * 1000).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
+          : "";
+        mapped.scheduleEpisode = sch.episode || 0;
+        mapped.scheduleTime = airTimeStr;
+        items.push(mapped);
+      }
+      items.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      if (items.length) return items;
+    } catch (_) {}
+
+    // Layer 2: TMDB Japanese Anime fallback
+    if (hasTmdbKey()) {
+      const res = await fetchSeasonalAnimeSmart(0);
+      return res.items;
+    }
+    throw new Error("دریافت جدول پخش انیمه‌ها ناموفق بود — VPN را چک کن");
+  }
+
+  async function searchAnimeSmart(queryText) {
+    // Layer 1: AniList Search
+    try {
+      const q = `query ($search: String) {
+        Page(page: 1, perPage: 20) {
+          media(search: $search, type: ANIME, isAdult: false, sort: POPULARITY_DESC) {
+            id
+            title { english romaji native }
+            coverImage { extraLarge large }
+            bannerImage
+            averageScore
+            episodes
+            seasonYear
+            status
+            genres
+            description(asHtml: false)
+            trailer { id site }
+            nextAiringEpisode { episode timeUntilAiring airingAt }
+          }
+        }
+      }`;
+      const data = await anilistQuery(q, { search: queryText });
+      const list = (data?.Page?.media || []).map(mapAnilistMedia);
+      if (list.length) return list;
+    } catch (_) {}
+
+    // Layer 2: TMDB Search filtered to Animation
+    if (hasTmdbKey()) {
+      const data = await tmdbFetch("/search/tv", { query: queryText, language: "en-US", page: "1" });
+      return (data.results || [])
+        .filter(r => (r.genre_ids || []).includes(16) || r.original_language === "ja")
+        .slice(0, 20)
+        .map(t => ({
+          mediaType: "anime",
+          animeSource: "tmdb",
+          id: "tmdb_" + t.id,
+          tmdbId: t.id,
+          title: t.name || t.original_name,
+          romaji: t.original_name || "",
+          poster: tmdbPoster(t.poster_path),
+          backdrop: tmdbPoster(t.backdrop_path, "w780"),
+          rating: t.vote_average || 0,
+          year: (t.first_air_date || "").slice(0, 4),
+          dateLabel: (t.first_air_date || "").slice(0, 4),
+          overview: t.overview || "",
+          hqBadge: "ANIME",
+          hqReady: true
+        }));
+    }
+    throw new Error("جست‌وجوی انیمه ناموفق بود — VPN را بررسی کن");
+  }
+
+  async function fetchAnimeDetailSmart(id, seedItem = null) {
+    const strId = String(id || "");
+    if (seedItem && seedItem.overview && seedItem.genres?.length) return seedItem;
+
+    // TMDB-sourced anime
+    if (strId.startsWith("tmdb_") || seedItem?.animeSource === "tmdb") {
+      const tid = seedItem?.tmdbId || strId.replace(/^tmdb_/, "");
+      const [enData, faData] = await Promise.all([
+        tmdbFetch(`/tv/${tid}`, { append_to_response: "external_ids,videos", language: "en-US" }),
+        tmdbFetch(`/tv/${tid}`, { language: "fa-IR" }).catch(() => ({}))
+      ]);
+      const tr = (enData.videos?.results || []).find(v => v.site === "YouTube" && v.type === "Trailer");
+      return {
+        mediaType: "anime",
+        animeSource: "tmdb",
+        id: "tmdb_" + enData.id,
+        tmdbId: enData.id,
+        title: enData.name || enData.original_name,
+        romaji: enData.original_name || "",
+        poster: tmdbPoster(enData.poster_path, "w342"),
+        backdrop: tmdbPoster(enData.backdrop_path, "w780"),
+        rating: enData.vote_average || 0,
+        year: (enData.first_air_date || "").slice(0, 4),
+        episodes: enData.number_of_episodes || 0,
+        status: enData.status || "",
+        genres: (enData.genres || []).map(g => g.name),
+        overview: enData.overview || "",
+        faOverview: (faData.overview && /[\u0600-\u06FF]{10,}/.test(faData.overview)) ? faData.overview : "",
+        imdbId: enData.external_ids?.imdb_id || "",
+        trailerKey: tr ? tr.key : ""
+      };
+    }
+
+    // AniList-sourced anime
+    const alId = Number(seedItem?.anilistId || strId.replace(/^al_/, ""));
+    if (alId > 0) {
+      const q = `query ($id: Int) {
+        Media(id: $id, type: ANIME) {
+          id
+          title { english romaji native }
+          coverImage { extraLarge large }
+          bannerImage
+          averageScore
+          episodes
+          seasonYear
+          status
+          genres
+          description(asHtml: false)
+          trailer { id site }
+          nextAiringEpisode { episode timeUntilAiring airingAt }
+        }
+      }`;
+      const data = await anilistQuery(q, { id: alId });
+      if (data?.Media) return mapAnilistMedia(data.Media);
+    }
+    return seedItem || { title: "Anime", rating: 0, genres: [], overview: "" };
   }
 
   // ====== Watchlist Helpers ======
@@ -363,7 +658,7 @@
     const imdbCached = item.imdbId ? state.imdbCache[item.imdbId] : null;
     const scoreVal = imdbCached?.imdbRating || (item.rating ? Number(item.rating).toFixed(1) : "—");
     const scoreTag = item.mediaType === "anime"
-      ? `<span class="mal-mini-tag">MAL</span>`
+      ? `<span class="anilist-mini-tag">ANIME</span>`
       : (imdbCached?.imdbRating ? `<span class="imdb-mini-tag">IMDb</span>` : `<span class="tmdb-mini-tag">TMDB</span>`);
 
     let ribbon = "";
@@ -410,6 +705,12 @@
 
   async function loadHqFeed(force = false) {
     hqGenreChips.style.display = hqMediaType === "anime" ? "none" : "flex";
+    const animeBar = document.getElementById("hqAnimeBar");
+    if (animeBar) {
+      animeBar.style.display = hqMediaType === "anime" ? "flex" : "none";
+      const agLink = document.getElementById("hqOpenAnimeGateBtn");
+      if (agLink) agLink.href = getDownloadSiteBase("anime") + "/";
+    }
     const cacheKey = `hq_${hqMediaType}_${hqGenre}_${hqMinRating}`;
 
     if (hqMediaType !== "anime" && !hasTmdbKey()) {
@@ -496,22 +797,10 @@
           hqReady: true
         }));
       } else {
-        hqSubtitle.textContent = "انیمه‌های در حال پخش فصل جاری با امتیاز زنده MyAnimeList";
-        const data = await jikanFetch("/seasons/now?limit=24&sfw=true");
-        items = (data.data || [])
-          .filter(a => !hqMinRating || (a.score || 0) >= hqMinRating)
-          .map(a => ({
-            mediaType: "anime",
-            id: a.mal_id,
-            title: a.title_english || a.title,
-            poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || "",
-            rating: a.score || 0,
-            year: a.year ? String(a.year) : "",
-            dateLabel: a.episodes ? `${a.episodes} قسمت` : "در حال پخش",
-            hqBadge: "ANIME",
-            hqReady: true,
-            rawAnime: a
-          }));
+        hqSubtitle.textContent = "انیمه‌های در حال پخش فصل جاری — دانلود مستقیم از AnimeGate";
+        const res = await fetchSeasonalAnimeSmart(hqMinRating);
+        items = res.items;
+        hqSubtitle.textContent = `انیمه‌های فصل جاری (${res.sourceLabel})`;
       }
 
       memCache.set(cacheKey, items);
@@ -733,45 +1022,39 @@
   async function loadAnimeSchedule(day, force = false) {
     animeCalDay = day;
     document.querySelectorAll("#animeDayChips .chip").forEach(c => c.classList.toggle("active", c.dataset.day === day));
-    const path = `/schedules?filter=${day}&sfw=true&limit=20`;
-    if (force) memCache.delete(path);
+    const cacheKey = `anime_sched_${day}`;
+    if (force) memCache.delete(cacheKey);
 
-    calResultsList.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div class="muted-xs">در حال دریافت جدول پخش انیمه‌ها از MyAnimeList...</div></div>`;
+    calResultsList.innerHTML = `<div class="card" style="text-align:center; padding:22px;"><div class="spinner"></div><div class="muted-xs">در حال دریافت جدول پخش انیمه‌ها...</div></div>`;
     try {
-      const data = await jikanFetch(path);
-      const list = (data.data || []).sort((a, b) => (b.score || 0) - (a.score || 0));
+      const list = memCache.has(cacheKey) ? memCache.get(cacheKey) : await fetchAnimeWeeklyScheduleSmart(day);
+      memCache.set(cacheKey, list);
       calResultsList.innerHTML = "";
       if (!list.length) {
         calResultsList.innerHTML = `<div class="card muted-sm" style="text-align:center;">انیمه‌ای برای این روز ثبت نشده.</div>`;
         return;
       }
-      list.forEach(a => {
-        const item = {
-          mediaType: "anime",
-          id: a.mal_id,
-          title: a.title_english || a.title,
-          poster: a.images?.jpg?.image_url || "",
-          rating: a.score || 0,
-          year: a.year ? String(a.year) : "",
-          hqReady: true,
-          rawAnime: a
-        };
+      list.forEach(item => {
+        const dl = buildDownloadLinks(item.title, item.year, "anime");
+        const epTxt = item.scheduleEpisode ? `قسمت ${item.scheduleEpisode}` : (item.episodes ? `${item.episodes} قسمت` : "در حال پخش");
+        const timeTxt = item.scheduleTime ? `🕒 ${item.scheduleTime}` : "پخش هفتگی";
         const card = document.createElement("div");
         card.className = "list-media-card";
         card.innerHTML = `
-          ${item.poster ? `<img class="list-poster" src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : ""}
+          ${item.poster ? `<img class="list-poster" src="${escapeHtml(item.poster)}" loading="lazy" alt="" />` : `<div class="list-poster" style="display:flex;align-items:center;justify-content:center;">🇯🇵</div>`}
           <div class="list-info">
             <div class="row-between wrap gap-6">
-              <span class="imdb-score"><span class="star">★</span>${a.score ? a.score.toFixed(2) : "—"} <span class="mal-mini-tag">MAL</span></span>
-              <span class="muted-xs" style="direction:ltr;">🕒 ${escapeHtml(a.broadcast?.time || "Weekly")} JST</span>
+              <span class="imdb-score"><span class="star">★</span>${item.rating ? Number(item.rating).toFixed(1) : "—"} <span class="anilist-mini-tag">ANIME</span></span>
+              <span class="muted-xs">${escapeHtml(timeTxt)}</span>
             </div>
             <div class="list-title">${escapeHtml(item.title)}</div>
-            <div class="muted-xs">${escapeHtml((a.genres || []).slice(0, 3).map(g => g.name).join(" • "))}${a.episodes ? ` • ${a.episodes} قسمت` : ""}</div>
-            <div class="row-between wrap gap-6" style="margin-top:auto;">
-              <span class="status-pill ready">🇯🇵 در حال پخش</span>
+            <div class="muted-xs">${escapeHtml((item.genres || []).slice(0, 3).join(" • "))}${epTxt ? ` • ${epTxt}` : ""}</div>
+            <div class="row gap-6 wrap" style="margin-top:auto;">
+              <a class="mini-btn gold cal-ag-dl" href="${escapeHtml(dl.directUrl)}" target="_blank" rel="noopener noreferrer">⬇ ${escapeHtml(dl.host)}</a>
               <button class="mini-btn ${isInWatchlist("anime", item.id) ? "gold" : ""} cal-wl-btn">${isInWatchlist("anime", item.id) ? "★ در لیست" : "☆ پیگیری"}</button>
             </div>
           </div>`;
+        card.querySelector(".cal-ag-dl").onclick = e => e.stopPropagation();
         card.querySelector(".cal-wl-btn").onclick = e => {
           e.stopPropagation();
           const saved = toggleWatchlistItem(item);
@@ -966,18 +1249,7 @@
             hqBadge: r.media_type === "tv" ? "TV" : ""
           }));
       } else {
-        const data = await jikanFetch(`/anime?q=${encodeURIComponent(q)}&limit=20&sfw=true`);
-        items = (data.data || []).map(a => ({
-          mediaType: "anime",
-          id: a.mal_id,
-          title: a.title_english || a.title,
-          poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || "",
-          rating: a.score || 0,
-          year: a.year ? String(a.year) : "",
-          dateLabel: a.episodes ? `${a.episodes} قسمت` : (a.status || ""),
-          hqBadge: "ANIME",
-          rawAnime: a
-        }));
+        items = await searchAnimeSmart(q);
       }
 
       searchResultsGrid.innerHTML = "";
@@ -1019,7 +1291,7 @@
 
     const today = todayISO();
     list.forEach(item => {
-      const dl = buildDownloadLinks(item.title, item.year);
+      const dl = buildDownloadLinks(item.title, item.year, item.mediaType);
       const isReady = item.hqReady || (item.hqDate && item.hqDate <= today) || item.mediaType !== "movie";
       let statusHtml = `<span class="status-pill cinema">🎬 هنوز کیفیت خوب تایید نشده</span>`;
       if (item.mediaType === "anime") statusHtml = `<span class="status-pill ready">🇯🇵 انیمه</span>`;
@@ -1175,19 +1447,22 @@
 
         if (imdbId) imdbData = await fetchImdbInfo(imdbId);
       } else {
-        // Anime via Jikan / MyAnimeList
-        const raw = seedItem?.rawAnime || (await jikanFetch(`/anime/${id}`)).data;
-        title = raw.title_english || raw.title;
-        year = raw.year ? String(raw.year) : (raw.aired?.from || "").slice(0, 4);
-        poster = raw.images?.jpg?.large_image_url || raw.images?.jpg?.image_url || "";
-        backdrop = raw.trailer?.images?.maximum_image_url || poster;
-        genres = (raw.genres || []).map(g => g.name);
-        malScore = raw.score || 0;
-        malRank = raw.rank || 0;
-        seasonsTxt = `${raw.episodes || "?"} قسمت • ${raw.status || ""}`;
-        enOverview = raw.synopsis || "";
+        // Anime via AniList / TMDB Fallback -> Downloads via AnimeGate
+        const raw = await fetchAnimeDetailSmart(id, seedItem);
+        title = raw.title || "Anime";
+        year = raw.year || "";
+        poster = raw.poster || "";
+        backdrop = raw.backdrop || poster;
+        genres = raw.genres || [];
+        malScore = raw.rating || 0;
+        imdbId = raw.imdbId || "";
+        if (imdbId) imdbData = await fetchImdbInfo(imdbId);
+        const nextEpTxt = raw.nextAiring?.episode ? ` • قسمت بعدی: ${raw.nextAiring.episode}` : "";
+        seasonsTxt = `${raw.episodes ? raw.episodes + " قسمت" : "در حال پخش"}${nextEpTxt}`;
+        enOverview = raw.overview || "";
+        faOverview = raw.faOverview || "";
         hqReady = true;
-        trailerKey = raw.trailer?.youtube_id || "";
+        trailerKey = raw.trailerKey || "";
       }
 
       // Persian plot summary (TMDB fa-IR or cached/auto free Google Translate)
@@ -1202,7 +1477,7 @@
         }
       }
 
-      const dl = buildDownloadLinks(title, year);
+      const dl = buildDownloadLinks(title, year, mediaType);
       const saved = isInWatchlist(mediaType, id);
       const today = todayISO();
 
@@ -1228,9 +1503,9 @@
       if (mediaType === "anime") {
         ratingsHtml = `
           <div class="rating-box imdb">
-            <span class="rb-src">MyAnimeList</span>
-            <span class="rb-val">★ ${malScore ? malScore.toFixed(2) : "—"}</span>
-            <span class="rb-sub">${malRank ? `Rank #${malRank}` : "Anime"}</span>
+            <span class="rb-src">${imdbData?.imdbRating ? "IMDb" : "Anime Score"}</span>
+            <span class="rb-val">★ ${imdbData?.imdbRating ? escapeHtml(imdbData.imdbRating) : (malScore ? Number(malScore).toFixed(1) : "—")}<span style="font-size:11px;color:#9ca3af;">/10</span></span>
+            <span class="rb-sub">AnimeGate</span>
           </div>`;
       } else {
         if (imdbData?.imdbRating) {
@@ -1397,6 +1672,7 @@
 
   function openSettingsModal() {
     document.getElementById("optDownloadSite").value = state.settings.downloadSite || "https://www.myf2ms.top/";
+    document.getElementById("optAnimeSite").value = state.settings.animeDownloadSite || "https://animegate.net/";
     document.getElementById("optTmdbKey").value = state.settings.tmdbKey || "";
     document.getElementById("optOmdbKey").value = state.settings.omdbKey || "";
     document.getElementById("optAutoTranslatePlot").checked = state.settings.autoTranslatePlot !== false;
@@ -1411,6 +1687,7 @@
 
   document.getElementById("saveSettingsBtn").onclick = () => {
     state.settings.downloadSite = document.getElementById("optDownloadSite").value.trim() || "https://www.myf2ms.top/";
+    state.settings.animeDownloadSite = document.getElementById("optAnimeSite").value.trim() || "https://animegate.net/";
     state.settings.tmdbKey = document.getElementById("optTmdbKey").value.trim();
     state.settings.omdbKey = document.getElementById("optOmdbKey").value.trim();
     state.settings.autoTranslatePlot = document.getElementById("optAutoTranslatePlot").checked;

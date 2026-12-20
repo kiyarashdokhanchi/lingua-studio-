@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=1" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 </head>
 <body>
   <!-- Top IMDb-Style Header -->
@@ -19,7 +19,7 @@
     <div class="top-right">
       <div class="imdb-brand">
         <span class="imdb-badge">CineRadar</span>
-        <span class="ver-pill">v1</span>
+        <span class="ver-pill">v2</span>
       </div>
     </div>
     <div class="top-left">
@@ -68,6 +68,12 @@
           <button class="seg-btn active" data-type="movie">🎬 فیلم (WEB-DL)</button>
           <button class="seg-btn" data-type="tv">📺 سریال‌ها</button>
           <button class="seg-btn" data-type="anime">🇯🇵 انیمه‌های فصل</button>
+        </div>
+
+        <!-- AnimeGate Quick Bar (shown when Anime tab is active) -->
+        <div class="row-between wrap gap-6" id="hqAnimeBar" style="display:none;">
+          <span class="muted-xs">منبع دانلود انیمه‌ها: <b style="color:var(--gold);">AnimeGate</b></span>
+          <a class="mini-btn gold" id="hqOpenAnimeGateBtn" href="https://animegate.net/" target="_blank" rel="noopener noreferrer">🌐 باز کردن AnimeGate ↗</a>
         </div>
 
         <!-- Genre Filter Chips (for Movies/TV) -->
@@ -159,7 +165,7 @@
     <section class="view" id="viewSearch">
       <div class="card hero-card">
         <h2 class="section-title">🔍 جست‌وجوی فیلم، سریال و انیمه</h2>
-        <p class="muted-xs">نمره IMDb، خلاصه فارسی، تاریخ کیفیت خوب، گیشه و لینک مستقیم دانلود در myf2ms.top</p>
+        <p class="muted-xs">نمره IMDb، خلاصه فارسی، تاریخ کیفیت خوب، گیشه و لینک مستقیم دانلود فیلم و انیمه</p>
 
         <div class="input-row">
           <input type="text" id="searchQueryInput" placeholder="مثلاً: Oppenheimer یا Mindhunter یا Attack on Titan" style="direction:ltr; flex:1;" />
@@ -168,7 +174,7 @@
 
         <div class="seg-tabs" id="searchScopeTabs">
           <button class="seg-btn active" data-scope="tmdb">🎬 فیلم و سریال</button>
-          <button class="seg-btn" data-scope="anime">🇯🇵 انیمه (MAL)</button>
+          <button class="seg-btn" data-scope="anime">🇯🇵 انیمه (AnimeGate)</button>
         </div>
       </div>
 
@@ -240,9 +246,14 @@
       </div>
 
       <div class="setting-col">
-        <label>آدرس سایت دانلود (پیش‌فرض Film2Movie):</label>
+        <label>آدرس سایت دانلود فیلم و سریال (پیش‌فرض Film2Movie):</label>
         <input type="text" id="optDownloadSite" value="https://www.myf2ms.top/" style="direction:ltr;" placeholder="https://www.myf2ms.top/" />
-        <small class="muted-xs">اگر بعداً آدرس سایت فیلتر شد و دامنه جدید داد، فقط این خط را عوض کن تا دکمه‌های دانلود کل برنامه آپدیت شوند.</small>
+      </div>
+
+      <div class="setting-col">
+        <label>آدرس سایت دانلود انیمه (پیش‌فرض AnimeGate):</label>
+        <input type="text" id="optAnimeSite" value="https://animegate.net/" style="direction:ltr;" placeholder="https://animegate.net/" />
+        <small class="muted-xs">اگر بعداً دامنه هر کدام از سایت‌ها عوض شد، فقط اینجا تغییرش بده تا همه دکمه‌های دانلود برنامه آپدیت شوند.</small>
       </div>
 
       <div class="setting-col">
@@ -288,6 +299,6 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./app.js?v=1"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

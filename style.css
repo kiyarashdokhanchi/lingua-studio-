@@ -771,3 +771,12 @@ input[type="text"]:focus, .form-select:focus { outline: none; border-color: var(
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
 }
 .toast.show { opacity: 1; }
+
+.anilist-mini-tag {
+  background: #02a9ff;
+  color: #000;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 3px;
+}

@@ -1,9 +1,9 @@
-const CACHE_NAME = "cineradar-pwa-v1";
+const CACHE_NAME = "cineradar-pwa-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=1",
-  "./app.js?v=1",
+  "./style.css?v=2",
+  "./app.js?v=2",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"

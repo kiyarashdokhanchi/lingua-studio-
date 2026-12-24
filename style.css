@@ -1337,7 +1337,20 @@ input[type="text"], textarea, .form-select {
   line-height: 1.65;
 }
 
-/* ====== v10 Additions: YouTube Interactive Synced Studio ====== */
+/* ====== v11 Additions: Immersive Split-Screen YouTube Theater + Interlinear Gloss Cards ====== */
+.main-views.yt-theater-mode {
+  overflow: hidden !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+.main-views.yt-theater-mode #viewVideo.active {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+  height: 100%;
+}
+
 .yt-add-panel {
   background: #0d1320;
   border: 1px solid rgba(59, 130, 246, 0.35);
@@ -1350,44 +1363,81 @@ input[type="text"], textarea, .form-select {
 }
 
 .yt-studio-wrap {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  background: linear-gradient(180deg, #0b0f17 0%, #121728 55%, #161426 100%);
+  overflow: hidden;
 }
 
-.yt-sticky-shell {
-  background: rgba(15, 21, 33, 0.98);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 10px 11px;
-  z-index: 25;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
-}
-.yt-sticky-shell.pinned {
-  position: sticky;
-  top: -12px;
+.yt-fixed-top {
+  flex-shrink: 0;
+  background: #0b0f17;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.22);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 20;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
 }
 
-.yt-studio-title {
+.yt-slim-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.yt-slim-title {
+  flex: 1;
+  min-width: 0;
   direction: ltr;
   text-align: left;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #f8fafc;
-  margin-bottom: 7px;
+  color: #e2e8f0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.yt-slim-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+.yt-slim-btn.active-toggle {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(59, 130, 246, 0.65);
+  color: #bfdbfe;
+}
+.yt-speed-select {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  direction: ltr;
+  flex-shrink: 0;
 }
 
 .yt-player-frame {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 235px;
-  background: #05070c;
-  border-radius: 11px;
+  max-height: 31vh;
+  min-height: 168px;
+  background: #04060a;
+  border-radius: 10px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -1400,23 +1450,42 @@ input[type="text"], textarea, .form-select {
   border: none;
 }
 
+.yt-no-ts-banner {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 9px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #fde68a;
+}
+
+.yt-quick-tr-bar {
+  display: flex;
+}
+
+.yt-tools-drawer {
+  background: #111827;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+}
+
 .yt-ctrl-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 5px;
   flex-wrap: wrap;
-  margin-top: 8px;
-}
-.yt-speed-select {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f8fafc;
-  border-radius: 7px;
-  padding: 3px 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-  direction: ltr;
 }
 .mini-btn.active-toggle {
   background: rgba(59, 130, 246, 0.25);
@@ -1431,31 +1500,48 @@ input[type="text"], textarea, .form-select {
   font-weight: 700;
 }
 
-/* Synced Sentence Cards Feed (Inspired by Language App Screenshot) */
-.yt-cues-feed {
+/* Independent Dedicated Scrollable Transcript Viewport */
+.yt-cues-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px calc(92px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding-bottom: 24px;
+  gap: 10px;
+  scroll-behavior: smooth;
 }
-.yt-cues-feed.hide-fa .yt-cue-fa {
+.yt-cues-scroll.hide-fa .yt-cue-fa {
+  display: none;
+}
+.yt-cues-scroll.hide-gloss .yt-gloss-fa {
+  display: none;
+}
+.yt-cues-scroll.hide-gloss .yt-gloss-bar {
   display: none;
 }
 
+/* Immersive Language-App Style Cards (matching screenshot design!) */
 .yt-cue-card {
-  background: #121927;
-  border: 1.5px solid rgba(38, 50, 72, 0.85);
+  position: relative;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 14px;
-  padding: 11px 13px;
+  padding: 11px 12px 12px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  gap: 8px;
+  opacity: 0.56;
+  transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  flex-shrink: 0;
 }
 .yt-cue-card.active {
-  background: linear-gradient(155deg, rgba(249, 115, 22, 0.13), rgba(21, 30, 48, 0.98) 65%);
-  border-color: #fb7185;
-  box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.35), 0 8px 22px rgba(251, 113, 133, 0.14);
+  opacity: 1;
+  background: linear-gradient(160deg, rgba(30, 41, 66, 0.92), rgba(24, 24, 46, 0.95));
+  border: 2px solid #f87171;
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.28), 0 10px 28px rgba(248, 113, 113, 0.16);
 }
 .yt-cue-card.looping {
   border-color: var(--amber);
@@ -1471,19 +1557,19 @@ input[type="text"], textarea, .form-select {
 }
 .yt-cue-ts {
   font-family: Consolas, monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
   padding: 2px 7px;
   cursor: pointer;
 }
 .yt-cue-card.active .yt-cue-ts {
-  background: rgba(251, 113, 133, 0.22);
-  border-color: rgba(251, 113, 133, 0.55);
-  color: #fecdd3;
+  background: rgba(248, 113, 113, 0.2);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
 }
 .yt-cue-actions {
   display: flex;
@@ -1491,45 +1577,114 @@ input[type="text"], textarea, .form-select {
   gap: 5px;
 }
 .yt-cue-btn {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
-  border-radius: 7px;
-  padding: 2px 8px;
-  font-size: 11.5px;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
   cursor: pointer;
 }
-.yt-cue-btn:active { background: rgba(59, 130, 246, 0.3); color: #fff; }
 .yt-cue-btn.active { background: rgba(245, 158, 11, 0.25); border-color: var(--amber); color: #fde68a; }
 
+/* Word-by-Word Interlinear Gloss Tokens (like 大丈夫 / okay in screenshot!) */
 .yt-cue-en {
   direction: ltr;
   text-align: left;
-  font-size: 16px;
-  line-height: 1.82;
+  font-size: 16.5px;
+  line-height: 1.85;
   color: #f1f5f9;
   font-weight: 500;
 }
-.yt-cue-card.active .yt-cue-en {
-  color: #ffffff;
+.yt-cue-en.has-gloss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 7px;
+  line-height: 1.35;
+}
+
+.yt-gloss-tok {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px 3px;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.yt-gloss-tok:active,
+.yt-gloss-tok.selected {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #34d399;
+}
+.yt-gloss-tok.saved {
+  background: rgba(16, 185, 129, 0.1);
+}
+.yt-gloss-en {
+  direction: ltr;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+.yt-gloss-tok.selected .yt-gloss-en,
+.yt-gloss-tok.saved .yt-gloss-en {
+  color: #6ee7b7;
+}
+.yt-gloss-bar {
+  width: 82%;
+  height: 2.5px;
+  border-radius: 99px;
+  margin: 3px 0 2px;
+  background: #38bdf8;
+  opacity: 0.7;
+}
+.yt-gloss-tok.idiom .yt-gloss-bar {
+  background: #a78bfa;
+  opacity: 0.95;
+}
+.yt-gloss-tok.selected .yt-gloss-bar,
+.yt-gloss-tok.saved .yt-gloss-bar {
+  background: #34d399;
+  opacity: 1;
+}
+.yt-gloss-tok.glue .yt-gloss-bar {
+  opacity: 0;
+}
+.yt-gloss-fa {
+  direction: rtl;
+  font-size: 10.5px;
   font-weight: 600;
+  color: #93c5fd;
+  line-height: 1.3;
+  text-align: center;
+  max-width: 110px;
+}
+.yt-gloss-tok.idiom .yt-gloss-fa {
+  color: #ddd6fe;
+}
+.yt-gloss-tok.selected .yt-gloss-fa {
+  color: #a7f3d0;
 }
 
 .yt-cue-fa {
   direction: rtl;
   text-align: right;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.75;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.07);
-  border-right: 2.5px solid rgba(245, 158, 11, 0.6);
+  color: #e2e8f0;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-right: 2.5px solid rgba(148, 163, 184, 0.35);
 }
 .yt-cue-card.active .yt-cue-fa {
-  background: rgba(251, 113, 133, 0.12);
-  border-right-color: #fb7185;
   color: #fef08a;
+  background: rgba(248, 113, 113, 0.1);
+  border-right-color: #f87171;
+  font-weight: 600;
 }
 
 .yt-lib-thumb {

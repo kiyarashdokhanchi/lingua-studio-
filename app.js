@@ -111,8 +111,8 @@
   };
 
   // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v10";
-  const LEGACY_KEYS = ["lingua_studio_pwa_state_v9", "lingua_studio_pwa_state_v8", "lingua_studio_pwa_state_v7", "lingua_studio_pwa_state_v6", "lingua_studio_pwa_state_v5", "lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
+  const STORAGE_KEY = "lingua_studio_pwa_state_v11";
+  const LEGACY_KEYS = ["lingua_studio_pwa_state_v10", "lingua_studio_pwa_state_v9", "lingua_studio_pwa_state_v8", "lingua_studio_pwa_state_v7", "lingua_studio_pwa_state_v6", "lingua_studio_pwa_state_v5", "lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
 
   const DEFAULT_STATE = {
     settings: {
@@ -175,7 +175,9 @@
   let ytLoopCueIdx = -1;
   let ytAutoScroll = true;
   let ytShowFa = true;
-  let ytPinned = true;
+  let ytShowGloss = true;
+  let ytToolsOpen = false;
+  let ytUserScrollUntil = 0;
   let ytTranslating = false;
   let ytApiPromise = null;
 
@@ -750,11 +752,39 @@ Return ONLY valid JSON:
   };
 
   document.addEventListener("click", e => {
+    const glossTok = e.target.closest(".yt-gloss-tok");
+    if (glossTok) {
+      e.stopPropagation();
+      document.querySelectorAll(".yt-gloss-tok.selected").forEach(el => el.classList.remove("selected"));
+      glossTok.classList.add("selected");
+      const phrase = glossTok.dataset.phrase || "";
+      const ctx = glossTok.dataset.ctx || "";
+      const tag = glossTok.dataset.tag || "Lingua::YouTube";
+      if (ytPlayer && ytPlayerReady && typeof ytPlayer.pauseVideo === "function") {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+      // Build local token list from the parent card for left/right expander
+      const parentCard = glossTok.closest(".yt-cue-en");
+      let tokenInfo = null;
+      if (parentCard) {
+        const words = ctx.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || [];
+        const firstWord = (phrase.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/) || [""])[0].toLowerCase();
+        const foundIdx = words.findIndex(x => x.toLowerCase() === firstWord);
+        if (foundIdx >= 0) {
+          const winStart = Math.max(0, foundIdx - 5);
+          const winEnd = Math.min(words.length, foundIdx + 8);
+          tokenInfo = { tokens: words.slice(winStart, winEnd), index: foundIdx - winStart };
+        }
+      }
+      openWordSheet(phrase, ctx, "video", tag, tokenInfo);
+      return;
+    }
+
     const tok = e.target.closest(".w-tok");
     if (!tok) return;
     e.stopPropagation();
     const w = tok.dataset.w;
-    const src = tok.dataset.src || "news";
+    const src = tok.dataset.src || "video";
     const tag = tok.dataset.tag || "Lingua::General";
     const container = tok.closest(".yt-cue-en, .bi-sent-en, .lyric-en-txt, p");
     const ctx = container ? container.textContent.replace(/^\d{1,2}:\d{2}\s*/, "").trim() : "";
@@ -977,8 +1007,12 @@ Return ONLY valid JSON:
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
       document.getElementById("mainViews").scrollTop = 0;
-      if (target === "viewVideo") renderYtStudioHome();
-      if (target !== "viewVideo") pauseYtVideoSafe();
+      if (target === "viewVideo") {
+        renderYtStudioHome();
+      } else {
+        document.getElementById("mainViews").classList.remove("yt-theater-mode");
+        pauseYtVideoSafe();
+      }
       if (target === "viewAnki") renderAnkiList();
     };
   });
@@ -2068,31 +2102,40 @@ Return ONLY valid JSON:
   document.querySelectorAll(".unit-chip").forEach(btn => { btn.onclick = () => sendUnitChat(btn.dataset.prompt); });
 
   // =========================================================================
-  // MODULE 2: YOUTUBE INTERACTIVE SYNCED STUDIO (v10)
-  // Paste YouTube URL + Transcript -> Auto-Timestamped Sentence Cards +
-  // Real-Time Synced Highlighting + Idiom-Aware Gemini Translation + Anki
+  // MODULE 2: YOUTUBE INTERACTIVE SYNCED STUDIO (v11)
+  // Split-Screen Fixed Video + Independent Smooth-Scrolling Cards +
+  // Word-by-Word Interlinear Gloss + Full Tactiq/SRT/YouTube Timestamp Parser
   // =========================================================================
+  const mainViewsEl = document.getElementById("mainViews");
   const ytHomeHeaderCard = document.getElementById("ytHomeHeaderCard");
   const ytToggleAddFormBtn = document.getElementById("ytToggleAddFormBtn");
   const ytAddPanel = document.getElementById("ytAddPanel");
   const ytUrlInput = document.getElementById("ytUrlInput");
   const ytTitleInput = document.getElementById("ytTitleInput");
   const ytTranscriptInput = document.getElementById("ytTranscriptInput");
+  const ytPasteDetectHint = document.getElementById("ytPasteDetectHint");
   const ytMergeSentencesOpt = document.getElementById("ytMergeSentencesOpt");
   const ytSaveVideoBtn = document.getElementById("ytSaveVideoBtn");
   const ytCancelAddBtn = document.getElementById("ytCancelAddBtn");
   const ytLibraryWrap = document.getElementById("ytLibraryWrap");
 
   const ytStudioWrap = document.getElementById("ytStudioWrap");
-  const ytStickyShell = document.getElementById("ytStickyShell");
   const ytStudioTitle = document.getElementById("ytStudioTitle");
-  const ytTogglePinBtn = document.getElementById("ytTogglePinBtn");
+  const ytSpeedSelect = document.getElementById("ytSpeedSelect");
+  const ytShowGlossBtn = document.getElementById("ytShowGlossBtn");
+  const ytShowFaBtn = document.getElementById("ytShowFaBtn");
+  const ytToolsToggleBtn = document.getElementById("ytToolsToggleBtn");
+  const ytToolsDrawer = document.getElementById("ytToolsDrawer");
+  const ytNoTsBanner = document.getElementById("ytNoTsBanner");
+  const ytEstimateTsBtn = document.getElementById("ytEstimateTsBtn");
+  const ytFixPasteTsBtn = document.getElementById("ytFixPasteTsBtn");
+  const ytQuickTrBar = document.getElementById("ytQuickTrBar");
+  const ytQuickTrBtn = document.getElementById("ytQuickTrBtn");
+
+  const ytAutoScrollBtn = document.getElementById("ytAutoScrollBtn");
+  const ytLoopCueBtn = document.getElementById("ytLoopCueBtn");
   const ytEditTranscriptBtn = document.getElementById("ytEditTranscriptBtn");
   const ytToggleWatchedBtn = document.getElementById("ytToggleWatchedBtn");
-  const ytSpeedSelect = document.getElementById("ytSpeedSelect");
-  const ytAutoScrollBtn = document.getElementById("ytAutoScrollBtn");
-  const ytShowFaBtn = document.getElementById("ytShowFaBtn");
-  const ytLoopCueBtn = document.getElementById("ytLoopCueBtn");
   const ytCueProgressMeta = document.getElementById("ytCueProgressMeta");
   const ytOffsetVal = document.getElementById("ytOffsetVal");
   const ytTranslateBtn = document.getElementById("ytTranslateBtn");
@@ -2126,23 +2169,21 @@ Return ONLY valid JSON:
       .replace(/&#39;|&apos;/gi, "'")
       .replace(/&lt;/gi, "<")
       .replace(/&gt;/gi, ">")
-      .replace(/\[(music|applause|laughter|cheering|silence|inaudible|sighs|laughs)\]/gi, "")
+      .replace(/\[(music|applause|laughter|cheering|silence|inaudible|sighs|laughs|gasps|chuckles|groans|bleep|coughing)\]/gi, "")
       .replace(/\s+/g, " ")
       .trim();
   }
 
-  // Universal Transcript Parser:
-  // Supports: (1) SRT/VTT (00:00:04,120 --> 00:00:07,500),
-  // (2) YouTube Desktop "Show transcript" (timestamp on line 1, text on line 2),
-  // (3) Tactiq / Inline timestamps (0:04 Hello... / [00:04] Hello... / (0:04) - Hello...),
-  // (4) Plain text fallback (splits into clean sentences).
+  // Universal Transcript Parser (v11):
+  // Supports millisecond timestamps (Tactiq: 00:00:00.080 ...), SRT/VTT (-->),
+  // YouTube Show transcript (0:04\nText), inline (0:04 Text), and plain-text fallback!
   function parseRawTranscriptToCues(rawText, mergeIntoSentences = true) {
     const text = String(rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
     if (!text) return [];
 
     const rawCues = [];
 
-    // 1. Check for SRT / WebVTT arrow format
+    // 1. SRT / WebVTT arrow format
     if (/-->/.test(text)) {
       const blocks = text.split(/\n{2,}/);
       for (const blk of blocks) {
@@ -2157,14 +2198,14 @@ Return ONLY valid JSON:
         if (body) rawCues.push({ start, end: end > start ? end : null, text: body });
       }
     } else {
-      // 2. Line-by-line YouTube / Tactiq timestamp parser
+      // 2. Line-by-line YouTube / Tactiq timestamp parser (including .080 / ,080 ms!)
       const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
-      const tsOnlyRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?$/;
-      const tsInlineRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?\s*(?:[-–—:]\s*)?(.+)$/;
+      const tsOnlyRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[\])]?$/;
+      const tsInlineRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[\])]?\s*(?:[-–—:|]\s*)?(.+)$/;
 
       let pendingTs = null;
       for (const ln of lines) {
-        if (/^(WEBVTT|Transcript|English|Chapters|Show transcript)$/i.test(ln)) continue;
+        if (/^(WEBVTT|Transcript|English|Chapters|Show transcript|No timestamps)$/i.test(ln)) continue;
         const mOnly = ln.match(tsOnlyRe);
         if (mOnly) {
           pendingTs = timeStrToSec(mOnly[1]);
@@ -2191,7 +2232,7 @@ Return ONLY valid JSON:
       }
     }
 
-    // 3. Plain text fallback (no timestamps found)
+    // 3. Plain text fallback (no timestamps found in pasted text)
     const hasTimestamps = rawCues.some(c => c.start !== null);
     if (!hasTimestamps) {
       const joined = rawCues.map(c => c.text).join(" ").trim() || cleanCaptionChunk(text);
@@ -2202,10 +2243,9 @@ Return ONLY valid JSON:
       return (sents.length ? sents : [joined]).map(s => ({ start: null, end: null, text: s }));
     }
 
-    // Filter out any leading non-timestamped header noise if real timestamps exist
     const timed = rawCues.filter(c => c.start !== null && c.text);
 
-    // 4. Optional smart sentence merger for fragmented YouTube captions
+    // 4. Smart sentence merger for fragmented YouTube captions
     let finalCues = timed;
     if (mergeIntoSentences && timed.length > 1) {
       const merged = [];
@@ -2221,7 +2261,7 @@ Return ONLY valid JSON:
         const gap = item.start - cur.lastStart;
         const prevEndsSentence = /[.!?]["'”’)\]]*$/.test(cur.text);
         const wordCount = cur.text.split(/\s+/).length;
-        const shouldBreak = prevEndsSentence || gap > 5.5 || cur.text.length >= 145 || wordCount >= 24;
+        const shouldBreak = prevEndsSentence || gap > 5.5 || cur.text.length >= 135 || wordCount >= 22;
 
         if (shouldBreak) {
           merged.push({ start: cur.start, end: cur.end, text: cur.text.trim() });
@@ -2236,7 +2276,7 @@ Return ONLY valid JSON:
       finalCues = merged;
     }
 
-    // 5. Fill clean end timestamps for looping & accurate active range
+    // 5. Fill clean end timestamps
     for (let i = 0; i < finalCues.length; i++) {
       if (finalCues[i].end === null || finalCues[i].end <= finalCues[i].start) {
         const nextStart = i + 1 < finalCues.length ? finalCues[i + 1].start : null;
@@ -2247,6 +2287,22 @@ Return ONLY valid JSON:
     }
     return finalCues;
   }
+
+  // Live timestamp detection feedback right inside the Add Video form!
+  ytTranscriptInput.oninput = () => {
+    const val = ytTranscriptInput.value.trim();
+    if (!val) { ytPasteDetectHint.style.display = "none"; return; }
+    const preview = parseRawTranscriptToCues(val, ytMergeSentencesOpt.checked);
+    const hasTs = preview.some(c => c.start !== null);
+    ytPasteDetectHint.style.display = "block";
+    if (hasTs) {
+      ytPasteDetectHint.style.color = "#6ee7b7";
+      ytPasteDetectHint.textContent = `✅ عالی! ${preview.length} جمله زمان‌دار شناسایی شد — هماهنگی و اسکرول خودکار دقیق فعال خواهد بود.`;
+    } else {
+      ytPasteDetectHint.style.color = "#fca5a5";
+      ytPasteDetectHint.textContent = `⚠️ هیچ زمان‌بندی (مثل 0:00) در این متن دیده نشد (${preview.length} جمله ساده). برای اسکرول دقیق، در Tactiq تیک Timestamps را روشن کن و دوباره کپی کن.`;
+    }
+  };
 
   async function fetchYouTubeMetaNoEmbed(videoId) {
     try {
@@ -2305,6 +2361,16 @@ Return ONLY valid JSON:
     if (frame) frame.innerHTML = `<div id="ytPlayerMount"></div>`;
   }
 
+  // Pause auto-scroll briefly if user manually scrolls with their thumb
+  ytCuesFeed.addEventListener("touchstart", () => { ytUserScrollUntil = Date.now() + 4500; }, { passive: true });
+  ytCuesFeed.addEventListener("wheel", () => { ytUserScrollUntil = Date.now() + 4500; }, { passive: true });
+
+  function scrollYtCardToCenter(card) {
+    if (!card || !ytCuesFeed) return;
+    const targetTop = Math.max(0, card.offsetTop - (ytCuesFeed.clientHeight / 2) + (card.offsetHeight / 2));
+    ytCuesFeed.scrollTo({ top: targetTop, behavior: "smooth" });
+  }
+
   function startYtPolling() {
     stopYtPolling();
     ytPollTimer = setInterval(() => {
@@ -2317,7 +2383,6 @@ Return ONLY valid JSON:
       const offset = Number(activeYtVideo.syncOffset || 0);
       const adjT = cur + offset;
 
-      // Handle single-sentence loop if enabled
       if (ytLoopCueIdx >= 0 && ytLoopCueIdx < cues.length) {
         const lc = cues[ytLoopCueIdx];
         if (lc.start !== null && lc.end !== null && adjT >= lc.end - 0.15) {
@@ -2326,7 +2391,6 @@ Return ONLY valid JSON:
         }
       }
 
-      // Find active cue index
       let found = -1;
       for (let i = 0; i < cues.length; i++) {
         if (cues[i].start !== null && adjT >= cues[i].start) found = i;
@@ -2335,9 +2399,10 @@ Return ONLY valid JSON:
 
       if (found !== ytActiveCueIdx) {
         ytActiveCueIdx = found;
-        highlightActiveYtCue(found, ytAutoScroll);
+        const canScroll = ytAutoScroll && Date.now() > ytUserScrollUntil;
+        highlightActiveYtCue(found, canScroll);
       }
-    }, 220);
+    }, 200);
   }
 
   function highlightActiveYtCue(idx, shouldScroll = false) {
@@ -2348,20 +2413,19 @@ Return ONLY valid JSON:
     const card = ytCuesFeed.querySelector(`.yt-cue-card[data-idx="${idx}"]`);
     if (card) {
       card.classList.add("active");
-      if (shouldScroll) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      if (shouldScroll) scrollYtCardToCenter(card);
     }
   }
 
   function seekYtToCue(idx, autoPlay = true) {
     if (!activeYtVideo) return;
     const cue = activeYtVideo.cues?.[idx];
-    if (!cue || cue.start === null) return;
+    if (!cue) return;
+    ytActiveCueIdx = idx;
+    highlightActiveYtCue(idx, true);
+    if (cue.start === null) return;
     const offset = Number(activeYtVideo.syncOffset || 0);
     const targetSec = Math.max(0, cue.start - offset);
-    ytActiveCueIdx = idx;
-    highlightActiveYtCue(idx, false);
     if (ytPlayer && ytPlayerReady && typeof ytPlayer.seekTo === "function") {
       try {
         ytPlayer.seekTo(targetSec, true);
@@ -2403,7 +2467,6 @@ Return ONLY valid JSON:
         }
       });
     } catch (_) {
-      // Fallback plain iframe if YouTube IFrame API fails to load
       const frame = document.getElementById("ytPlayerFrame");
       if (frame) {
         frame.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?playsinline=1&rel=0" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
@@ -2413,13 +2476,16 @@ Return ONLY valid JSON:
   }
 
   function renderYtStudioHome() {
+    const isVideoTabActive = document.getElementById("viewVideo").classList.contains("active");
     if (activeYtVideo) {
       ytHomeHeaderCard.style.display = "none";
       ytLibraryWrap.style.display = "none";
       ytStudioWrap.style.display = "flex";
+      if (isVideoTabActive) mainViewsEl.classList.add("yt-theater-mode");
       return;
     }
 
+    mainViewsEl.classList.remove("yt-theater-mode");
     ytStudioWrap.style.display = "none";
     ytHomeHeaderCard.style.display = "flex";
     ytLibraryWrap.style.display = "flex";
@@ -2434,7 +2500,7 @@ Return ONLY valid JSON:
         <div class="card" style="text-align:center; padding:24px 16px; gap:10px;">
           <div style="font-size:30px;">🎬</div>
           <div style="font-weight:700; color:#f8fafc;">هنوز ویدیویی اضافه نکرده‌ای!</div>
-          <p class="muted-sm">روی دکمه <b>«➕ ویدیوی جدید»</b> بزن، لینک هر ویدیوی یوتیوب (اخبار تکنولوژی، سینما، گیم یا آموزش) + متن Transcriptاش را پیست کن تا با ترجمه فارسی و هایلایت هماهنگ پخش شود.</p>
+          <p class="muted-sm">روی دکمه <b>«➕ ویدیوی جدید»</b> بزن، لینک هر ویدیوی یوتیوب + متن زمان‌دارش (با Timestamp) را پیست کن تا مثل اپ‌های حرفه‌ای با معنی زیر هر کلمه و اسکرول خودکار پخش شود.</p>
           <button class="btn primary sm" id="ytEmptyAddBtn" style="margin:0 auto;">➕ افزودن اولین ویدیوی یوتیوب</button>
         </div>`;
       const eb = document.getElementById("ytEmptyAddBtn");
@@ -2447,6 +2513,8 @@ Return ONLY valid JSON:
       const isWatched = Boolean(state.ytStudio.watchedMap[vid.id]);
       const tr = state.ytStudio.translations[vid.id];
       const hasTr = Boolean(tr?.lines?.some(Boolean));
+      const hasGloss = Boolean(tr?.glosses?.some(g => Array.isArray(g) && g.length));
+      const hasTs = Boolean(vid.cues?.some(c => c.start !== null));
       const cueCnt = vid.cues?.length || 0;
       const thumb = `https://i.ytimg.com/vi/${encodeURIComponent(vid.videoId)}/hqdefault.jpg`;
 
@@ -2456,9 +2524,9 @@ Return ONLY valid JSON:
         <img class="yt-lib-thumb" src="${thumb}" loading="lazy" alt="" />
         <div class="pod-ep-info">
           <div class="pod-ep-meta">
-            <span style="direction:ltr;">${vid.channel ? escapeHtml(vid.channel) + " • " : ""}${cueCnt} جمله</span>
+            <span style="direction:ltr;">${vid.channel ? escapeHtml(vid.channel) + " • " : ""}${cueCnt} جمله${hasTs ? " ⏱" : " (بدون زمان)"}</span>
             <div class="row gap-6">
-              ${hasTr ? `<span class="pod-lvl-chip pre">${tr.engine === "gemini" ? "🧠 ترجمه هوشمند" : "🌐 ترجمه‌شده"}</span>` : ""}
+              ${hasGloss ? `<span class="pod-lvl-chip pre">🔤 کلمه‌به‌کلمه</span>` : (hasTr ? `<span class="pod-lvl-chip pre">🌐 ترجمه‌شده</span>` : "")}
               ${isWatched ? `<span class="pod-lvl-chip beginner">✅ دیدم</span>` : ""}
               <button class="mini-btn danger yt-del-btn" data-id="${escapeHtml(vid.id)}" style="padding:1px 6px;">🗑</button>
             </div>
@@ -2494,12 +2562,14 @@ Return ONLY valid JSON:
     ytSaveVideoBtn.textContent = existingVid ? "💾 ذخیره تغییرات و بازگشت به ویدیو" : "💾 ذخیره و باز کردن در استودیو";
     ytAddPanel.style.display = "flex";
     ytHomeHeaderCard.style.display = "flex";
+    mainViewsEl.classList.remove("yt-theater-mode");
     if (existingVid) {
       pauseYtVideoSafe();
       ytStudioWrap.style.display = "none";
       ytLibraryWrap.style.display = "none";
     }
-    document.getElementById("mainViews").scrollTop = 0;
+    ytTranscriptInput.oninput();
+    mainViewsEl.scrollTop = 0;
   }
 
   ytToggleAddFormBtn.onclick = () => {
@@ -2582,7 +2652,8 @@ Return ONLY valid JSON:
     ytSaveVideoBtn.disabled = false;
     ytAddPanel.style.display = "none";
     ytEditingId = "";
-    showToast(`✅ آماده شد! (${cues.length} جمله زمان‌دار)`);
+    const hasTs = cues.some(c => c.start !== null);
+    showToast(hasTs ? `✅ آماده شد! (${cues.length} جمله زمان‌دار)` : `⚠️ ذخیره شد (${cues.length} جمله بدون زمان — برای اسکرول دقیق با Timestamp کپی کن)`);
     openYtStudio(targetId);
   };
 
@@ -2596,11 +2667,37 @@ Return ONLY valid JSON:
   function updateYtToggleButtonsUI() {
     ytAutoScrollBtn.classList.toggle("active-toggle", ytAutoScroll);
     ytShowFaBtn.classList.toggle("active-toggle", ytShowFa);
+    ytShowGlossBtn.classList.toggle("active-toggle", ytShowGloss);
+    ytToolsToggleBtn.classList.toggle("active-toggle", ytToolsOpen);
+    ytToolsDrawer.style.display = ytToolsOpen ? "flex" : "none";
     ytCuesFeed.classList.toggle("hide-fa", !ytShowFa);
-    ytTogglePinBtn.classList.toggle("active-toggle", ytPinned);
-    ytStickyShell.classList.toggle("pinned", ytPinned);
+    ytCuesFeed.classList.toggle("hide-gloss", !ytShowGloss);
     ytLoopCueBtn.classList.toggle("loop-on", ytLoopCueIdx >= 0);
     ytLoopCueBtn.textContent = ytLoopCueIdx >= 0 ? `🔁 جمله ${ytLoopCueIdx + 1}` : "🔁 تکرار";
+
+    if (activeYtVideo) {
+      const hasTs = Boolean(activeYtVideo.cues?.some(c => c.start !== null));
+      ytNoTsBanner.style.display = hasTs ? "none" : "flex";
+      const tr = state.ytStudio.translations[activeYtVideo.id];
+      const hasGloss = Boolean(tr?.glosses?.some(g => Array.isArray(g) && g.length));
+      ytQuickTrBar.style.display = (!hasGloss && !ytToolsOpen) ? "flex" : "none";
+    }
+  }
+
+  function buildInterlinearGlossHtml(cueText, glossChunks, tag) {
+    if (!Array.isArray(glossChunks) || !glossChunks.length) {
+      return buildTappableHtml(cueText, "video", tag);
+    }
+    return glossChunks.map(ch => {
+      const en = String(ch.en || "").trim();
+      const fa = String(ch.fa || "").trim();
+      if (!en) return "";
+      const isIdiom = en.includes(" ");
+      const isGlue = !fa;
+      const savedCls = isSavedInAnki(en) ? " saved" : "";
+      const cls = `yt-gloss-tok${isIdiom ? " idiom" : ""}${isGlue ? " glue" : ""}${savedCls}`;
+      return `<span class="${cls}" data-phrase="${escapeHtml(en)}" data-ctx="${escapeHtml(cueText)}" data-tag="${escapeHtml(tag)}"><span class="yt-gloss-en">${escapeHtml(en)}</span><span class="yt-gloss-bar"></span>${fa ? `<span class="yt-gloss-fa">${escapeHtml(fa)}</span>` : ""}</span>`;
+    }).join("");
   }
 
   function renderYtCuesFeed() {
@@ -2609,6 +2706,7 @@ Return ONLY valid JSON:
     const cues = activeYtVideo.cues || [];
     const trRec = state.ytStudio.translations[activeYtVideo.id];
     const faLines = trRec?.lines || [];
+    const glosses = trRec?.glosses || [];
     const tag = `Lingua::YouTube::${activeYtVideo.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
 
     ytCueProgressMeta.textContent = ytActiveCueIdx >= 0 ? `جمله ${ytActiveCueIdx + 1} از ${cues.length}` : `${cues.length} جمله آماده`;
@@ -2624,6 +2722,7 @@ Return ONLY valid JSON:
       card.className = "yt-cue-card" + (idx === ytActiveCueIdx ? " active" : "") + (idx === ytLoopCueIdx ? " looping" : "");
       card.dataset.idx = idx;
       const fa = faLines[idx] || "";
+      const gChunks = Array.isArray(glosses[idx]) && glosses[idx].length ? glosses[idx] : null;
       const hasTs = cue.start !== null;
 
       card.innerHTML = `
@@ -2634,15 +2733,18 @@ Return ONLY valid JSON:
             ${hasTs ? `<button class="yt-cue-btn yt-card-loop-btn${idx === ytLoopCueIdx ? " active" : ""}" title="تکرار همین جمله">🔁</button>` : ""}
           </div>
         </div>
-        <div class="yt-cue-en">${buildTappableHtml(cue.text, "video", tag)}</div>
+        <div class="yt-cue-en${gChunks ? " has-gloss" : ""}">${gChunks ? buildInterlinearGlossHtml(cue.text, gChunks, tag) : buildTappableHtml(cue.text, "video", tag)}</div>
         ${fa ? `<div class="yt-cue-fa">${escapeHtml(fa)}</div>` : ""}
       `;
 
-      const tsEl = card.querySelector(".yt-cue-ts");
+      // Clicking empty space on any card activates & seeks to that sentence!
+      card.onclick = e => {
+        if (e.target.closest(".w-tok, .yt-gloss-tok, .yt-cue-btn")) return;
+        seekYtToCue(idx, true);
+      };
+
       const jumpBtn = card.querySelector(".yt-jump-btn");
       const loopBtn = card.querySelector(".yt-card-loop-btn");
-
-      if (tsEl && hasTs) tsEl.onclick = e => { e.stopPropagation(); seekYtToCue(idx, true); };
       if (jumpBtn) jumpBtn.onclick = e => { e.stopPropagation(); seekYtToCue(idx, true); };
       if (loopBtn) {
         loopBtn.onclick = e => {
@@ -2675,10 +2777,13 @@ Return ONLY valid JSON:
     if (!vid) return;
 
     activeYtVideo = vid;
-    ytActiveCueIdx = -1;
+    ytActiveCueIdx = vid.cues?.length ? 0 : -1;
     ytLoopCueIdx = -1;
     ytShowFa = true;
+    ytShowGloss = true;
     ytAutoScroll = true;
+    ytToolsOpen = false;
+    ytUserScrollUntil = 0;
 
     ytStudioTitle.textContent = vid.title;
     ytOffsetVal.textContent = `${(vid.syncOffset || 0) >= 0 ? "+" : ""}${Number(vid.syncOffset || 0).toFixed(1)}s`;
@@ -2687,10 +2792,40 @@ Return ONLY valid JSON:
     renderYtCuesFeed();
     renderYtSavedVocabBox();
     renderYtSavedQuizBox();
-    document.getElementById("mainViews").scrollTop = 0;
+    ytCuesFeed.scrollTop = 0;
 
     mountYouTubePlayer(vid.videoId);
   }
+
+  // Fallback: Estimate timestamps proportionally by word count if user pasted plain text without timestamps
+  ytEstimateTsBtn.onclick = () => {
+    if (!activeYtVideo || !activeYtVideo.cues?.length) return;
+    let totalDur = 0;
+    if (ytPlayer && ytPlayerReady && typeof ytPlayer.getDuration === "function") {
+      try { totalDur = Number(ytPlayer.getDuration()) || 0; } catch (_) {}
+    }
+    if (totalDur < 10) {
+      // Fallback estimate ~2.4 words per second if player hasn't reported duration yet
+      const totalWords = activeYtVideo.cues.reduce((s, c) => s + Math.max(2, c.text.split(/\s+/).length), 0);
+      totalDur = Math.max(30, totalWords / 2.4);
+    }
+
+    const weights = activeYtVideo.cues.map(c => Math.max(3, c.text.split(/\s+/).length));
+    const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+    let cursor = 0;
+    activeYtVideo.cues.forEach((c, i) => {
+      const dur = (weights[i] / sumW) * totalDur;
+      c.start = Math.round(cursor * 10) / 10;
+      cursor += dur;
+      c.end = Math.round(cursor * 10) / 10;
+    });
+    saveState();
+    renderYtCuesFeed();
+    startYtPolling();
+    showToast("⏱ زمان‌بندی تقریبی ساخته شد! (اگر کمی جلو/عقب بود از دکمه‌های هماهنگی ±0.5s در ابزارها تنظیم کن)");
+  };
+
+  ytFixPasteTsBtn.onclick = () => { if (activeYtVideo) openYtAddForm(activeYtVideo); };
 
   // Studio Controls
   document.getElementById("ytBackToLibBtn").onclick = () => {
@@ -2698,12 +2833,14 @@ Return ONLY valid JSON:
     activeYtVideo = null;
     ytActiveCueIdx = -1;
     ytLoopCueIdx = -1;
+    ytToolsOpen = false;
     renderYtStudioHome();
   };
 
-  ytTogglePinBtn.onclick = () => { ytPinned = !ytPinned; updateYtToggleButtonsUI(); };
-  ytAutoScrollBtn.onclick = () => { ytAutoScroll = !ytAutoScroll; updateYtToggleButtonsUI(); showToast(ytAutoScroll ? "📜 اسکرول خودکار روشن شد" : "اسکرول خودکار خاموش شد"); };
+  ytToolsToggleBtn.onclick = () => { ytToolsOpen = !ytToolsOpen; updateYtToggleButtonsUI(); };
+  ytShowGlossBtn.onclick = () => { ytShowGloss = !ytShowGloss; updateYtToggleButtonsUI(); showToast(ytShowGloss ? "🔤 معنی زیر هر کلمه روشن شد" : "معنی زیر هر کلمه مخفی شد"); };
   ytShowFaBtn.onclick = () => { ytShowFa = !ytShowFa; updateYtToggleButtonsUI(); };
+  ytAutoScrollBtn.onclick = () => { ytAutoScroll = !ytAutoScroll; ytUserScrollUntil = 0; updateYtToggleButtonsUI(); showToast(ytAutoScroll ? "📜 اسکرول خودکار روشن شد" : "اسکرول خودکار خاموش شد"); };
   ytEditTranscriptBtn.onclick = () => { if (activeYtVideo) openYtAddForm(activeYtVideo); };
 
   ytToggleWatchedBtn.onclick = () => {
@@ -2754,8 +2891,8 @@ Return ONLY valid JSON:
   document.getElementById("ytOffsetPlusBtn").onclick = () => adjustYtOffset(0.5);
   document.getElementById("ytOffsetResetBtn").onclick = () => adjustYtOffset(0, true);
 
-  // Idiom-Aware Line-by-Line Translation (Gemini First -> Google Translate Fallback)
-  ytTranslateBtn.onclick = async () => {
+  // Idiom-Aware Sentence + Word-by-Word Interlinear Gloss Translation (Gemini First -> Google Fallback)
+  async function runYtSmartTranslation() {
     if (!activeYtVideo || ytTranslating) return;
     const cues = activeYtVideo.cues || [];
     if (!cues.length) { showToast("جمله‌ای برای ترجمه نیست"); return; }
@@ -2763,31 +2900,42 @@ Return ONLY valid JSON:
     const id = activeYtVideo.id;
     const hasGemini = getGeminiKeyList().length > 0;
     const existing = state.ytStudio.translations[id];
-    if (existing?.lines?.length === cues.length && (existing.engine === "gemini" || !hasGemini)) {
+    const hasFullGloss = existing?.lines?.length === cues.length && Array.isArray(existing.glosses) && existing.glosses.some(g => g?.length);
+    if (hasFullGloss) {
       ytShowFa = true;
+      ytShowGloss = true;
       updateYtToggleButtonsUI();
-      showToast("✅ ترجمه این ویدیو از قبل آماده است!");
+      showToast("✅ ترجمه هوشمند و کلمه‌به‌کلمه آماده است!");
       return;
     }
 
     ytTranslating = true;
     ytTranslateBtn.disabled = true;
+    ytQuickTrBtn.disabled = true;
+
+    const setTrLabel = txt => {
+      ytTranslateBtn.textContent = txt;
+      ytQuickTrBtn.textContent = txt;
+    };
 
     try {
       const enTexts = cues.map(c => c.text);
       const faOut = new Array(enTexts.length).fill("");
+      const glossOut = new Array(enTexts.length).fill(null);
       let usedGemini = false;
 
       if (hasGemini) {
         try {
-          const BATCH = 16;
+          const BATCH = 10;
           for (let i = 0; i < enTexts.length; i += BATCH) {
             const slice = enTexts.slice(i, i + BATCH);
-            ytTranslateBtn.textContent = `🧠 ترجمه ${Math.min(i + BATCH, enTexts.length)} از ${enTexts.length}...`;
-            const prompt = `Translate EVERY SINGLE English spoken YouTube caption line below from "${activeYtVideo.title}" into natural, conversational Persian (1-to-1 exact order).
+            setTrLabel(`🧠 ترجمه کلمه‌به‌کلمه ${Math.min(i + BATCH, enTexts.length)} از ${enTexts.length}...`);
+            const prompt = `Translate EVERY SINGLE English spoken caption line below from "${activeYtVideo.title}" into natural Persian AND break each sentence into clean word/phrase gloss chunks (for an interactive language-learning app).
+
 CRITICAL RULES:
-1. Translate English idioms, phrasal verbs (like "carry out", "pull off", "roll out"), slang, and tech/movie terms by their TRUE meaning — NEVER translate idioms literally!
-2. Return ONLY valid JSON with key "translations" containing an array of EXACTLY ${slice.length} Persian strings.
+1. Return ONLY valid JSON: { "items": [ { "fa": "...", "chunks": [ { "en": "...", "fa": "..." } ] } ] } with EXACTLY ${slice.length} items matching the input order 1-to-1!
+2. In "fa": give the natural, idiom-aware Persian translation of the full sentence (NEVER translate idioms literally!).
+3. In "chunks": cover EVERY word of the English sentence in order. Group phrasal verbs, idioms, and tight phrases into ONE chunk (e.g. {"en":"carry out","fa":"اجرا کردن"}, {"en":"used to","fa":"قبلاً عادت داشتیم"}, {"en":"hardware prices","fa":"قیمت سخت‌افزار"}). For tiny pure grammar glue words (like "a", "the", "of", "to", "is"), set "fa": "" so the UI stays clean and readable; for all meaningful words/phrases, give a super-short 1-2 word Persian gloss!
 
 Input (${slice.length} lines):
 ${JSON.stringify(slice)}`;
@@ -2799,39 +2947,54 @@ ${JSON.stringify(slice)}`;
               preferFast: true
             });
             const parsed = JSON.parse(cleanJsonText(raw));
-            const arr = Array.isArray(parsed.translations) ? parsed.translations : [];
+            const arr = Array.isArray(parsed.items) ? parsed.items : [];
             if (arr.length !== slice.length) throw new Error("Mismatch");
-            for (let j = 0; j < slice.length; j++) faOut[i + j] = String(arr[j] || "—").trim();
+            for (let j = 0; j < slice.length; j++) {
+              faOut[i + j] = String(arr[j]?.fa || "—").trim();
+              glossOut[i + j] = Array.isArray(arr[j]?.chunks) ? arr[j].chunks : null;
+            }
+            // Progressive save & render so user sees cards light up live batch-by-batch!
+            state.ytStudio.translations[id] = { engine: "gemini", lines: faOut.slice(), glosses: glossOut.slice() };
+            saveState();
+            renderYtCuesFeed();
           }
           usedGemini = faOut.some(Boolean);
         } catch (_) {
-          faOut.fill("");
+          if (!faOut.some(Boolean)) { faOut.fill(""); glossOut.fill(null); }
+          else usedGemini = true;
         }
       }
 
       if (!usedGemini) {
         for (let i = 0; i < enTexts.length; i += 4) {
           const batch = enTexts.slice(i, i + 4);
-          ytTranslateBtn.textContent = `⏳ ترجمه ${Math.min(i + 4, enTexts.length)} از ${enTexts.length}...`;
+          setTrLabel(`⏳ ترجمه ${Math.min(i + 4, enTexts.length)} از ${enTexts.length}...`);
           const res = await Promise.all(batch.map(s => lookupSentence(s).catch(() => "")));
           batch.forEach((_, j) => { faOut[i + j] = res[j] || "—"; });
         }
+        state.ytStudio.translations[id] = { engine: "google", lines: faOut, glosses: glossOut };
+        saveState();
+        renderYtCuesFeed();
       }
 
-      state.ytStudio.translations[id] = { engine: usedGemini ? "gemini" : "google", lines: faOut };
       ytShowFa = true;
-      saveState();
-      renderYtCuesFeed();
+      ytShowGloss = true;
+      updateYtToggleButtonsUI();
       bumpStreak();
-      showToast(usedGemini ? "✅ ترجمه هوشمند و اصطلاح‌شناس آماده شد!" : "✅ ترجمه خط‌به‌خط آماده شد!");
+      showToast(usedGemini ? "✅ ترجمه هوشمند + معنی زیر هر کلمه آماده شد!" : "✅ ترجمه خط‌به‌خط آماده شد!");
     } catch (err) {
       showToast(`❌ خطا در ترجمه: ${err.message}`);
     } finally {
       ytTranslating = false;
       ytTranslateBtn.disabled = false;
+      ytQuickTrBtn.disabled = false;
       ytTranslateBtn.textContent = "🧠 ترجمه هوشمند";
+      ytQuickTrBtn.textContent = "🧠 ترجمه هوشمند + معنی زیر هر کلمه (مثل اپ زبان)";
     }
-  };
+  }
+
+  ytTranslateBtn.onclick = runYtSmartTranslation;
+  ytQuickTrBtn.onclick = runYtSmartTranslation;
 
   // AI Key Idioms & Phrasal Verbs Extractor -> AnkiDroid
   function renderYtSavedVocabBox() {
@@ -3932,7 +4095,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v10_backup_${todayISO()}.json`;
+    a.download = `lingua_studio_v11_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("⬇ فایل پشتیبان دانلود شد");

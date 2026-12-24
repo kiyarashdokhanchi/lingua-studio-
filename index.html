@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lingua Studio v10 — استاد هوشمند زبان (Tactics، استودیو یوتیوب هماهنگ، آهنگ، Anki)</title>
+  <title>Lingua Studio v11 — استاد هوشمند زبان (Tactics، استودیو یوتیوب کلمه‌به‌کلمه، آهنگ، Anki)</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=10" />
+  <link rel="stylesheet" href="./style.css?v=11" />
 </head>
 <body>
   <!-- Sticky Top App Bar -->
@@ -19,7 +19,7 @@
     <div class="top-right">
       <div class="app-logo">
         <span class="logo-dot">🎧</span>
-        <span class="logo-text">Lingua Studio</span><span class="ver-tag">v10</span>
+        <span class="logo-text">Lingua Studio</span><span class="ver-tag">v11</span>
       </div>
       <span class="pill streak" id="streakPill">🔥 0 روز</span>
     </div>
@@ -162,14 +162,14 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: YOUTUBE INTERACTIVE SYNCED STUDIO (v10) ==================== -->
+    <!-- ==================== VIEW 2: YOUTUBE INTERACTIVE SYNCED STUDIO (v11) ==================== -->
     <section class="view" id="viewVideo">
       <!-- Home / Library Header & Collapsible Add-Video Composer -->
       <div class="card hero-card" id="ytHomeHeaderCard">
         <div class="row-between wrap gap-8">
           <div>
-            <h2 class="card-title">🎬 استودیو یوتیوب (هماهنگ + ترجمه)</h2>
-            <p class="muted-sm">لینک ویدیو + متن زیرنویس (Transcript) را بده تا عین اپ‌های حرفه‌ای، هماهنگ با ویدیو، خط‌به‌خط ترجمه و با لمس هر کلمه ذخیره در Anki شود</p>
+            <h2 class="card-title">🎬 استودیو یوتیوب (هماهنگ + کلمه‌به‌کلمه)</h2>
+            <p class="muted-sm">لینک ویدیو + متن زمان‌دار (با Timestamp) را بده تا ویدیو بالا ثابت بماند و جمله‌ها همراه با معنی زیر هر کلمه و ترجمه فارسی خودکار اسکرول بخورند</p>
           </div>
           <button class="btn primary sm" id="ytToggleAddFormBtn">➕ ویدیوی جدید</button>
         </div>
@@ -183,24 +183,24 @@
 
           <div class="setting-col">
             <label>۲. عنوان ویدیو (اختیاری — خالی بگذاری خودکار از یوتیوب می‌خواند):</label>
-            <input type="text" id="ytTitleInput" style="direction:ltr;" placeholder="مثلاً: Fireship - New AI Update" />
+            <input type="text" id="ytTitleInput" style="direction:ltr;" placeholder="مثلاً: TechLinked - Google broke the web" />
           </div>
 
           <div class="setting-col">
             <div class="row-between wrap gap-6">
-              <label>۳. متن زمان‌دار ویدیو (Transcript / SRT / VTT):</label>
-              <a class="mini-btn amber" href="https://tactiq.io/tools/youtube-transcript" target="_blank" rel="noopener noreferrer" title="در گوشی از این سایت رایگان با یک کلیک متن زمان‌دار یوتیوب را کپی کن">📋 کپی سریع زیرنویس در گوشی ↗</a>
+              <label>۳. متن زمان‌دار ویدیو (حتماً با Timestamp مثل 0:00):</label>
+              <a class="mini-btn amber" href="https://tactiq.io/tools/youtube-transcript" target="_blank" rel="noopener noreferrer">📋 گرفتن متن زمان‌دار ↗</a>
             </div>
-            <textarea id="ytTranscriptInput" rows="7" style="direction:ltr; font-family:Consolas,monospace; font-size:12px;" placeholder="0:00
-Hey everyone, welcome back!
-0:04
-Today we're going to carry out a big test...
+            <div class="muted-xs" style="color:#fde68a;">⚠️ نکته مهم در سایت Tactiq: حتماً تیک <b>Timestamps</b> را روشن کن (یا <b>Download .txt / .srt</b> بزن) تا زمان‌ها کنار متن کپی شوند و اسکرول خودکار دقیق کار کند.</div>
+            <textarea id="ytTranscriptInput" rows="7" style="direction:ltr; font-family:Consolas,monospace; font-size:12px;" placeholder="00:00:00.080 It seems today that all you see is...
+00:00:04.200 But where is that good old-fashioned tech news...
 
-(فرمت Show transcript یوتیوب، سایت Tactiq و فایل SRT/VTT همگی پشتیبانی می‌شوند)"></textarea>
+(فرمت Tactiq با Timestamp، بخش Show transcript یوتیوب و فایل SRT/VTT همگی پشتیبانی می‌شوند)"></textarea>
+            <div class="muted-xs" id="ytPasteDetectHint" style="display:none;"></div>
           </div>
 
           <label class="setting-row" style="padding:2px 0;">
-            <span class="muted-xs">✨ <b>ترکیب هوشمند به جملات کامل:</b> تکه‌های بریده‌بریده یوتیوب را به جملات خوانا تبدیل کند</span>
+            <span class="muted-xs">✨ <b>ترکیب هوشمند به جملات کامل:</b> تکه‌های کوتاه زیرنویس را به جملات خوانا ترکیب کند</span>
             <input type="checkbox" id="ytMergeSentencesOpt" checked />
           </label>
 
@@ -214,30 +214,14 @@ Today we're going to carry out a big test...
       <!-- Saved YouTube Videos Library -->
       <div id="ytLibraryWrap" class="stack-list"></div>
 
-      <!-- Active Synced YouTube Studio View -->
+      <!-- Active Split-Screen Immersive YouTube Studio (Fixed Top Video + Independent Scrollable Cards) -->
       <div class="yt-studio-wrap" id="ytStudioWrap" style="display:none;">
-        <!-- Sticky Top Bar + YouTube Player + Quick Controls -->
-        <div class="yt-sticky-shell pinned" id="ytStickyShell">
-          <div class="row-between wrap gap-6" style="margin-bottom:6px;">
-            <button class="btn sm" id="ytBackToLibBtn">→ کتابخانه ویدیوها</button>
-            <div class="row gap-6 wrap">
-              <button class="mini-btn" id="ytTogglePinBtn" title="ثابت نگه داشتن ویدیو بالای صفحه">📌 چسبان</button>
-              <button class="mini-btn" id="ytEditTranscriptBtn" title="ویرایش یا تغییر متن زیرنویس">✏️ متن</button>
-              <button class="mini-btn" id="ytToggleWatchedBtn">☐ دیدم</button>
-            </div>
-          </div>
-
-          <div class="yt-studio-title" id="ytStudioTitle">Video Title</div>
-
-          <!-- Responsive 16:9 YouTube Player Container -->
-          <div class="yt-player-frame" id="ytPlayerFrame">
-            <div id="ytPlayerMount"></div>
-          </div>
-
-          <!-- Compact Player Controls Strip -->
-          <div class="yt-ctrl-strip">
-            <button class="mini-btn" id="ytBack5Btn">-5s</button>
-            <button class="mini-btn" id="ytFwd5Btn">+5s</button>
+        <!-- Fixed Compact Top Area: Slim Bar + 16:9 Video + Collapsible Tools Drawer -->
+        <div class="yt-fixed-top" id="ytFixedTop">
+          <!-- Slim 1-Row Theater Header -->
+          <div class="yt-slim-bar">
+            <button class="yt-slim-btn" id="ytBackToLibBtn" title="بازگشت به کتابخانه">→</button>
+            <div class="yt-slim-title" id="ytStudioTitle">Video Title</div>
             <select id="ytSpeedSelect" class="yt-speed-select" title="سرعت پخش">
               <option value="0.75">0.75x</option>
               <option value="0.85">0.85x</option>
@@ -245,39 +229,61 @@ Today we're going to carry out a big test...
               <option value="1.15">1.15x</option>
               <option value="1.25">1.25x</option>
             </select>
-            <button class="mini-btn active-toggle" id="ytAutoScrollBtn" title="اسکرول خودکار روی جمله فعلی">📜 خودکار</button>
-            <button class="mini-btn active-toggle" id="ytShowFaBtn" title="نمایش/مخفی ترجمه فارسی">👁 ترجمه</button>
-            <button class="mini-btn" id="ytLoopCueBtn" title="تکرار مداوم جمله فعلی">🔁 تکرار</button>
+            <button class="yt-slim-btn active-toggle" id="ytShowGlossBtn" title="نمایش/مخفی معنی زیر هر کلمه">🔤</button>
+            <button class="yt-slim-btn active-toggle" id="ytShowFaBtn" title="نمایش/مخفی ترجمه کل جمله">👁</button>
+            <button class="yt-slim-btn" id="ytToolsToggleBtn" title="ابزارهای ترجمه، هماهنگی، اصطلاحات و آزمون">🧰</button>
           </div>
 
-          <!-- Fine Sync Offset Row -->
-          <div class="row-between wrap gap-6" style="margin-top:5px;">
-            <span class="muted-xs" id="ytCueProgressMeta">جمله 0 از 0</span>
+          <!-- Compact Responsive 16:9 YouTube Player -->
+          <div class="yt-player-frame" id="ytPlayerFrame">
+            <div id="ytPlayerMount"></div>
+          </div>
+
+          <!-- No-Timestamp Warning Banner (shown ONLY if user pasted plain text without 0:00 timestamps) -->
+          <div class="yt-no-ts-banner" id="ytNoTsBanner" style="display:none;">
+            <span>⚠️ این متن زمان (0:00) ندارد و اسکرول خودکار خاموش است.</span>
             <div class="row gap-6">
-              <span class="muted-xs">هماهنگی: <b id="ytOffsetVal" style="direction:ltr; display:inline-block;">0.0s</b></span>
-              <button class="mini-btn" id="ytOffsetMinusBtn">-0.5s</button>
-              <button class="mini-btn" id="ytOffsetResetBtn">0</button>
-              <button class="mini-btn" id="ytOffsetPlusBtn">+0.5s</button>
+              <button class="mini-btn amber" id="ytEstimateTsBtn">⏱ تخمین زمان خودکار</button>
+              <button class="mini-btn" id="ytFixPasteTsBtn">✏️ پیست متن زمان‌دار</button>
             </div>
           </div>
-        </div>
 
-        <!-- AI Study Actions for Active Video -->
-        <div class="card" style="padding:10px 12px; gap:8px;">
-          <div class="action-grid-3">
-            <button class="btn amber full" id="ytTranslateBtn">🧠 ترجمه هوشمند</button>
-            <button class="btn green full" id="ytExtractVocabBtn">✨ اصطلاحات (Anki)</button>
-            <button class="btn purple full" id="ytQuizBtn">🎯 آزمون (Quiz)</button>
+          <!-- Quick 1-Tap Translate CTA (shown only before translation exists) -->
+          <div class="yt-quick-tr-bar" id="ytQuickTrBar" style="display:none;">
+            <button class="btn amber sm full" id="ytQuickTrBtn">🧠 ترجمه هوشمند + معنی زیر هر کلمه (مثل اپ زبان)</button>
           </div>
-          <div class="tap-hint" id="ytStudioHint">💡 روی هر <b>کلمه</b> بزن تا ویدیو مکث شود و معنی اصطلاح در جمله + ذخیره در Anki باز شود • روی دکمه <b>▶</b> هر کارت بزن تا ویدیو بپرد همان ثانیه.</div>
+
+          <!-- Collapsible Tools Drawer (tucked away cleanly so cards have maximum screen height!) -->
+          <div class="yt-tools-drawer" id="ytToolsDrawer" style="display:none;">
+            <div class="action-grid-3">
+              <button class="btn sm amber full" id="ytTranslateBtn">🧠 ترجمه هوشمند</button>
+              <button class="btn sm green full" id="ytExtractVocabBtn">✨ اصطلاحات (Anki)</button>
+              <button class="btn sm purple full" id="ytQuizBtn">🎯 آزمون (Quiz)</button>
+            </div>
+            <div class="yt-ctrl-strip">
+              <button class="mini-btn" id="ytBack5Btn">-5s</button>
+              <button class="mini-btn" id="ytFwd5Btn">+5s</button>
+              <button class="mini-btn active-toggle" id="ytAutoScrollBtn">📜 خودکار</button>
+              <button class="mini-btn" id="ytLoopCueBtn">🔁 تکرار</button>
+              <button class="mini-btn" id="ytEditTranscriptBtn">✏️ ویرایش متن</button>
+              <button class="mini-btn" id="ytToggleWatchedBtn">☐ دیدم</button>
+            </div>
+            <div class="row-between wrap gap-6">
+              <span class="muted-xs" id="ytCueProgressMeta">جمله 0 از 0</span>
+              <div class="row gap-6">
+                <span class="muted-xs">هماهنگی: <b id="ytOffsetVal" style="direction:ltr; display:inline-block;">0.0s</b></span>
+                <button class="mini-btn" id="ytOffsetMinusBtn">-0.5s</button>
+                <button class="mini-btn" id="ytOffsetResetBtn">0</button>
+                <button class="mini-btn" id="ytOffsetPlusBtn">+0.5s</button>
+              </div>
+            </div>
+            <div class="ai-output-box" id="ytVocabOutputBox"></div>
+            <div class="ai-output-box" id="ytQuizOutputBox"></div>
+          </div>
         </div>
 
-        <!-- AI Vocab & Quiz Output Containers -->
-        <div class="ai-output-box" id="ytVocabOutputBox"></div>
-        <div class="ai-output-box" id="ytQuizOutputBox"></div>
-
-        <!-- Interactive Synced Sentence Cards Feed -->
-        <div class="yt-cues-feed" id="ytCuesFeed"></div>
+        <!-- Independent Full-Height Scrollable Transcript Deck -->
+        <div class="yt-cues-scroll" id="ytCuesFeed"></div>
       </div>
     </section>
 
@@ -513,7 +519,7 @@ Today we're going to carry out a big test...
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="row-between">
-        <h3>⚙️ تنظیمات Lingua Studio v10</h3>
+        <h3>⚙️ تنظیمات Lingua Studio v11</h3>
         <button class="icon-btn" id="closeSettingsBtn">✕</button>
       </div>
 
@@ -576,6 +582,6 @@ Today we're going to carry out a big test...
 
   <div class="toast" id="toast"></div>
 
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

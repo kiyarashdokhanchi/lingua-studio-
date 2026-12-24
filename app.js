@@ -111,8 +111,8 @@
   };
 
   // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v11";
-  const LEGACY_KEYS = ["lingua_studio_pwa_state_v10", "lingua_studio_pwa_state_v9", "lingua_studio_pwa_state_v8", "lingua_studio_pwa_state_v7", "lingua_studio_pwa_state_v6", "lingua_studio_pwa_state_v5", "lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
+  const STORAGE_KEY = "lingua_studio_pwa_state_v12";
+  const LEGACY_KEYS = ["lingua_studio_pwa_state_v11", "lingua_studio_pwa_state_v10", "lingua_studio_pwa_state_v9", "lingua_studio_pwa_state_v8", "lingua_studio_pwa_state_v7", "lingua_studio_pwa_state_v6", "lingua_studio_pwa_state_v5", "lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
 
   const DEFAULT_STATE = {
     settings: {
@@ -2367,7 +2367,12 @@ Return ONLY valid JSON:
 
   function scrollYtCardToCenter(card) {
     if (!card || !ytCuesFeed) return;
-    const targetTop = Math.max(0, card.offsetTop - (ytCuesFeed.clientHeight / 2) + (card.offsetHeight / 2));
+    const feedRect = ytCuesFeed.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const relTop = cardRect.top - feedRect.top;
+    // Dock active card cleanly near the top (10px under the video) so it NEVER scrolls off-screen,
+    // even for long multi-line sentences, while keeping the next sentence visible below it!
+    const targetTop = Math.max(0, ytCuesFeed.scrollTop + relTop - 10);
     ytCuesFeed.scrollTo({ top: targetTop, behavior: "smooth" });
   }
 
@@ -2421,6 +2426,7 @@ Return ONLY valid JSON:
     if (!activeYtVideo) return;
     const cue = activeYtVideo.cues?.[idx];
     if (!cue) return;
+    ytUserScrollUntil = 0;
     ytActiveCueIdx = idx;
     highlightActiveYtCue(idx, true);
     if (cue.start === null) return;
@@ -4095,7 +4101,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v11_backup_${todayISO()}.json`;
+    a.download = `lingua_studio_v12_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("⬇ فایل پشتیبان دانلود شد");

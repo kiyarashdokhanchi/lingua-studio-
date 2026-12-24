@@ -1340,7 +1340,7 @@ input[type="text"], textarea, .form-select {
 /* ====== v11 Additions: Immersive Split-Screen YouTube Theater + Interlinear Gloss Cards ====== */
 .main-views.yt-theater-mode {
   overflow: hidden !important;
-  padding: 0 !important;
+  padding: 0 0 calc(62px + var(--safe-bottom)) 0 !important;
   display: flex;
   flex-direction: column;
 }
@@ -1502,11 +1502,12 @@ input[type="text"], textarea, .form-select {
 
 /* Independent Dedicated Scrollable Transcript Viewport */
 .yt-cues-scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 12px calc(92px + var(--safe-bottom));
+  padding: 10px 12px 42vh;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1515,11 +1516,17 @@ input[type="text"], textarea, .form-select {
 .yt-cues-scroll.hide-fa .yt-cue-fa {
   display: none;
 }
-.yt-cues-scroll.hide-gloss .yt-gloss-fa {
-  display: none;
-}
+.yt-cues-scroll.hide-gloss .yt-gloss-fa,
 .yt-cues-scroll.hide-gloss .yt-gloss-bar {
   display: none;
+}
+.yt-cues-scroll.hide-gloss .yt-cue-en.has-gloss {
+  gap: 2px 4px;
+  line-height: 1.55;
+}
+.yt-cues-scroll.hide-gloss .yt-gloss-tok {
+  padding: 1px 3px;
+  border-radius: 5px;
 }
 
 /* Immersive Language-App Style Cards (matching screenshot design!) */

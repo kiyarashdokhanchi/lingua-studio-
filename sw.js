@@ -1,9 +1,9 @@
-const CACHE_NAME = "lingua-studio-pwa-v12";
+const CACHE_NAME = "lingua-studio-pwa-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=12",
-  "./app.js?v=12",
+  "./style.css?v=6",
+  "./app.js?v=6",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"

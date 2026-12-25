@@ -1,10 +1,11 @@
 /* ==========================================================================
-   Lingua Studio v2 PWA — Android & Desktop Language Trainer
-   1. Tactics for Listening (Complete Vocab Index DB + PDF/Photo Import +
-      Page Photo Correction + Mandatory 10-Q Multi-Skill Mastery Exam)
-   2. YouTube Interactive Synced Studio (Manual Transcript + Smart Sentence Merge + Idiom Translation)
-   3. Songs (Full Local MP3 + Auto Synced Bilingual Lyrics)
-   4. Unified AnkiDroid Deck (Meaning + Example + Persian Example + #tags column:3)
+   Lingua Studio v6 PWA — Mobile & GitHub Pages Interactive Language Studio
+   1. Tactics for Listening: Page-by-Page Interactive Classroom (Photos + MP3)
+      + Weekly 4-Unit Mastery Exam + Pencil Worksheet Checker
+   2. Basic Grammar in Use (113 Units): Interactive Teaching (A/B/C) + Exercises
+   3. Spaced Practice Studio (SM-2): Separate Tactics (Dictation + Word-in-Sentence)
+      & Grammar (Fix + Build) Decks
+   4. News in Levels, Songs (MP3 + Synced LRC), Movies & AnkiDroid Export
    ========================================================================== */
 
 (() => {
@@ -110,95 +111,443 @@
     expanding: {}
   };
 
-  // ====== Persistent State (localStorage) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v12";
-  const LEGACY_KEYS = ["lingua_studio_pwa_state_v11", "lingua_studio_pwa_state_v10", "lingua_studio_pwa_state_v9", "lingua_studio_pwa_state_v8", "lingua_studio_pwa_state_v7", "lingua_studio_pwa_state_v6", "lingua_studio_pwa_state_v5", "lingua_studio_pwa_state_v4", "lingua_studio_pwa_state_v3", "lingua_studio_pwa_state_v2", "lingua_studio_pwa_state_v1"];
+  // ====== Built-in News in Levels 3-Level Starter Library (All Categories) ======
+  const BUILTIN_NIL_ARTICLES = [
+    {
+      id: "nil_salmon",
+      title: "Eating salmon hurts the planet",
+      category: "nature",
+      date: "Dec 17, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "Many people in Europe eat salmon. Most salmon comes from fish farms today. There are not many wild salmon now.",
+            "Norway sells a lot of salmon to Europe. Fish farms help save wild fish. However, fish farms also make new problems.",
+            "Farmers keep salmon in big cages in the sea. Waste goes into the water. The water gets dirty. Fish live very close together, so they get sick easily.",
+            "Farmers use chemicals to help the sick fish. Some animal groups say this is bad for the fish and bad for nature. Special labels help people buy better fish."
+          ],
+          difficultWords: [
+            { word: "wild", def: "living in nature, not on a farm" },
+            { word: "cages", def: "boxes made of wire or net to keep animals in" },
+            { word: "waste", def: "unwanted dirty material" },
+            { word: "chemicals", def: "substances used in science or farming" },
+            { word: "labels", def: "small pieces of paper giving information about a product" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "Salmon is a very common fish in Europe, but there are fewer wild salmon today. Because of this, most salmon comes from fish farms in other countries.",
+            "Norway sells the largest amount to the EU. Fish farming helps stop catching too many fish, but it also creates new problems.",
+            "Many farms keep salmon in open sea cages. Waste and chemicals go into the water and harm the environment. Fish often live very close together, so diseases spread fast. It hurts the fish, and farmers must use chemicals to solve the problems.",
+            "Animal groups say this causes pain and stress for salmon. Some farms follow better rules and use special labels. These labels help people choose better fish, but experts say they do not always stop problems at every farm."
+          ],
+          difficultWords: [
+            { word: "common", def: "happening often or found in many places" },
+            { word: "amount", def: "how much of something there is" },
+            { word: "environment", def: "the natural world around us" },
+            { word: "diseases", def: "illnesses affecting people, animals, or plants" },
+            { word: "labels", def: "tags on products showing quality or origin" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "Although salmon remains one of the most popular seafood choices across Europe, wild populations have declined sharply, leaving consumers heavily reliant on industrial aquaculture.",
+            "Norway supplies the majority of farmed salmon to the European Union. While aquaculture reduces direct pressure on wild fish stocks, environmentalists warn that intensive farming introduces serious ecological costs.",
+            "Most facilities raise thousands of fish inside crowded open-net sea pens, allowing untreated waste, excess feed, and chemical treatments to leak directly into surrounding coastal ecosystems. High stocking density also accelerates the spread of parasites and infectious diseases.",
+            "Welfare organizations argue that these conditions cause chronic stress and suffering. Certification labels aim to guide shoppers toward more responsible producers, yet researchers caution that independent monitoring still varies widely from farm to farm."
+          ],
+          difficultWords: [
+            { word: "aquaculture", def: "the commercial farming of fish and marine organisms" },
+            { word: "ecological", def: "relating to living organisms and their environment" },
+            { word: "parasites", def: "organisms that live on or in another organism and harm it" },
+            { word: "chronic", def: "continuing for a long time" },
+            { word: "certification", def: "official proof that a product meets specific standards" }
+          ]
+        }
+      }
+    },
+    {
+      id: "nil_taiwan_recycling",
+      title: "Taiwan is good at recycling",
+      category: "news",
+      date: "Dec 16, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "Taiwan is a small island with many people. Years ago, the island had a big trash problem. Streets had a lot of garbage.",
+            "Today, Taiwan is one of the best places in the world for recycling. Yellow trash trucks drive through cities and play music.",
+            "When people hear the music, they bring their trash outside. They put plastic, paper, glass, and food into different bags. People must pay for special trash bags, so they try to make less trash."
+          ],
+          difficultWords: [
+            { word: "island", def: "land with water all around it" },
+            { word: "garbage", def: "things you throw away; trash" },
+            { word: "recycling", def: "using old materials again to make new things" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "Thirty years ago, Taiwan struggled with huge mountains of waste because the island has limited space and a large population.",
+            "Today, Taiwan recycles more than half of its household waste. Instead of leaving bins on the street, residents wait for bright yellow trucks that play classical music every evening.",
+            "Neighbors come outside together and sort paper, plastic, metal, and kitchen scraps directly into separate vehicles. Because families pay per bag for non-recyclable trash, almost everyone tries to reduce waste."
+          ],
+          difficultWords: [
+            { word: "struggled", def: "tried very hard to deal with a difficult problem" },
+            { word: "residents", def: "people who live in a particular place" },
+            { word: "scraps", def: "small leftover pieces of food" },
+            { word: "reduce", def: "make smaller or less in amount" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "Once nicknamed 'Garbage Island' due to overflowing landfills, Taiwan has transformed itself into a global benchmark for municipal waste management.",
+            "Rather than relying on curbside dumpsters, cities deploy musical garbage trucks on strict evening schedules, turning waste disposal into a surprisingly social neighborhood ritual.",
+            "Residents separate compost, plastics, metals, and paper on the spot, while a pay-as-you-throw fee structure for residual trash gives households a direct financial incentive to minimize waste."
+          ],
+          difficultWords: [
+            { word: "landfills", def: "large areas where waste is buried under the ground" },
+            { word: "benchmark", def: "a standard against which other things are measured" },
+            { word: "incentive", def: "something that encourages a person to take action" },
+            { word: "residual", def: "remaining after the main part has been removed" }
+          ]
+        }
+      }
+    },
+    {
+      id: "nil_ancient_library",
+      title: "Scientists read ancient burned scrolls",
+      category: "history",
+      date: "Dec 14, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "Almost two thousand years ago, a volcano destroyed a Roman town in Italy. Hot ash covered a library full of paper scrolls.",
+            "The scrolls burned and became hard like black coal. If people tried to open them, the scrolls broke into tiny pieces.",
+            "Now, young scientists use special X-ray machines and artificial intelligence to look inside the closed scrolls. They read hidden Greek words for the first time in history."
+          ],
+          difficultWords: [
+            { word: "volcano", def: "a mountain that sends out hot rock and ash" },
+            { word: "scrolls", def: "long rolls of paper used for writing in ancient times" },
+            { word: "coal", def: "a hard black substance produced by burning" },
+            { word: "hidden", def: "not easy to see or find" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "When Mount Vesuvius erupted in 79 AD, intense heat buried an ancient villa in Herculaneum and turned hundreds of papyrus scrolls into fragile carbonized lumps.",
+            "For centuries, scholars could not unroll the scrolls without destroying them. Recently, researchers scanned the scrolls using powerful 3D X-rays and trained AI models to detect faint traces of ancient ink.",
+            "The decoded passages discuss Greek philosophy, music, and happiness. Historians believe hundreds of lost classical books could soon be recovered without ever touching the fragile papyrus."
+          ],
+          difficultWords: [
+            { word: "erupted", def: "exploded and threw out lava and ash" },
+            { word: "fragile", def: "easily broken or damaged" },
+            { word: "scholars", def: "experts who study a particular subject deeply" },
+            { word: "decoded", def: "converted hidden or difficult text into readable language" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "Buried during the catastrophic 79 AD eruption of Mount Vesuvius, the Herculaneum papyri survived only as brittle, carbonized cylinders that crumbled whenever archaeologists attempted to unroll them.",
+            "By combining high-resolution particle-accelerator tomography with machine-learning algorithms trained to spot microscopic ink-induced texture shifts, an international team has virtually unwrapped several scrolls.",
+            "The newly legible columns reveal philosophical essays on pleasure and perception, raising hopes that an entire lost library of antiquity may finally be salvaged digitally."
+          ],
+          difficultWords: [
+            { word: "catastrophic", def: "causing sudden, extreme damage or disaster" },
+            { word: "brittle", def: "hard but easily cracked or shattered" },
+            { word: "legible", def: "clear enough to be read" },
+            { word: "salvaged", def: "rescued from loss or destruction" }
+          ]
+        }
+      }
+    },
+    {
+      id: "nil_sleep_brain",
+      title: "Why short naps boost memory",
+      category: "interesting",
+      date: "Dec 12, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "Many students feel tired in the afternoon. A short sleep during the day is called a nap. Scientists studied how naps help the brain.",
+            "They found that a twenty-minute nap helps people remember new words and facts. After a short nap, people also make fewer mistakes.",
+            "However, sleeping for more than one hour in the afternoon can make you feel heavy and slow. Experts say early afternoon is the best time for a quick rest."
+          ],
+          difficultWords: [
+            { word: "nap", def: "a short sleep during the day" },
+            { word: "boost", def: "help something increase or improve" },
+            { word: "mistakes", def: "things done wrongly" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "A growing number of brain studies show that taking a brief twenty-minute nap in the early afternoon can dramatically improve focus and memory retention.",
+            "During light sleep, the brain clears temporary clutter and strengthens fresh connections from morning study sessions. Participants who napped scored higher on memory tests than those who drank extra coffee.",
+            "Sleep researchers warn that naps longer than forty minutes push the brain into deep sleep, causing grogginess upon waking and making it harder to fall asleep at night."
+          ],
+          difficultWords: [
+            { word: "retention", def: "the ability to keep information in memory" },
+            { word: "clutter", def: "unnecessary mess or extra information" },
+            { word: "grogginess", def: "a weak, sleepy feeling after waking up" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "Cognitive neuroscientists increasingly agree that a strategic twenty-minute 'power nap' outperforms caffeine when it comes to consolidating newly acquired skills and vocabulary.",
+            "Electroencephalogram scans reveal bursts of neural activity called sleep spindles during stage-two light sleep, which help transfer fragile short-term memories into more durable cortical storage.",
+            "To avoid sleep inertia—the disoriented sluggishness triggered by waking from slow-wave deep sleep—specialists recommend setting an alarm for twenty to twenty-five minutes before 3 p.m."
+          ],
+          difficultWords: [
+            { word: "consolidating", def: "making memories or knowledge stronger and more permanent" },
+            { word: "durable", def: "able to last a long time" },
+            { word: "inertia", def: "a lack of energy or slowness to get moving" }
+          ]
+        }
+      }
+    },
+    {
+      id: "nil_marathon_shoes",
+      title: "Smart shoes break running records",
+      category: "sport",
+      date: "Dec 10, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "Running records are falling very fast around the world. Athletes train very hard, but their shoes are also changing.",
+            "New running shoes use light foam and a thin carbon plate inside. When a runner hits the ground, the shoe pushes energy back like a spring.",
+            "Some fans say the shoes make races exciting. Other people ask if it is fair to compare new runners with athletes from twenty years ago."
+          ],
+          difficultWords: [
+            { word: "athletes", def: "people who train and compete in sports" },
+            { word: "foam", def: "a light soft material full of tiny air bubbles" },
+            { word: "spring", def: "a bent piece of metal or material that bounces back" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "Over the past few years, marathon runners have broken dozens of national and world records. Sports engineers credit a major breakthrough in footwear design called 'super shoes'.",
+            "These shoes combine ultra-light resilient foam with a curved carbon-fiber plate that reduces muscle fatigue and returns energy on every stride. Studies estimate they improve running efficiency by roughly four percent.",
+            "Track officials now enforce strict rules on sole thickness so that technology assists athletes without turning distance running into an unfair equipment race."
+          ],
+          difficultWords: [
+            { word: "breakthrough", def: "an important sudden discovery or improvement" },
+            { word: "fatigue", def: "extreme physical tiredness" },
+            { word: "stride", def: "a single long step while running" },
+            { word: "enforce", def: "make sure rules are followed" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "A wave of unprecedented times across elite distance running has sparked intense debate over where human athleticism ends and materials engineering begins.",
+            "Modern carbon-plated racing shoes pair high-rebound polyether foam with a rigid lever mechanism that minimizes energy loss at the ankle joint and delays neuromuscular breakdown over forty-two kilometers.",
+            "In response, World Athletics capped midsole stack height at forty millimeters and banned prototype models unavailable to the general public, seeking to preserve competitive integrity."
+          ],
+          difficultWords: [
+            { word: "unprecedented", def: "never having happened or existed before" },
+            { word: "rebound", def: "bouncing back quickly after impact" },
+            { word: "integrity", def: "fairness and honesty in competition" }
+          ]
+        }
+      }
+    },
+    {
+      id: "nil_cat_stationmaster",
+      title: "A cat saves a small train station",
+      category: "funny",
+      date: "Dec 08, 2026",
+      image: "",
+      levels: {
+        "1": {
+          paragraphs: [
+            "A small train station in Japan was almost empty. Very few people used the trains, and the railway company was losing money.",
+            "A friendly calico cat named Tama lived near the station. The company gave her a small hat and made her the official stationmaster.",
+            "Soon, thousands of tourists came from all over the world just to see Tama. The cat saved the train line and brought millions of dollars to the small town."
+          ],
+          difficultWords: [
+            { word: "empty", def: "having nobody or nothing inside" },
+            { word: "tourists", def: "people who travel to visit places for fun" },
+            { word: "official", def: "formally approved by an organization" }
+          ]
+        },
+        "2": {
+          paragraphs: [
+            "Facing bankruptcy on a rural railway line in Wakayama, Japan, local transit managers tried an unusual rescue plan: they appointed a stray cat named Tama as honorary stationmaster.",
+            "Dressed in a tiny custom-made cap, Tama greeted passengers calmly from her ticket booth. Photos of the cat quickly went viral, attracting tens of thousands of visitors to the quiet countryside.",
+            "Economists later estimated that Tama's fame boosted local tourism revenue by over ten million dollars, keeping the railway alive and inspiring a line of successor stationmaster cats."
+          ],
+          difficultWords: [
+            { word: "bankruptcy", def: "a state of not having enough money to pay debts" },
+            { word: "stray", def: "a homeless animal living on the streets" },
+            { word: "revenue", def: "money earned by a business or region" },
+            { word: "successor", def: "someone who takes a job after the previous one" }
+          ]
+        },
+        "3": {
+          paragraphs: [
+            "When declining rural ridership pushed Wakayama's Kishigawa railway to the brink of closure, executives opted for a whimsical marketing gamble by naming a resident calico cat, Tama, as stationmaster.",
+            "Equipped with a miniature peaked cap and compensated solely in cat food, Tama became an international media sensation, transforming a struggling commuter stop into a thriving pilgrimage site.",
+            "Analysts credited the feline official with generating more than a billion yen in regional economic impact—proving that unconventional branding can sometimes rescue even endangered public infrastructure."
+          ],
+          difficultWords: [
+            { word: "whimsical", def: "playfully unusual or amusing" },
+            { word: "compensated", def: "paid for work or services" },
+            { word: "pilgrimage", def: "a special journey made to a famous or beloved place" }
+          ]
+        }
+      }
+    }
+  ];
+
+
+  // ====== Official Basic Grammar in Use (113 Units — A1 to A2) ======
+  const BASIC_GRAMMAR_SYLLABUS = [
+    "am/is/are", "am/is/are (questions)", "I am doing (present continuous)", "are you doing? (present continuous questions)",
+    "I do/work/like (simple present)", "I don't... (simple present negative)", "Do you...? (simple present questions)",
+    "I am doing and I do (present continuous vs simple present)", "I have... and I've got...",
+    "was/were", "worked/got/went (simple past)", "I didn't... Did you...? (simple past negative & questions)",
+    "I was doing (past continuous)", "I was doing and I did (past continuous vs simple past)",
+    "I used to...", "Have you ever...? (present perfect 1)", "How long have you...? (present perfect 2)",
+    "for / since / ago", "I have done and I did (present perfect vs simple past 1)", "just / already / yet (present perfect vs simple past 2)",
+    "is done / was done (passive 1)", "is being done / has been done (passive 2)", "be/have/do in present and past tenses",
+    "Regular and irregular verbs", "What are you doing tomorrow?", "I'm going to...", "will (1)", "will (2)",
+    "might", "can and could", "must", "should", "I have to...", "Would you like...? I'd like...",
+    "Do this! Don't do that! Let's do this!", "there is / there are", "there was/were, there has/have been, there will be",
+    "It...", "I am, I don't, etc.", "You have? Have you? You are? Are you?", "too/either, so am I / neither do I",
+    "isn't, haven't, don't, etc. (negatives)", "is it...? have you...? do they...? (questions 1)",
+    "Who saw you? Who did you see? (questions 2)", "Who is she talking to? What is it like? (questions 3)",
+    "What...? Which...? How...? (questions 4)", "How long does it take...?", "Do you know where...? I don't know what...",
+    "She said that... He told me that...", "work/working, go/going, do/doing", "to... (I want to do) and -ing (I enjoy doing)",
+    "I want you to... I told you to...", "I went to the store to...", "go to... go on... go for... go -ing",
+    "get", "do and make", "have", "I/me, he/him, they/them, etc.", "my/his/their, etc.", "Whose is this? It's mine/yours/hers",
+    "I/me/my/mine", "myself/yourself/themselves, etc.", "-'s (Kate's camera / my brother's car)", "a/an...",
+    "train(s), bus(es) (singular and plural)", "a bottle / some water (countable/uncountable 1)",
+    "a cake / some cake / some cakes (countable/uncountable 2)", "a/an and the", "the...",
+    "go to work / go home / go to the movies", "I like music / I hate exams", "the... (names of places)",
+    "this/that/these/those", "one/ones", "some and any", "not + any / no / none", "not + anybody / anyone / anything / nobody / no one / nothing",
+    "somebody / anything / nowhere, etc.", "every and all", "all / most / some / any / no / none", "both / either / neither",
+    "a lot / much / many", "(a) little / (a) few", "old/nice/interesting (adjectives)", "quickly/badly/suddenly (adverbs)",
+    "old/older, expensive/more expensive", "older than... more expensive than...", "not as... as", "the oldest / the most expensive",
+    "enough", "too", "He speaks English very well (word order 1)", "always/usually/often (word order 2)",
+    "still / yet / already", "Give me that book! Give it to me!", "and / but / or / so / because", "When...",
+    "If we go... If you see...", "If I had... If we went...", "a person who... a thing that/which... (relative clauses 1)",
+    "the people we met / the hotel you stayed at (relative clauses 2)", "at 8:00 / on Monday / in April",
+    "from... to / until / since / for", "before / after / during / while", "in / at / on (places 1)",
+    "in / at / on (places 2)", "to / in / at (places 3)", "on / under / behind (prepositions)", "up / over / through (prepositions)",
+    "on / at / by / with / about", "afraid of... / good at... (adjective + preposition)", "go in / fall off / run away (phrasal verbs 1)",
+    "put on your shoes / put your shoes on (phrasal verbs 2)"
+  ];
+
+
+  // ====== Persistent State (localStorage, seamless migration from v5..v1) ======
+  const STORAGE_KEY = "lingua_studio_pwa_state_v6";
+  const LEGACY_KEYS = [
+    "lingua_studio_pwa_state_v5",
+    "lingua_studio_pwa_state_v4",
+    "lingua_studio_pwa_state_v3",
+    "lingua_studio_pwa_state_v2",
+    "lingua_studio_pwa_state_v1"
+  ];
 
   const DEFAULT_STATE = {
     settings: {
       level: "A2",
-      tacticsExamLock: true,
-      tacticsDailyLock: false,
+      weeklyGoal: 4,
       ankiIncludeTags: true,
       geminiKeys: ""
     },
-    stats: { streak: 0, lastStudyDate: "" },
+    stats: {
+      streak: 0,
+      lastStudyDate: "",
+      todayPracticeDate: "",
+      todayPracticeCount: 0,
+      tacticsWeekKey: "",
+      tacticsWeekUnits: []
+    },
     tactics: {
       volume: "basic",
       activeUnit: 1,
-      startDate: todayISO(),
-      extraUnlockedDays: 0,
-      completed: {},     // "basic_1": true
-      examScores: {},    // "basic_1": 90
-      exams: {},         // "basic_1": { questions: [...] }
+      completed: {},
+      completedOrder: [],
+      examScores: {},
+      exams: {},
       vocabDb: JSON.parse(JSON.stringify(DEFAULT_VOCAB_DB)),
-      lessons: {},       // "basic_1": { overview, vocab: [{phrase, meaningFa, example, exampleFa}], listeningTraps, transcriptOrGuide }
-      photoCorrections: {}, // photoId: { summaryFa, corrections, pageFlashcards }
+      classes: {},
+      worksheetResults: {},
       chats: {},
-      tracksMeta: {},    // "basic_1": [{ id, name, type, size }]
-      photosMeta: {}     // "basic_1": [{ id, name }]
+      tracksMeta: {},
+      photosMeta: {}
     },
-    ytStudio: {
-      library: [],               // [{ id, videoId, url, title, channel, rawTranscript, mergeSentences, cues: [{start, end, text}], syncOffset, addedAt }]
-      translations: {},          // id -> { engine: "gemini"|"google", lines: [fa...] }
-      vocabs: {},                // id -> [{ phrase, meaningFa, example, exampleFa }]
-      quizzes: {},               // id -> { questions: [...] }
-      watchedMap: {}             // id -> true
+    grammar: {
+      activeUnit: 1,
+      completed: {},
+      classes: {},
+      chats: {},
+      photosMeta: {}
+    },
+    practice: [],
+    news: {
+      category: "all",
+      userArticles: [],
+      translations: {},
+      quizzes: {}
     },
     songs: { library: [], activeSongId: "", analyses: {}, lineTranslations: {} },
-    anki: []             // [{ id, front, back, example, exampleFa, source, tag, savedAt }]
+    anki: []
   };
 
   let state = loadState();
 
-  // Runtime vars
+  // Runtime variables
   let deferredInstallPrompt = null;
   let activeTrackId = "";
   let activeTrackBlob = null;
-  let activePhotoId = "";
-  let activePhotoDataUrl = "";
+  let tacticsPhotoDataCache = new Map();
+  let grammarPhotoDataCache = new Map();
+  let worksheetTempDataUrl = "";
   let loopPointA = null;
   let loopPointB = null;
+  let tacticsBuildingClass = false;
+  let tacticsGradingStep = false;
+  let grammarBuildingClass = false;
+  let grammarGradingStep = false;
 
   // Exam modal runtime
+  let currentExamKey = "";
+  let currentExamMode = "unit";
   let currentExamData = null;
   let currentExamSelections = {};
   let currentExamSubmitted = false;
 
-  // YouTube Studio runtime
-  let activeYtVideo = null;
-  let ytEditingId = "";
-  let ytPlayer = null;
-  let ytPlayerReady = false;
-  let ytPollTimer = null;
-  let ytActiveCueIdx = -1;
-  let ytLoopCueIdx = -1;
-  let ytAutoScroll = true;
-  let ytShowFa = true;
-  let ytShowGloss = true;
-  let ytToolsOpen = false;
-  let ytUserScrollUntil = 0;
-  let ytTranslating = false;
-  let ytApiPromise = null;
+  // Spaced Practice Studio runtime
+  let activePracticeDeck = "tactics";
+  let activePracticeSubFilter = "all";
+  let practiceFreeReview = false;
+  let practicePinnedId = "";
+  let practiceRevealedId = "";
+  let practiceEvalResult = null;
+  let practiceCheckingAI = false;
 
-  // Songs & Anki runtime
+  // News / Songs / Movies / Anki runtime
+  let allNewsArticles = [];
+  let activeNewsArticle = null;
+  let activeNewsLevel = "2";
   let currentSong = null;
   let currentSongLineIdx = -1;
+  let movieCues = [];
+  let movieFileName = "";
+  let currentMovieCueIdx = -1;
   let ankiFilterSrc = "all";
 
-  // Bottom Sheet Smart Context / Idiom Lookup runtime
+  // Bottom Sheet Word Lookup runtime
   let sheetCurrentWord = "";
   let sheetCurrentContext = "";
   let sheetCurrentSource = "news";
   let sheetCurrentTag = "Lingua::General";
-  let sheetSentenceTokens = [];
-  let sheetAnchorIdx = -1;
-  let sheetStartIdx = -1;
-  let sheetEndIdx = -1;
-  let sheetLookupSeq = 0;
   const wordCache = new Map();
   const sentenceCache = new Map();
-  const aiPhraseCache = new Map();
 
   // ====== IndexedDB for Persistent MP3 & Photos ======
   const IDB_NAME = "LinguaStudioMediaDB_v2";
@@ -255,6 +604,13 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  function currentWeekKey() {
+    const d = new Date();
+    const jan1 = new Date(d.getFullYear(), 0, 1);
+    const week = Math.ceil((((d - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+    return `${d.getFullYear()}-W${week}`;
+  }
+
   function diffDaysISO(startISO, endISO) {
     return Math.round((new Date(endISO + "T12:00:00") - new Date(startISO + "T12:00:00")) / 86400000);
   }
@@ -263,6 +619,19 @@
     const d = new Date(isoStr + "T12:00:00");
     d.setDate(d.getDate() + days);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function formatPersianShortDate(isoStr) {
+    try {
+      const dt = new Date(isoStr + "T12:00:00");
+      return new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric" }).format(dt);
+    } catch (_) {
+      return isoStr;
+    }
+  }
+
+  function naturalSort(a, b) {
+    return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" });
   }
 
   function escapeHtml(str) {
@@ -275,7 +644,9 @@
 
   function formatTime(sec) {
     if (!isFinite(sec) || sec < 0) return "00:00";
-    return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
   function timeStrToSec(ts) {
@@ -287,8 +658,9 @@
 
   function renderMd(text) {
     let s = escapeHtml(text || "");
-    s = s.replace(/`([^`]+)`/g, `<code style="direction:ltr;unicode-bidi:isolate;background:rgba(0,0,0,0.35);padding:1px 5px;border-radius:4px;color:#6ee7b7;font-family:Consolas,monospace;font-size:12px;">$1</code>`);
-    s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, c) => `<pre style="direction:ltr;text-align:left;background:#080c14;padding:8px;border-radius:8px;overflow:auto;"><code>${c.trim()}</code></pre>`);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     return s.replace(/\n/g, "<br>");
   }
 
@@ -297,21 +669,21 @@
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastEl._t);
-    toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2700);
+    toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2800);
   }
 
   function mergeDefaultVocabDb(existing) {
-    const db = existing ? JSON.parse(JSON.stringify(existing)) : {};
-    for (const vol of ["basic", "developing", "expanding"]) {
-      if (!db[vol]) db[vol] = {};
-      const defaults = DEFAULT_VOCAB_DB[vol] || {};
-      for (const [u, list] of Object.entries(defaults)) {
-        if (!Array.isArray(db[vol][u]) || !db[vol][u].length) {
-          db[vol][u] = list.slice();
+    const out = JSON.parse(JSON.stringify(DEFAULT_VOCAB_DB));
+    if (existing && typeof existing === "object") {
+      for (const vol of ["basic", "developing", "expanding"]) {
+        if (existing[vol] && typeof existing[vol] === "object") {
+          for (const [u, arr] of Object.entries(existing[vol])) {
+            if (Array.isArray(arr) && arr.length) out[vol][u] = arr;
+          }
         }
       }
     }
-    return db;
+    return out;
   }
 
   function loadState() {
@@ -323,22 +695,31 @@
         settings: Object.assign({}, DEFAULT_STATE.settings, p.settings || {}),
         stats: Object.assign({}, DEFAULT_STATE.stats, p.stats || {}),
         tactics: Object.assign({}, DEFAULT_STATE.tactics, p.tactics || {}),
-        ytStudio: Object.assign({}, DEFAULT_STATE.ytStudio, p.ytStudio || {}),
+        grammar: Object.assign({}, DEFAULT_STATE.grammar, p.grammar || {}),
+        practice: Array.isArray(p.practice) ? p.practice : [],
+        news: Object.assign({}, DEFAULT_STATE.news, p.news || {}),
         songs: Object.assign({}, DEFAULT_STATE.songs, p.songs || {}),
         anki: Array.isArray(p.anki) ? p.anki : []
       };
       merged.tactics.vocabDb = mergeDefaultVocabDb(merged.tactics.vocabDb);
-      if (!merged.tactics.examScores) merged.tactics.examScores = {};
-      if (!merged.tactics.exams) merged.tactics.exams = {};
-      if (!merged.tactics.photoCorrections) merged.tactics.photoCorrections = {};
+      if (!merged.tactics.classes) merged.tactics.classes = {};
+      if (!merged.tactics.worksheetResults) merged.tactics.worksheetResults = {};
+      if (!Array.isArray(merged.tactics.completedOrder)) merged.tactics.completedOrder = [];
       if (!merged.tactics.photosMeta) merged.tactics.photosMeta = {};
-      if (!Array.isArray(merged.ytStudio.library)) merged.ytStudio.library = [];
-      if (!merged.ytStudio.translations) merged.ytStudio.translations = {};
-      if (!merged.ytStudio.vocabs) merged.ytStudio.vocabs = {};
-      if (!merged.ytStudio.quizzes) merged.ytStudio.quizzes = {};
-      if (!merged.ytStudio.watchedMap) merged.ytStudio.watchedMap = {};
+      if (!merged.tactics.tracksMeta) merged.tactics.tracksMeta = {};
+      if (!merged.tactics.chats) merged.tactics.chats = {};
+      if (!merged.tactics.exams) merged.tactics.exams = {};
+      if (!merged.tactics.examScores) merged.tactics.examScores = {};
+      if (!merged.grammar.completed) merged.grammar.completed = {};
+      if (!merged.grammar.classes) merged.grammar.classes = {};
+      if (!merged.grammar.chats) merged.grammar.chats = {};
+      if (!merged.grammar.photosMeta) merged.grammar.photosMeta = {};
+      if (!Array.isArray(merged.stats.tacticsWeekUnits)) merged.stats.tacticsWeekUnits = [];
+      if (!merged.news.translations) merged.news.translations = {};
+      if (!merged.news.quizzes) merged.news.quizzes = {};
       if (!merged.songs.lineTranslations) merged.songs.lineTranslations = {};
       if (!Array.isArray(merged.songs.library)) merged.songs.library = [];
+      if (!Array.isArray(merged.news.userArticles)) merged.news.userArticles = [];
       return merged;
     } catch (_) {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -349,7 +730,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
-      showToast("حافظه مرورگر پر شده — از بخش تنظیمات بکاپ بگیر");
+      showToast("حافظه مرورگر پر شده — از تنظیمات بکاپ بگیر یا عکس‌های یونیت‌های خیلی قدیمی را پاک کن");
     }
   }
 
@@ -363,10 +744,39 @@
     updateTopBadges();
   }
 
+  function getDuePracticeItems(deck = "all", subFilter = "all", includeFuture = false) {
+    const today = todayISO();
+    return (state.practice || []).filter(item => {
+      if (item.archived) return false;
+      if (deck !== "all" && item.deck !== deck) return false;
+      if (subFilter !== "all" && item.kind !== subFilter) return false;
+      if (!includeFuture && (item.dueDate || today) > today) return false;
+      return true;
+    }).sort((a, b) => {
+      const da = a.dueDate || "2000-01-01";
+      const db = b.dueDate || "2000-01-01";
+      if (da !== db) return da < db ? -1 : 1;
+      return (a.reps || 0) - (b.reps || 0);
+    });
+  }
+
   function updateTopBadges() {
+    const today = todayISO();
     document.getElementById("streakPill").textContent = `🔥 ${state.stats.streak || 0} روز`;
-    document.getElementById("navAnkiCount").textContent = state.anki.length;
-    document.getElementById("ankiTotalBadge").textContent = `${state.anki.length} کارت`;
+    const dueTac = getDuePracticeItems("tactics", "all", false).length;
+    const dueGra = getDuePracticeItems("grammar", "all", false).length;
+    const totalDue = dueTac + dueGra;
+    const navDue = document.getElementById("navDueCount");
+    if (navDue) navDue.textContent = totalDue;
+    const dt = document.getElementById("dueTacticsCount");
+    if (dt) dt.textContent = dueTac;
+    const dg = document.getElementById("dueGrammarCount");
+    if (dg) dg.textContent = dueGra;
+    const ab = document.getElementById("ankiTotalBadge");
+    if (ab) ab.textContent = `${state.anki.length} کارت`;
+    const todayDone = state.stats.todayPracticeDate === today ? (state.stats.todayPracticeCount || 0) : 0;
+    const doneB = document.getElementById("practiceTodayDoneBadge");
+    if (doneB) doneB.textContent = `✅ امروز: ${todayDone} حل‌شده`;
   }
 
   function isSavedInAnki(term) {
@@ -397,6 +807,36 @@
     return true;
   }
 
+  function addPracticeItem(item) {
+    const today = todayISO();
+    const keyStr = `${item.deck}|${item.kind}|${(item.sentenceEn || item.faultyEn || item.promptFa || "").trim().toLowerCase()}`;
+    const exists = (state.practice || []).some(p =>
+      `${p.deck}|${p.kind}|${(p.sentenceEn || p.faultyEn || p.promptFa || "").trim().toLowerCase()}` === keyStr
+    );
+    if (exists) return false;
+    state.practice.push({
+      id: "pr_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      deck: item.deck === "grammar" ? "grammar" : "tactics",
+      kind: item.kind || "vocab_sentence",
+      unitKey: item.unitKey || "",
+      unitLabel: item.unitLabel || "",
+      promptFa: String(item.promptFa || "").trim(),
+      sentenceEn: String(item.sentenceEn || "").trim(),
+      targetWord: String(item.targetWord || "").trim(),
+      faultyEn: String(item.faultyEn || "").trim(),
+      referenceEn: String(item.referenceEn || "").trim(),
+      referenceFa: String(item.referenceFa || "").trim(),
+      tipFa: String(item.tipFa || "").trim(),
+      dueDate: today,
+      intervalDays: 0,
+      reps: 0,
+      ease: 2.3,
+      archived: false,
+      createdAt: today
+    });
+    return true;
+  }
+
   function speakEnglish(text, rate = 0.92, onEnd = null) {
     if (!text || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
@@ -419,7 +859,7 @@
     });
   }
 
-  function compressImageFile(file, maxDim = 1400) {
+  function compressImageFile(file, maxDim = 1200) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = URL.createObjectURL(file);
@@ -434,14 +874,25 @@
         const c = document.createElement("canvas");
         c.width = w; c.height = h;
         c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.82));
+        resolve(c.toDataURL("image/jpeg", 0.78));
       };
       img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
       img.src = url;
     });
   }
 
-  // ====== Free Instant Dictionary & Sentence Translation (0 Gemini Quota!) ======
+  // Fullscreen Image Lightbox
+  const imageZoomModal = document.getElementById("imageZoomModal");
+  const zoomLightboxImg = document.getElementById("zoomLightboxImg");
+  function openImageZoom(src) {
+    if (!src) return;
+    zoomLightboxImg.src = src;
+    imageZoomModal.classList.add("open");
+  }
+  document.getElementById("closeImageZoomBtn").onclick = () => imageZoomModal.classList.remove("open");
+  imageZoomModal.onclick = e => { if (e.target === imageZoomModal) imageZoomModal.classList.remove("open"); };
+
+  // ====== Free Instant Dictionary & Sentence Translation ======
   async function translateGoogleFree(text, isWord) {
     const dt = isWord ? "&dt=t&dt=bd" : "&dt=t";
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa${dt}&q=${encodeURIComponent(text)}`;
@@ -479,7 +930,6 @@
   }
 
   async function lookupSentence(text) {
-    if (!text) return "";
     if (sentenceCache.has(text)) return sentenceCache.get(text);
     try {
       const r = await translateGoogleFree(text, false);
@@ -491,321 +941,132 @@
   }
 
   function extractSentenceAroundWord(fullText, word) {
-    const clean = String(fullText || "").replace(/\s+/g, " ").trim();
-    if (!clean) return "";
-    const sentences = clean.split(/(?<=[.!?])\s+/);
+    const sentences = String(fullText || "").split(/(?<=[.!?])\s+/);
     const low = word.toLowerCase();
-    const match = sentences.find(s => s.toLowerCase().includes(low));
-    return (match || clean).slice(0, 220).trim();
+    for (const s of sentences) {
+      if (s.toLowerCase().includes(low)) return s.trim().slice(0, 260);
+    }
+    return String(fullText || "").trim().slice(0, 220);
   }
 
   function buildTappableHtml(text, source, tag, difficultSet = null) {
     const parts = String(text || "").split(/([A-Za-z]+(?:['’-][A-Za-z]+)*)/g);
     return parts.map(part => {
-      if (!part) return "";
       if (/^[A-Za-z]+(?:['’-][A-Za-z]+)*$/.test(part)) {
-        const savedCls = isSavedInAnki(part) ? " saved" : "";
-        const diffCls = difficultSet && difficultSet.has(part.toLowerCase()) ? " diff-word" : "";
-        return `<span class="w-tok${savedCls}${diffCls}" data-w="${escapeHtml(part)}" data-src="${escapeHtml(source)}" data-tag="${escapeHtml(tag)}">${escapeHtml(part)}</span>`;
+        const low = part.toLowerCase();
+        const saved = isSavedInAnki(part) ? " saved" : "";
+        const diff = difficultSet && difficultSet.has(low) ? " difficult" : "";
+        return `<span class="word-tok${saved}${diff}" data-w="${escapeHtml(part)}" data-src="${escapeHtml(source)}" data-tag="${escapeHtml(tag)}">${escapeHtml(part)}</span>`;
       }
       return escapeHtml(part);
     }).join("");
   }
 
-  // Bottom Sheet: Smart Context & Idiom Lookup + Multi-Word Phrase Expander -> Anki
   const wordSheetBackdrop = document.getElementById("wordSheetBackdrop");
-  const sheetWordEl = document.getElementById("sheetWord");
-  const sheetExpandBar = document.getElementById("sheetExpandBar");
-  const sheetExpandLeftBtn = document.getElementById("sheetExpandLeftBtn");
-  const sheetExpandRightBtn = document.getElementById("sheetExpandRightBtn");
-  const sheetExpandResetBtn = document.getElementById("sheetExpandResetBtn");
-  const sheetAiContextBtn = document.getElementById("sheetAiContextBtn");
-  const sheetIdiomBadge = document.getElementById("sheetIdiomBadge");
-  const sheetMeaningEl = document.getElementById("sheetMeaning");
-  const sheetAiNoteEl = document.getElementById("sheetAiNote");
-  const sheetAltsEl = document.getElementById("sheetAlts");
-  const sheetContextEl = document.getElementById("sheetContext");
-  const sheetContextFaEl = document.getElementById("sheetContextFa");
-  const sheetEditFront = document.getElementById("sheetEditFront");
+  const sheetWord = document.getElementById("sheetWord");
+  const sheetMeaning = document.getElementById("sheetMeaning");
+  const sheetAlts = document.getElementById("sheetAlts");
+  const sheetContext = document.getElementById("sheetContext");
+  const sheetContextFa = document.getElementById("sheetContextFa");
   const sheetEditMeaning = document.getElementById("sheetEditMeaning");
   const sheetEditExampleFa = document.getElementById("sheetEditExampleFa");
-  const sheetSaveAnkiBtn = document.getElementById("sheetSaveAnkiBtn");
 
-  function updateExpandButtonsUI() {
-    const hasTokens = sheetSentenceTokens.length > 1 && sheetStartIdx >= 0;
-    sheetExpandLeftBtn.style.display = hasTokens ? "inline-flex" : "none";
-    sheetExpandRightBtn.style.display = hasTokens ? "inline-flex" : "none";
-    sheetExpandResetBtn.style.display = (hasTokens && (sheetStartIdx !== sheetAnchorIdx || sheetEndIdx !== sheetAnchorIdx)) ? "inline-flex" : "none";
-    sheetExpandLeftBtn.disabled = !hasTokens || sheetStartIdx <= 0;
-    sheetExpandRightBtn.disabled = !hasTokens || sheetEndIdx >= sheetSentenceTokens.length - 1;
-  }
-
-  async function lookupPhraseInContextAI(phrase, sentence, autoDetectCompound = true) {
-    const cleanPhrase = String(phrase || "").trim();
-    const cleanSent = String(sentence || "").trim();
-    const cacheKey = `${cleanPhrase.toLowerCase()}__${autoDetectCompound ? "auto" : "exact"}__${cleanSent.slice(0, 180)}`;
-    if (aiPhraseCache.has(cacheKey)) return aiPhraseCache.get(cacheKey);
-
-    const isMultiWord = cleanPhrase.includes(" ");
-    const detectInstruction = (autoDetectCompound && !isMultiWord)
-      ? `IMPORTANT: Check if the word "${cleanPhrase}" inside the sentence is part of a phrasal verb, idiom, or fixed expression (for example: "carry out", "on its heels", "on the verge of", "pull off", "turn down", "back down", "crack down on", etc.).
-- If YES: set "isIdiomOrPhrase": true and set "detectedPhrase" to that EXACT phrasal verb / idiom (in clean dictionary/context form, e.g., "carry out", "on its heels", "on the verge of"), and give the TRUE contextual Persian meaning of that whole expression!
-- If NO (it is just a standalone word): set "isIdiomOrPhrase": false and set "detectedPhrase" to "${cleanPhrase}".`
-      : `Explain and translate the EXACT phrase "${cleanPhrase}" as used in this sentence (set "detectedPhrase": "${cleanPhrase}", "isIdiomOrPhrase": ${isMultiWord ? "true" : "false"}).`;
-
-    const prompt = `You are an expert American English to Persian linguist.
-Analyze "${cleanPhrase}" inside this exact English sentence:
-"${cleanSent || cleanPhrase}"
-
-${detectInstruction}
-
-CRITICAL RULES:
-1. Give the TRUE, natural Persian meaning in this specific context — NEVER translate idioms literally or invert their meaning (e.g. "on its heels" = در موضع ضعف و عقب‌نشینی بودن / تحت فشار شدید، NOT پیشرفت!).
-2. Keep "meaningFa" short and Anki-ready (1 line, Persian).
-3. Put a brief, super-clear Persian explanation (1 sentence) in "noteFa" explaining the nuance or why the idiom/phrasal verb has this meaning (or "" if trivial).
-4. Provide an accurate, natural, idiom-aware Persian translation of the whole English sentence in "sentenceFa".
-
-Return ONLY valid JSON:
-{
-  "detectedPhrase": "...",
-  "isIdiomOrPhrase": true,
-  "meaningFa": "معنی دقیق فارسی",
-  "noteFa": "توضیح کوتاه فارسی درباره کاربرد یا اصطلاح",
-  "sentenceFa": "ترجمه روان و دقیق کل جمله به فارسی"
-}`;
-
-    const { text } = await callGeminiSmart({
-      prompt,
-      jsonMode: true,
-      temperature: 0.15,
-      preferFast: true
-    });
-    const parsed = JSON.parse(cleanJsonText(text));
-    aiPhraseCache.set(cacheKey, parsed);
-    return parsed;
-  }
-
-  async function runSheetLookup(phrase, { autoDetectCompound = true, forceAI = false } = {}) {
-    const seq = ++sheetLookupSeq;
-    const cleanPhrase = String(phrase || "").trim();
-    sheetCurrentWord = cleanPhrase;
-
-    sheetWordEl.textContent = cleanPhrase;
-    sheetEditFront.value = cleanPhrase;
-    sheetIdiomBadge.style.display = "none";
-    sheetAiNoteEl.style.display = "none";
-    sheetMeaningEl.textContent = "در حال ترجمه...";
-    sheetAltsEl.textContent = "";
-    sheetEditMeaning.value = "";
-    sheetSaveAnkiBtn.textContent = isSavedInAnki(cleanPhrase) ? "✅ ذخیره شده (به‌روزرسانی)" : "➕ ذخیره در AnkiDroid (با مثال و ترجمه فارسی)";
-    updateExpandButtonsUI();
-
-    const hasGemini = getGeminiKeyList().length > 0;
-    const hasContext = Boolean(sheetCurrentContext);
-
-    // Phase 1: Instant free lookup so user sees immediate feedback
-    if (!forceAI) {
-      const isSingle = !cleanPhrase.includes(" ");
-      Promise.all([
-        (isSingle ? lookupWord(cleanPhrase) : lookupSentence(cleanPhrase).then(m => ({ main: m, alts: [] }))).catch(() => ({ main: "", alts: [] })),
-        hasContext ? lookupSentence(sheetCurrentContext).catch(() => "") : Promise.resolve("")
-      ]).then(([wRes, sFa]) => {
-        if (seq !== sheetLookupSeq) return;
-        if (!sheetEditMeaning.value && wRes.main) {
-          sheetMeaningEl.textContent = wRes.main;
-          sheetEditMeaning.value = wRes.main;
-        }
-        if (wRes.alts?.length) sheetAltsEl.textContent = wRes.alts.slice(0, 2).join(" | ");
-        if (hasContext && !sheetEditExampleFa.value && sFa) {
-          sheetContextFaEl.textContent = sFa;
-          sheetEditExampleFa.value = sFa;
-        }
-      });
-    }
-
-    // Phase 2: Smart Context & Idiom AI Lookup (auto-detects "carry out", "on its heels", etc.!)
-    if (hasGemini && (hasContext || cleanPhrase.includes(" ") || forceAI)) {
-      sheetAiContextBtn.disabled = true;
-      sheetAiContextBtn.textContent = "⏳ تحلیل اصطلاح...";
-      try {
-        const aiRes = await lookupPhraseInContextAI(cleanPhrase, sheetCurrentContext, autoDetectCompound);
-        if (seq !== sheetLookupSeq) return;
-
-        const finalPhrase = String(aiRes.detectedPhrase || cleanPhrase).trim() || cleanPhrase;
-        sheetCurrentWord = finalPhrase;
-        sheetWordEl.textContent = finalPhrase;
-        sheetEditFront.value = finalPhrase;
-
-        if (aiRes.isIdiomOrPhrase && finalPhrase.toLowerCase() !== cleanPhrase.toLowerCase()) {
-          sheetIdiomBadge.style.display = "block";
-          sheetIdiomBadge.innerHTML = `✨ <b>اصطلاح / عبارت تشخیص داده شد:</b> <code style="direction:ltr;unicode-bidi:isolate;color:#fde68a;font-weight:700;">${escapeHtml(finalPhrase)}</code>`;
-        } else if (aiRes.isIdiomOrPhrase) {
-          sheetIdiomBadge.style.display = "block";
-          sheetIdiomBadge.innerHTML = `🧠 <b>ترجمه هوشمند عبارت در بافت جمله</b>`;
-        }
-
-        if (aiRes.meaningFa) {
-          sheetMeaningEl.textContent = aiRes.meaningFa;
-          sheetEditMeaning.value = aiRes.meaningFa;
-        }
-        if (aiRes.noteFa) {
-          sheetAiNoteEl.style.display = "block";
-          sheetAiNoteEl.textContent = `💡 ${aiRes.noteFa}`;
-        }
-        if (aiRes.sentenceFa && hasContext) {
-          sheetContextFaEl.textContent = aiRes.sentenceFa;
-          sheetEditExampleFa.value = aiRes.sentenceFa;
-        }
-        sheetSaveAnkiBtn.textContent = isSavedInAnki(finalPhrase) ? "✅ ذخیره شده (به‌روزرسانی)" : "➕ ذخیره در AnkiDroid (با مثال و ترجمه فارسی)";
-      } catch (_) {
-      } finally {
-        if (seq === sheetLookupSeq) {
-          sheetAiContextBtn.disabled = false;
-          sheetAiContextBtn.textContent = "🧠 معنی در جمله";
-        }
-      }
-    } else if (!hasGemini && forceAI) {
-      showToast("برای تشخیص خودکار اصطلاحات، کلید رایگان Gemini API را در تنظیمات (⚙️) وارد کن");
-    }
-  }
-
-  async function openWordSheet(word, contextSentence, source, tag, tokenInfo = null) {
-    sheetCurrentContext = extractSentenceAroundWord(contextSentence, word);
+  async function openWordSheet(word, contextSentence, source, tag) {
+    sheetCurrentWord = word;
+    sheetCurrentContext = contextSentence || "";
     sheetCurrentSource = source || "news";
     sheetCurrentTag = tag || "Lingua::General";
 
-    if (tokenInfo && Array.isArray(tokenInfo.tokens) && tokenInfo.tokens.length) {
-      sheetSentenceTokens = tokenInfo.tokens;
-      sheetAnchorIdx = tokenInfo.index;
-      sheetStartIdx = tokenInfo.index;
-      sheetEndIdx = tokenInfo.index;
-    } else {
-      sheetSentenceTokens = [];
-      sheetAnchorIdx = -1;
-      sheetStartIdx = -1;
-      sheetEndIdx = -1;
-    }
-
-    sheetContextEl.textContent = sheetCurrentContext;
-    sheetContextEl.style.display = sheetCurrentContext ? "block" : "none";
-    sheetContextFaEl.style.display = sheetCurrentContext ? "block" : "none";
-    sheetContextFaEl.textContent = sheetCurrentContext ? "در حال ترجمه دقیق مثال..." : "";
+    sheetWord.textContent = word;
+    sheetMeaning.textContent = "در حال ترجمه...";
+    sheetAlts.textContent = "";
+    sheetContext.textContent = sheetCurrentContext;
+    sheetContext.style.display = sheetCurrentContext ? "block" : "none";
+    sheetContextFa.style.display = sheetCurrentContext ? "block" : "none";
+    sheetContextFa.textContent = sheetCurrentContext ? "در حال ترجمه جمله مثال..." : "";
+    sheetEditMeaning.value = "";
     sheetEditExampleFa.value = "";
     wordSheetBackdrop.classList.add("open");
 
-    await runSheetLookup(word, { autoDetectCompound: true, forceAI: false });
+    try {
+      const [wRes, sFa] = await Promise.all([
+        lookupWord(word),
+        sheetCurrentContext ? lookupSentence(sheetCurrentContext).catch(() => "") : Promise.resolve("")
+      ]);
+      if (sheetCurrentWord !== word) return;
+      sheetMeaning.textContent = wRes.main || "معنایی پیدا نشد";
+      sheetAlts.textContent = wRes.alts.length ? wRes.alts.slice(0, 2).join("  |  ") : "";
+      sheetEditMeaning.value = wRes.main || "";
+      if (sFa) {
+        sheetContextFa.textContent = `ترجمه جمله: ${sFa}`;
+        sheetEditExampleFa.value = sFa;
+      } else {
+        sheetContextFa.style.display = "none";
+      }
+    } catch (_) {
+      sheetMeaning.textContent = "خطا در ترجمه — اتصال اینترنت را چک کن";
+    }
   }
 
-  function closeWordSheet() {
-    sheetLookupSeq++;
-    wordSheetBackdrop.classList.remove("open");
-  }
+  function closeWordSheet() { wordSheetBackdrop.classList.remove("open"); }
   document.getElementById("closeWordSheetBtn").onclick = closeWordSheet;
   wordSheetBackdrop.onclick = e => { if (e.target === wordSheetBackdrop) closeWordSheet(); };
-  document.getElementById("sheetSpeakBtn").onclick = () => speakEnglish(sheetEditFront.value.trim() || sheetCurrentWord);
+  document.getElementById("sheetSpeakBtn").onclick = () => speakEnglish(sheetCurrentWord, 0.88);
 
-  sheetExpandLeftBtn.onclick = () => {
-    if (sheetStartIdx <= 0) return;
-    sheetStartIdx--;
-    const phrase = sheetSentenceTokens.slice(sheetStartIdx, sheetEndIdx + 1).join(" ");
-    runSheetLookup(phrase, { autoDetectCompound: false, forceAI: false });
-  };
-
-  sheetExpandRightBtn.onclick = () => {
-    if (sheetEndIdx < 0 || sheetEndIdx >= sheetSentenceTokens.length - 1) return;
-    sheetEndIdx++;
-    const phrase = sheetSentenceTokens.slice(sheetStartIdx, sheetEndIdx + 1).join(" ");
-    runSheetLookup(phrase, { autoDetectCompound: false, forceAI: false });
-  };
-
-  sheetExpandResetBtn.onclick = () => {
-    if (sheetAnchorIdx < 0) return;
-    sheetStartIdx = sheetAnchorIdx;
-    sheetEndIdx = sheetAnchorIdx;
-    runSheetLookup(sheetSentenceTokens[sheetAnchorIdx], { autoDetectCompound: true, forceAI: false });
-  };
-
-  sheetAiContextBtn.onclick = () => {
-    const customPhrase = (sheetEditFront.value || sheetCurrentWord || "").trim();
-    if (!customPhrase) return;
-    runSheetLookup(customPhrase, { autoDetectCompound: !customPhrase.includes(" "), forceAI: true });
-  };
-
-  sheetSaveAnkiBtn.onclick = () => {
-    const frontTerm = (sheetEditFront.value || sheetCurrentWord || "").trim();
-    const meaning = (sheetEditMeaning.value || sheetMeaningEl.textContent || "").trim();
-    const exampleFa = (sheetEditExampleFa.value || "").trim();
-    if (!frontTerm || !meaning || meaning.startsWith("در حال")) {
-      showToast("اول عبارت انگلیسی و معنی فارسی را وارد کن");
+  document.getElementById("sheetSaveAnkiBtn").onclick = () => {
+    const meaning = (sheetEditMeaning.value || sheetMeaning.textContent || "").trim();
+    if (!sheetCurrentWord || !meaning || meaning.startsWith("در حال") || meaning.startsWith("خطا")) {
+      showToast("اول معنی فارسی را وارد کن");
       return;
     }
     addCardToAnki({
-      front: frontTerm,
+      front: sheetCurrentWord,
       back: meaning,
       example: sheetCurrentContext,
-      exampleFa,
+      exampleFa: sheetEditExampleFa.value.trim(),
       source: sheetCurrentSource,
       tag: sheetCurrentTag
     });
-    showToast(`✅ «${frontTerm}» با مثال و ترجمه فارسی به Anki اضافه شد!`);
+    showToast(`✅ «${sheetCurrentWord}» در Anki ذخیره شد!`);
+    closeWordSheet();
+  };
+
+  document.getElementById("sheetSavePracticeBtn").onclick = () => {
+    const meaning = (sheetEditMeaning.value || sheetMeaning.textContent || "").trim();
+    const sentFa = sheetEditExampleFa.value.trim() || meaning;
+    const sentEn = sheetCurrentContext || `Use "${sheetCurrentWord}" in a sentence.`;
+    if (!sheetCurrentWord || !meaning || meaning.startsWith("در حال")) {
+      showToast("صبر کن ترجمه لود شود");
+      return;
+    }
+    const added = addPracticeItem({
+      deck: "tactics",
+      kind: "vocab_sentence",
+      unitKey: sheetCurrentSource,
+      unitLabel: sheetCurrentTag,
+      promptFa: `این جمله را (با تمرکز روی کلمه «${sheetCurrentWord}») به فارسی روان ترجمه کن:`,
+      sentenceEn: sentEn,
+      targetWord: sheetCurrentWord,
+      referenceFa: sentFa,
+      tipFa: `معنی «${sheetCurrentWord}»: ${meaning}`
+    });
+    saveState();
+    updateTopBadges();
+    showToast(added ? `🎯 «${sheetCurrentWord}» به تمرین‌های جمله‌ای اضافه شد!` : "این تمرین قبلاً اضافه شده است");
     closeWordSheet();
   };
 
   document.addEventListener("click", e => {
-    const glossTok = e.target.closest(".yt-gloss-tok");
-    if (glossTok) {
-      e.stopPropagation();
-      document.querySelectorAll(".yt-gloss-tok.selected").forEach(el => el.classList.remove("selected"));
-      glossTok.classList.add("selected");
-      const phrase = glossTok.dataset.phrase || "";
-      const ctx = glossTok.dataset.ctx || "";
-      const tag = glossTok.dataset.tag || "Lingua::YouTube";
-      if (ytPlayer && ytPlayerReady && typeof ytPlayer.pauseVideo === "function") {
-        try { ytPlayer.pauseVideo(); } catch (_) {}
-      }
-      // Build local token list from the parent card for left/right expander
-      const parentCard = glossTok.closest(".yt-cue-en");
-      let tokenInfo = null;
-      if (parentCard) {
-        const words = ctx.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || [];
-        const firstWord = (phrase.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/) || [""])[0].toLowerCase();
-        const foundIdx = words.findIndex(x => x.toLowerCase() === firstWord);
-        if (foundIdx >= 0) {
-          const winStart = Math.max(0, foundIdx - 5);
-          const winEnd = Math.min(words.length, foundIdx + 8);
-          tokenInfo = { tokens: words.slice(winStart, winEnd), index: foundIdx - winStart };
-        }
-      }
-      openWordSheet(phrase, ctx, "video", tag, tokenInfo);
-      return;
-    }
-
-    const tok = e.target.closest(".w-tok");
+    const tok = e.target.closest(".word-tok");
     if (!tok) return;
     e.stopPropagation();
     const w = tok.dataset.w;
-    const src = tok.dataset.src || "video";
+    const src = tok.dataset.src || "news";
     const tag = tok.dataset.tag || "Lingua::General";
-    const container = tok.closest(".yt-cue-en, .bi-sent-en, .lyric-en-txt, p");
-    const ctx = container ? container.textContent.replace(/^\d{1,2}:\d{2}\s*/, "").trim() : "";
-    if (container && container.classList.contains("yt-cue-en") && ytPlayer && ytPlayerReady && typeof ytPlayer.pauseVideo === "function") {
-      try { ytPlayer.pauseVideo(); } catch (_) {}
-    }
-
-    let tokenInfo = null;
-    if (container) {
-      const allToks = Array.from(container.querySelectorAll(".w-tok"));
-      const idx = allToks.indexOf(tok);
-      if (idx >= 0) {
-        const winStart = Math.max(0, idx - 6);
-        const winEnd = Math.min(allToks.length, idx + 8);
-        tokenInfo = {
-          tokens: allToks.slice(winStart, winEnd).map(t => t.dataset.w),
-          index: idx - winStart
-        };
-      }
-    }
-    openWordSheet(w, ctx, src, tag, tokenInfo);
+    const container = tok.closest(".lyric-en, .en-p, .script-text, .movie-live-sub, .en-reader-body, .ai-output-box");
+    const fullTxt = container ? container.textContent : "";
+    const ctx = extractSentenceAroundWord(fullTxt, w);
+    openWordSheet(w, ctx, src, tag);
   });
 
   // ====== Multi-Key + Multimodal Free Gemini Engine ======
@@ -813,7 +1074,8 @@ Return ONLY valid JSON:
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
     "gemini-flash-latest",
-    "gemini-flash-lite-latest"
+    "gemini-flash-lite-latest",
+    "gemini-2.5-pro"
   ];
   const discoveredModelsCache = new Map();
 
@@ -830,16 +1092,14 @@ Return ONLY valid JSON:
       const obj = JSON.parse(rawText);
       msg = obj?.error?.message || "";
       gStatus = obj?.error?.status || "";
-    } catch (_) {
-      msg = (rawText || "").slice(0, 220);
-    }
+    } catch (_) { msg = (rawText || "").slice(0, 220); }
     const low = (msg + " " + gStatus).toLowerCase();
-    if (low.includes("location is not supported")) return { code: "GEO_BLOCKED", fa: "تحریم IP — VPN را روی اروپا/آمریکا روشن کن" };
-    if (low.includes("api_key_invalid") || low.includes("api key not valid")) return { code: "INVALID_KEY", fa: `کلید روی این سرور معتبر نیست: ${msg}` };
-    if (status === 429 || low.includes("resource_exhausted") || low.includes("quota")) return { code: "QUOTA", fa: "سهمیه رایگان موقتاً پر شده (429)" };
-    if (status === 503 || low.includes("overloaded") || low.includes("unavailable")) return { code: "OVERLOADED", fa: "سرور مدل شلوغ است (503)" };
-    if (status === 404 || low.includes("not found")) return { code: "NOT_FOUND", fa: "این مدل در دسترس نیست (404)" };
-    if (status === 401 || status === 403 || low.includes("permission_denied")) return { code: "FORBIDDEN", fa: `عدم دسترسی کلید (${status}): ${msg}` };
+    if (low.includes("location is not supported")) return { code: "GEO_BLOCKED", fa: "تحریم IP — VPN را روشن کن" };
+    if (low.includes("api_key_invalid") || low.includes("api key not valid")) return { code: "INVALID_KEY", fa: "کلید معتبر نیست" };
+    if (status === 429 || low.includes("quota") || low.includes("resource_exhausted")) return { code: "QUOTA", fa: "سهمیه رایگان مدل موقتاً پر شده (429)" };
+    if (status === 503 || low.includes("overloaded") || low.includes("unavailable")) return { code: "OVERLOADED", fa: "سرور شلوغ است (503)" };
+    if (status === 404 || low.includes("not found")) return { code: "NOT_FOUND", fa: "مدل در دسترس نیست (404)" };
+    if (status === 401 || status === 403) return { code: "FORBIDDEN", fa: `عدم دسترسی کلید (${status})` };
     return { code: "HTTP_" + status, fa: `خطای ${status}: ${msg || "نامشخص"}` };
   }
 
@@ -852,16 +1112,13 @@ Return ONLY valid JSON:
       const rawModels = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
         .map(m => String(m.name || "").replace(/^models\//, ""))
-        .filter(n =>
-          /^gemini-/i.test(n) &&
-          !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm/i.test(n)
-        );
+        .filter(n => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm/i.test(n));
       if (!rawModels.length) return GEMINI_DEFAULT_MODELS;
       const score = name => {
         let s = 0;
         if (/flash/i.test(name)) s += 100;
-        if (/2\.5-flash-lite$/i.test(name)) s += 62;
         if (/2\.5-flash$/i.test(name)) s += 60;
+        if (/2\.5-flash-lite$/i.test(name)) s += 55;
         if (/3[\.\d]*-flash/i.test(name)) s += 50;
         if (/flash-latest$/i.test(name)) s += 45;
         if (/pro/i.test(name)) s += 20;
@@ -878,8 +1135,6 @@ Return ONLY valid JSON:
     }
   }
 
-  let lastFastGemini = null;
-
   async function callGeminiSmart({
     prompt = "",
     parts = null,
@@ -888,7 +1143,7 @@ Return ONLY valid JSON:
     jsonMode = false,
     useGoogleSearch = false,
     temperature = 0.25,
-    preferFast = false,
+    maxOutputTokens = 16384,
     onStatus = null,
     collectDiagnostics = false
   }) {
@@ -897,27 +1152,6 @@ Return ONLY valid JSON:
 
     const payloadContents = contents || [{ role: "user", parts: parts || [{ text: prompt }] }];
     const attempts = [];
-
-    // Sticky fast-path: reuse last working (key, endpoint, model) immediately!
-    if (lastFastGemini && keys.includes(lastFastGemini.key) && !collectDiagnostics) {
-      const { key, epName, model, url } = lastFastGemini;
-      const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
-      if (useGoogleSearch) bodyObj.tools = [{ google_search: {} }];
-      else if (jsonMode) bodyObj.generationConfig.responseMimeType = "application/json";
-      if (systemInstruction) bodyObj.systemInstruction = { parts: [{ text: systemInstruction }] };
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bodyObj)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (txt) return { text: txt, model, keyTag: `کلید سریع (${epName})` };
-        }
-      } catch (_) {}
-    }
 
     for (let ki = 0; ki < keys.length; ki++) {
       const key = keys[ki];
@@ -944,6 +1178,7 @@ Return ONLY valid JSON:
           if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
 
           const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
+          if (maxOutputTokens) bodyObj.generationConfig.maxOutputTokens = maxOutputTokens;
           if (useGoogleSearch) {
             bodyObj.tools = [{ google_search: {} }];
           } else if (jsonMode) {
@@ -965,9 +1200,10 @@ Return ONLY valid JSON:
               continue;
             }
             const data = await res.json();
-            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            const cParts = data?.candidates?.[0]?.content?.parts || [];
+            const nonThought = cParts.filter(p => !p.thought && typeof p.text === "string").map(p => p.text).join("\n").trim();
+            const txt = nonThought || (cParts.find(p => typeof p.text === "string")?.text || "").trim();
             if (!txt) { attempts.push({ keyTag, model, code: "EMPTY", fa: "پاسخ خالی" }); continue; }
-            lastFastGemini = { key, epName: ep.name, model, url: ep.buildUrl(model) };
             return { text: txt, model, keyTag };
           } catch (_) {
             attempts.push({ keyTag, model, code: "NETWORK", fa: "خطای شبکه (VPN/اینترنت را چک کن)" });
@@ -992,146 +1228,171 @@ Return ONLY valid JSON:
     let c = String(txt || "").trim();
     const fenced = c.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
     if (fenced) c = fenced[1].trim();
-    const firstBrace = c.indexOf("{");
-    const lastBrace = c.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      c = c.slice(firstBrace, lastBrace + 1);
+    const firstObj = c.indexOf("{");
+    const firstArr = c.indexOf("[");
+    let start = -1, end = -1;
+    if (firstArr !== -1 && (firstObj === -1 || firstArr < firstObj)) {
+      start = firstArr;
+      end = c.lastIndexOf("]");
+    } else if (firstObj !== -1) {
+      start = firstObj;
+      end = c.lastIndexOf("}");
     }
+    if (start !== -1 && end > start) return c.slice(start, end + 1);
     return c;
   }
 
-  // ====== Bottom Navigation ======
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.onclick = () => {
-      const target = btn.dataset.view;
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
-      document.getElementById("mainViews").scrollTop = 0;
-      if (target === "viewVideo") {
-        renderYtStudioHome();
-      } else {
-        document.getElementById("mainViews").classList.remove("yt-theater-mode");
-        pauseYtVideoSafe();
+  function parseJsonFlexible(rawText) {
+    const cleaned = cleanJsonText(rawText);
+    try {
+      return JSON.parse(cleaned);
+    } catch (_) {
+      const objects = [];
+      let depth = 0, start = -1, inStr = false, esc = false;
+      const arrIdx = cleaned.indexOf("[");
+      const scanFrom = arrIdx >= 0 ? arrIdx : 0;
+      for (let i = scanFrom; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inStr) {
+          if (esc) { esc = false; continue; }
+          if (ch === "\\") { esc = true; continue; }
+          if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === "{") { if (depth === 0) start = i; depth++; }
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0 && start >= 0) {
+            try {
+              const obj = JSON.parse(cleaned.slice(start, i + 1));
+              if (obj && typeof obj === "object" && !Array.isArray(obj)) objects.push(obj);
+            } catch (__) {}
+            start = -1;
+          }
+        }
       }
-      if (target === "viewAnki") renderAnkiList();
+      if (objects.length) return { items: objects, steps: objects, tasks: objects };
+      throw new Error("پاسخ هوش مصنوعی ساختار JSON معتبر نداشت — دوباره تلاش کن");
+    }
+  }
+
+  function dataUrlToInlinePart(dataUrl) {
+    if (!dataUrl || !dataUrl.includes(",")) return null;
+    const mime = (dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/) || [])[1] || "image/jpeg";
+    return { inlineData: { mimeType: mime, data: dataUrl.split(",")[1] } };
+  }
+
+  // ====== Bottom Navigation & Media Sub-Switcher ======
+  function switchMainView(target) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === target));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === target));
+    document.getElementById("mainViews").scrollTop = 0;
+    if (target === "viewGrammar") renderGrammarView();
+    if (target === "viewPractice") renderPracticeView();
+    if (target === "viewNews") renderNewsHome();
+    if (target === "viewMedia") renderSongLibrary();
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.onclick = () => switchMainView(btn.dataset.view);
+  });
+
+  document.querySelectorAll("#mediaSubSwitcher .deck-tab").forEach(btn => {
+    btn.onclick = () => {
+      const m = btn.dataset.media;
+      document.querySelectorAll("#mediaSubSwitcher .deck-tab").forEach(b => b.classList.toggle("active", b === btn));
+      document.getElementById("mediaPaneSongs").style.display = m === "songs" ? "flex" : "none";
+      document.getElementById("mediaPaneMovies").style.display = m === "movies" ? "flex" : "none";
     };
   });
 
+
   // =========================================================================
-  // MODULE 1: TACTICS FOR LISTENING (Full Vocab DB + Page Correction + Exam Lock)
+  // MODULE 1: TACTICS FOR LISTENING — INTERACTIVE STEP-BY-STEP CLASSROOM
   // =========================================================================
   const tacticsVolumeSelect = document.getElementById("tacticsVolumeSelect");
   const unitsGrid = document.getElementById("unitsGrid");
   const tacticsAudio = document.getElementById("tacticsAudio");
   const audioSeekSlider = document.getElementById("audioSeekSlider");
-  const audioCurTime = document.getElementById("audioCurTime");
-  const audioDurTime = document.getElementById("audioDurTime");
   const audioPlayBtn = document.getElementById("audioPlayBtn");
-  const audioSpeedSelect = document.getElementById("audioSpeedSelect");
   const audioLoopBtn = document.getElementById("audioLoopBtn");
   const audioLoopStatus = document.getElementById("audioLoopStatus");
-  const audioNowLabel = document.getElementById("audioNowLabel");
-  const unitTracksStrip = document.getElementById("unitTracksStrip");
-  const bookPhotosBox = document.getElementById("bookPhotosBox");
-  const unitPhotosStrip = document.getElementById("unitPhotosStrip");
-  const bookPhotoImg = document.getElementById("bookPhotoImg");
-  const photoCorrectionOutput = document.getElementById("photoCorrectionOutput");
-  const unitLessonOutput = document.getElementById("unitLessonOutput");
-  const unitTutorPanel = document.getElementById("unitTutorPanel");
-  const unitChatFeed = document.getElementById("unitChatFeed");
-  const unitChatInput = document.getElementById("unitChatInput");
+  const audioPlayerBox = document.getElementById("audioPlayerBox");
+  const tacticsStepTrackSelect = document.getElementById("tacticsStepTrackSelect");
 
   function getUnitKey(vol = state.tactics.volume, u = state.tactics.activeUnit) {
     return `${vol}_${u}`;
   }
 
   function getUnitVocabWords(vol = state.tactics.volume, u = state.tactics.activeUnit) {
-    return (state.tactics.vocabDb?.[vol]?.[String(u)] || []).slice();
+    return (state.tactics.vocabDb?.[vol]?.[String(u)]) || [];
   }
 
-  function getUnitLockState(vol, unitNum) {
-    if (unitNum <= 1) return { locked: false };
-    if (state.tactics.completed[`${vol}_${unitNum}`]) return { locked: false };
+  function countTacticsPracticeForUnit(uKey) {
+    return (state.practice || []).filter(p => p.deck === "tactics" && p.unitKey === uKey && !p.archived).length;
+  }
 
-    // 1. Exam Lock: Unit N-1 MUST be passed first!
-    if (state.settings.tacticsExamLock !== false) {
-      const prevPassed = Boolean(state.tactics.completed[`${vol}_${unitNum - 1}`]);
-      if (!prevPassed) {
-        return {
-          locked: true,
-          reason: "exam",
-          message: `🔒 یونیت ${unitNum} قفل است! اول باید آزمون پایان یونیت ${unitNum - 1} را با نمره حداقل ۷۵٪ پاس کنی.`
-        };
+  function markTacticsUnitDone(uKey, isDone = true) {
+    if (isDone) {
+      state.tactics.completed[uKey] = true;
+      if (!state.tactics.completedOrder.includes(uKey)) state.tactics.completedOrder.push(uKey);
+      const wk = currentWeekKey();
+      if (state.stats.tacticsWeekKey !== wk) {
+        state.stats.tacticsWeekKey = wk;
+        state.stats.tacticsWeekUnits = [];
       }
+      if (!state.stats.tacticsWeekUnits.includes(uKey)) state.stats.tacticsWeekUnits.push(uKey);
+      bumpStreak();
+    } else {
+      delete state.tactics.completed[uKey];
+      state.tactics.completedOrder = state.tactics.completedOrder.filter(x => x !== uKey);
+      state.stats.tacticsWeekUnits = (state.stats.tacticsWeekUnits || []).filter(x => x !== uKey);
     }
-
-    // 2. Optional Daily Lock
-    if (state.settings.tacticsDailyLock) {
-      const daysPassed = Math.max(0, diffDaysISO(state.tactics.startDate || todayISO(), todayISO()));
-      const maxDay = 1 + daysPassed + (Number(state.tactics.extraUnlockedDays) || 0);
-      if (unitNum > maxDay) {
-        return {
-          locked: true,
-          reason: "daily",
-          message: `🔒 سهمیه روزانه است. فردا باز می‌شود یا «باز کردن قفل روزانه» را بزن.`
-        };
-      }
-    }
-    return { locked: false };
+    saveState();
+    renderTacticsHeader();
   }
 
   function renderTacticsHeader() {
     const vol = state.tactics.volume || "basic";
     tacticsVolumeSelect.value = vol;
-    let doneCount = 0;
+    const list = TACTICS_SYLLABUS[vol] || TACTICS_SYLLABUS.basic;
+    const uNum = Math.max(1, Math.min(24, Number(state.tactics.activeUnit) || 1));
+    const uKey = getUnitKey(vol, uNum);
+
+    let doneCnt = 0;
     for (let i = 1; i <= 24; i++) {
-      if (state.tactics.completed[`${vol}_${i}`]) doneCount++;
+      if (state.tactics.completed[`${vol}_${i}`]) doneCnt++;
     }
-    const pct = Math.round((doneCount / 24) * 100);
-    document.getElementById("tacticsProgressLabel").textContent = `${doneCount} از 24 یونیت پاس‌شده`;
+    const pct = Math.round((doneCnt / 24) * 100);
+    document.getElementById("tacticsProgressLabel").textContent = `${doneCnt} از 24 یونیت تکمیل‌شده`;
     document.getElementById("tacticsProgressPct").textContent = `${pct}%`;
     document.getElementById("tacticsProgressFill").style.width = `${pct}%`;
 
-    document.getElementById("unlockNextDayBtn").style.display = state.settings.tacticsDailyLock ? "inline-flex" : "none";
+    const wk = currentWeekKey();
+    const weekUnits = state.stats.tacticsWeekKey === wk ? (state.stats.tacticsWeekUnits || []) : [];
+    const goal = Number(state.settings.weeklyGoal || 4);
+    document.getElementById("tacticsWeekPill").textContent = `این هفته: ${weekUnits.length}/${goal}`;
+    document.getElementById("tacticsWeeklySummary").textContent =
+      weekUnits.length >= goal
+        ? `🎉 هدف ${goal} یونیت این هفته کامل شد! وقت آزمون جامع هفته است.`
+        : `هدف هفتگی: ${goal} یونیت (آزاد بدون قفل) + آزمون جامع آخر هفته`;
 
-    const u = state.tactics.activeUnit || 1;
-    const titles = TACTICS_SYLLABUS[vol] || TACTICS_SYLLABUS.basic;
-    const vocabWords = getUnitVocabWords(vol, u);
-    const score = state.tactics.examScores[getUnitKey()];
-
-    document.getElementById("activeUnitBadge").textContent = `${vol.toUpperCase()} • Unit ${u}`;
-    document.getElementById("activeUnitTitle").textContent = titles[u - 1] || `Unit ${u}`;
-    document.getElementById("activeUnitVocabCountPill").textContent = vocabWords.length
-      ? `📚 ${vocabWords.length} لغت در بانک`
-      : `⚠️ بانک کلمات این یونیت خالی است`;
-
-    const scorePill = document.getElementById("activeUnitScorePill");
-    if (score !== undefined && score !== null) {
-      scorePill.style.display = "inline-block";
-      scorePill.className = "pill " + (score >= 75 ? "green" : "streak");
-      scorePill.textContent = `آزمون: ${score}%`;
-    } else {
-      scorePill.style.display = "none";
-    }
+    document.getElementById("activeUnitBadge").textContent = `${vol.toUpperCase()} • Unit ${uNum}`;
+    document.getElementById("activeUnitTitle").textContent = list[uNum - 1] || `Unit ${uNum}`;
+    const isDone = Boolean(state.tactics.completed[uKey]);
+    document.getElementById("activeUnitStatusPill").style.display = isDone ? "inline-flex" : "none";
+    document.getElementById("toggleUnitDoneBtn").textContent = isDone ? "✅ تکمیل‌شده" : "✓ اتمام یونیت";
+    document.getElementById("activeUnitPracticeCountPill").textContent = `🎯 ${countTacticsPracticeForUnit(uKey)} تمرین`;
 
     unitsGrid.innerHTML = "";
     for (let i = 1; i <= 24; i++) {
-      const done = Boolean(state.tactics.completed[`${vol}_${i}`]);
-      const lock = getUnitLockState(vol, i);
-      const sc = state.tactics.examScores[`${vol}_${i}`];
-      const wCnt = getUnitVocabWords(vol, i).length;
+      const k = `${vol}_${i}`;
+      const done = Boolean(state.tactics.completed[k]);
       const tile = document.createElement("div");
-      tile.className = "unit-tile" + (i === u ? " active" : "") + (done ? " done" : "") + (lock.locked ? " locked" : "");
-      tile.innerHTML = `
-        <div class="u-num"><span>یونیت ${i}</span><span>${done ? "✅" : (lock.locked ? "🔒" : "🎧")}</span></div>
-        <div class="u-name">${escapeHtml(titles[i - 1] || "")}</div>
-        <div class="u-sub">${sc !== undefined ? `آزمون ${sc}%` : (wCnt ? `${wCnt} لغت` : "بدون بانک")}</div>
-      `;
+      tile.className = "unit-tile" + (i === uNum ? " active" : "") + (done ? " done" : "");
+      tile.innerHTML = `<div class="u-num">${done ? "✅" : "▶"} U${i}</div><div class="u-name">${escapeHtml(list[i - 1] || "")}</div>`;
       tile.onclick = () => {
-        if (lock.locked) {
-          showToast(lock.message);
-          return;
-        }
         selectTacticsUnit(i);
         unitsGrid.style.display = "none";
       };
@@ -1139,331 +1400,317 @@ Return ONLY valid JSON:
     }
   }
 
+  document.getElementById("toggleUnitDoneBtn").onclick = () => {
+    const k = getUnitKey();
+    markTacticsUnitDone(k, !state.tactics.completed[k]);
+    showToast(state.tactics.completed[k] ? "✅ این یونیت تکمیل شد!" : "تیک تکمیل برداشته شد");
+  };
+
   async function selectTacticsUnit(unitNum) {
     state.tactics.activeUnit = unitNum;
     saveState();
     resetAudioLoop();
     tacticsAudio.pause();
     tacticsAudio.removeAttribute("src");
-    tacticsAudio.load();
     activeTrackId = "";
     activeTrackBlob = null;
-    activePhotoId = "";
-    activePhotoDataUrl = "";
-    audioNowLabel.textContent = "فایل صوتی این یونیت را اضافه کن (روی گوشی ذخیره می‌ماند)";
-    audioCurTime.textContent = "00:00";
-    audioDurTime.textContent = "00:00";
-    audioSeekSlider.value = 0;
+    worksheetTempDataUrl = "";
+    document.getElementById("worksheetPreviewWrap").style.display = "none";
 
     renderTacticsHeader();
-    await loadUnitMedia();
-    renderUnitLesson();
+    await loadTacticsUnitMedia();
+    renderTacticsClassStage();
+    renderWorksheetSavedResult();
     renderUnitChat();
   }
 
-  async function loadUnitMedia() {
+  async function loadTacticsUnitMedia() {
     const key = getUnitKey();
-
-    // 1. Audio Tracks
-    const tracks = state.tactics.tracksMeta[key] || [];
-    unitTracksStrip.innerHTML = "";
-    tracks.forEach((tr, idx) => {
-      const chip = document.createElement("div");
-      chip.className = "track-chip" + (tr.id === activeTrackId ? " active" : "");
-      chip.innerHTML = `<span>🎵 ${escapeHtml(tr.name.slice(0, 24))}</span><span class="track-del" title="حذف">✕</span>`;
-      chip.onclick = e => {
-        if (e.target.classList.contains("track-del")) { e.stopPropagation(); deleteUnitTrack(tr.id); return; }
-        playUnitTrack(tr);
-      };
-      unitTracksStrip.appendChild(chip);
-      if (idx === 0 && !activeTrackId) playUnitTrack(tr, false);
-    });
-
-    // 2. Book Page Photos (supports multiple pages per unit)
     const photos = state.tactics.photosMeta[key] || [];
-    unitPhotosStrip.innerHTML = "";
-    if (!photos.length) {
-      bookPhotosBox.style.display = "none";
-      photoCorrectionOutput.innerHTML = "";
+    const tracks = (state.tactics.tracksMeta[key] || []).slice().sort((a, b) => naturalSort(a.name, b.name));
+    state.tactics.tracksMeta[key] = tracks;
+
+    document.getElementById("unitPhotosCnt").textContent = photos.length;
+    document.getElementById("unitAudiosCnt").textContent = tracks.length;
+    document.getElementById("clearUnitMediaBtn").style.display = (photos.length || tracks.length) ? "inline-flex" : "none";
+
+    const thumbsEl = document.getElementById("unitPhotoThumbs");
+    thumbsEl.innerHTML = "";
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      let dUrl = tacticsPhotoDataCache.get(p.id);
+      if (!dUrl) {
+        dUrl = await idbGet(`photo_${p.id}`);
+        if (dUrl) tacticsPhotoDataCache.set(p.id, dUrl);
+      }
+      if (!dUrl) continue;
+      const box = document.createElement("div");
+      box.className = "photo-thumb-item";
+      box.innerHTML = `<img src="${dUrl}" alt="صفحه ${i + 1}" /><span class="photo-thumb-lbl">صفحه ${i + 1}</span><button class="photo-thumb-del" title="حذف عکس">✕</button>`;
+      box.onclick = e => { if (!e.target.closest(".photo-thumb-del")) openImageZoom(dUrl); };
+      box.querySelector(".photo-thumb-del").onclick = async e => {
+        e.stopPropagation();
+        await idbDelete(`photo_${p.id}`);
+        tacticsPhotoDataCache.delete(p.id);
+        state.tactics.photosMeta[key] = (state.tactics.photosMeta[key] || []).filter(x => x.id !== p.id);
+        saveState();
+        await loadTacticsUnitMedia();
+        renderTacticsClassStage();
+      };
+      thumbsEl.appendChild(box);
+    }
+
+    const strip = document.getElementById("unitTracksStrip");
+    strip.innerHTML = "";
+    tacticsStepTrackSelect.innerHTML = "";
+
+    if (!tracks.length) {
+      audioPlayerBox.style.display = "none";
       return;
     }
 
-    bookPhotosBox.style.display = "flex";
-    photos.forEach((ph, idx) => {
+    audioPlayerBox.style.display = "flex";
+    tracks.forEach((tr, idx) => {
       const chip = document.createElement("div");
-      chip.className = "track-chip" + (ph.id === activePhotoId ? " active" : "");
-      chip.innerHTML = `<span>📷 صفحه ${idx + 1}</span>`;
-      chip.onclick = () => selectUnitPhoto(ph.id);
-      unitPhotosStrip.appendChild(chip);
+      chip.className = "track-chip" + (tr.id === activeTrackId ? " active" : "");
+      chip.innerHTML = `<span>🎵 ${escapeHtml(tr.name.replace(/\.[^.]+$/, "").slice(0, 22))}</span><span class="tr-del" title="حذف">✕</span>`;
+      chip.onclick = e => {
+        if (e.target.classList.contains("tr-del")) { deleteUnitTrack(tr.id); return; }
+        playUnitTrack(tr, true);
+      };
+      strip.appendChild(chip);
+
+      const opt = document.createElement("option");
+      opt.value = tr.id;
+      opt.textContent = `${idx + 1}. ${tr.name.replace(/\.[^.]+$/, "").slice(0, 22)}`;
+      if (tr.id === activeTrackId) opt.selected = true;
+      tacticsStepTrackSelect.appendChild(opt);
     });
 
-    const targetId = photos.some(p => p.id === activePhotoId) ? activePhotoId : photos[photos.length - 1].id;
-    await selectUnitPhoto(targetId);
+    if (!activeTrackId || !tracks.some(t => t.id === activeTrackId)) {
+      await playUnitTrack(tracks[0], false);
+    }
   }
 
-  async function selectUnitPhoto(photoId) {
-    activePhotoId = photoId;
-    const dataUrl = await idbGet(`photo_${photoId}`).catch(() => "");
-    activePhotoDataUrl = dataUrl || "";
-    bookPhotoImg.src = activePhotoDataUrl;
-    const photos = state.tactics.photosMeta[getUnitKey()] || [];
-    unitPhotosStrip.querySelectorAll(".track-chip").forEach((c, idx) => {
-      c.classList.toggle("active", photos[idx]?.id === photoId);
-    });
-    renderPhotoCorrectionResult(state.tactics.photoCorrections[photoId]);
-  }
+  tacticsStepTrackSelect.onchange = () => {
+    const tracks = state.tactics.tracksMeta[getUnitKey()] || [];
+    const tr = tracks.find(t => t.id === tacticsStepTrackSelect.value);
+    if (tr) playUnitTrack(tr, false);
+  };
 
   async function playUnitTrack(tr, autoPlay = true) {
-    try {
-      const blob = await idbGet(`track_${tr.id}`);
-      if (!blob) { showToast("فایل صوتی پیدا نشد — دوباره اضافه کن"); return; }
-      activeTrackId = tr.id;
-      activeTrackBlob = blob;
-      resetAudioLoop();
-      tacticsAudio.src = URL.createObjectURL(blob);
-      tacticsAudio.playbackRate = Number(audioSpeedSelect.value) || 1;
-      audioNowLabel.textContent = `🎵 ${tr.name}`;
-      if (autoPlay) tacticsAudio.play().catch(() => {});
+    const blob = await idbGet(`audio_${tr.id}`);
+    if (!blob) { showToast("فایل صوتی یافت نشد — دوباره اضافه کن"); return; }
+    activeTrackId = tr.id;
+    activeTrackBlob = blob;
+    resetAudioLoop();
+    tacticsAudio.src = URL.createObjectURL(blob);
+    tacticsAudio.playbackRate = Number(document.getElementById("audioSpeedSelect").value) || 1;
+    document.getElementById("audioNowLabel").textContent = `🎵 ${tr.name}`;
+    tacticsStepTrackSelect.value = tr.id;
+    document.querySelectorAll("#unitTracksStrip .track-chip").forEach((c, idx) => {
       const list = state.tactics.tracksMeta[getUnitKey()] || [];
-      unitTracksStrip.querySelectorAll(".track-chip").forEach((c, idx) => {
-        c.classList.toggle("active", list[idx]?.id === tr.id);
-      });
-    } catch (_) {
-      showToast("خطا در پخش صوت");
-    }
+      c.classList.toggle("active", list[idx]?.id === tr.id);
+    });
+    if (autoPlay) tacticsAudio.play().catch(() => {});
   }
 
   async function deleteUnitTrack(trackId) {
     const key = getUnitKey();
     state.tactics.tracksMeta[key] = (state.tactics.tracksMeta[key] || []).filter(t => t.id !== trackId);
     saveState();
-    await idbDelete(`track_${trackId}`).catch(() => {});
-    if (activeTrackId === trackId) { activeTrackId = ""; activeTrackBlob = null; tacticsAudio.pause(); tacticsAudio.removeAttribute("src"); }
-    await loadUnitMedia();
+    await idbDelete(`audio_${trackId}`);
+    if (activeTrackId === trackId) {
+      tacticsAudio.pause();
+      tacticsAudio.removeAttribute("src");
+      activeTrackId = "";
+      activeTrackBlob = null;
+    }
+    loadTacticsUnitMedia();
   }
 
-  // Audio Controls + A-B Loop
   function resetAudioLoop() {
-    loopPointA = null; loopPointB = null;
-    audioLoopBtn.classList.remove("active");
+    loopPointA = null;
+    loopPointB = null;
+    audioLoopBtn.classList.remove("loop-active");
     audioLoopBtn.textContent = "🔁 A-B";
     audioLoopStatus.style.display = "none";
   }
 
   audioPlayBtn.onclick = () => {
-    if (!tacticsAudio.src) { document.getElementById("unitAudioInput").click(); return; }
+    if (!tacticsAudio.src) { showToast("اول فایل MP3 این یونیت را اضافه کن"); return; }
     if (tacticsAudio.paused) tacticsAudio.play().catch(() => {});
     else tacticsAudio.pause();
   };
   tacticsAudio.onplay = () => { audioPlayBtn.textContent = "⏸"; };
   tacticsAudio.onpause = () => { audioPlayBtn.textContent = "▶"; };
-  document.getElementById("audioBack5Btn").onclick = () => { tacticsAudio.currentTime = Math.max(0, tacticsAudio.currentTime - 5); };
-  document.getElementById("audioFwd5Btn").onclick = () => { tacticsAudio.currentTime = Math.min(tacticsAudio.duration || 0, tacticsAudio.currentTime + 5); };
-  audioSpeedSelect.onchange = () => { tacticsAudio.playbackRate = Number(audioSpeedSelect.value) || 1; };
-
   tacticsAudio.ontimeupdate = () => {
     const cur = tacticsAudio.currentTime || 0;
     const dur = tacticsAudio.duration || 0;
-    audioCurTime.textContent = formatTime(cur);
-    if (dur) { audioDurTime.textContent = formatTime(dur); audioSeekSlider.value = (cur / dur) * 100; }
     if (loopPointA !== null && loopPointB !== null && cur >= loopPointB) tacticsAudio.currentTime = loopPointA;
+    if (dur) {
+      audioSeekSlider.value = (cur / dur) * 100;
+      document.getElementById("audioCurTime").textContent = formatTime(cur);
+      document.getElementById("audioDurTime").textContent = formatTime(dur);
+    }
   };
-  audioSeekSlider.oninput = () => { if (tacticsAudio.duration) tacticsAudio.currentTime = (Number(audioSeekSlider.value) / 100) * tacticsAudio.duration; };
+  audioSeekSlider.oninput = () => {
+    if (tacticsAudio.duration) tacticsAudio.currentTime = (Number(audioSeekSlider.value) / 100) * tacticsAudio.duration;
+  };
+  document.getElementById("audioBack5Btn").onclick = () => { tacticsAudio.currentTime = Math.max(0, (tacticsAudio.currentTime || 0) - 5); };
+  document.getElementById("audioFwd5Btn").onclick = () => { tacticsAudio.currentTime = Math.min(tacticsAudio.duration || 0, (tacticsAudio.currentTime || 0) + 5); };
+  document.getElementById("audioSpeedSelect").onchange = e => { tacticsAudio.playbackRate = Number(e.target.value) || 1; };
   audioLoopBtn.onclick = () => {
-    if (!tacticsAudio.src) { showToast("اول فایل صوتی باز کن"); return; }
+    if (!tacticsAudio.src) return;
     if (loopPointA === null) {
       loopPointA = tacticsAudio.currentTime || 0;
-      audioLoopBtn.classList.add("active");
       audioLoopBtn.textContent = "🔁 تنظیم B";
       audioLoopStatus.style.display = "block";
-      audioLoopStatus.textContent = `نقطه A ثبت شد (${formatTime(loopPointA)}) — انتهای جمله دوباره بزن`;
+      audioLoopStatus.textContent = `نقطه شروع A روی ${formatTime(loopPointA)} ثبت شد — پایان جمله دوباره بزن`;
     } else if (loopPointB === null) {
       const cur = tacticsAudio.currentTime || 0;
-      if (cur <= loopPointA + 0.5) { showToast("نقطه B باید بعد از A باشد"); return; }
+      if (cur <= loopPointA + 0.4) { showToast("بگذار کمی جلوتر برود بعد نقطه B را بزن"); return; }
       loopPointB = cur;
-      audioLoopBtn.textContent = "🔁 خاموش";
-      audioLoopStatus.textContent = `🔁 تکرار خودکار ${formatTime(loopPointA)} تا ${formatTime(loopPointB)} فعال است`;
+      audioLoopBtn.classList.add("loop-active");
+      audioLoopBtn.textContent = "🔁 قطع تکرار";
+      audioLoopStatus.textContent = `🔁 تکرار خودکار از ${formatTime(loopPointA)} تا ${formatTime(loopPointB)}`;
       tacticsAudio.currentTime = loopPointA;
       tacticsAudio.play().catch(() => {});
     } else {
       resetAudioLoop();
-      showToast("تکرار A-B خاموش شد");
     }
   };
 
-  // Add Audio & Book Page Photos
+  document.getElementById("addBookPhotoBtn").onclick = () => document.getElementById("unitPhotoInput").click();
+  document.getElementById("unitPhotoInput").onchange = async e => {
+    const files = Array.from(e.target.files || []).sort((a, b) => naturalSort(a.name, b.name));
+    e.target.value = "";
+    if (!files.length) return;
+    const key = getUnitKey();
+    if (!state.tactics.photosMeta[key]) state.tactics.photosMeta[key] = [];
+    showToast("در حال فشرده‌سازی و ذخیره عکس‌ها...");
+    for (const f of files) {
+      try {
+        const dataUrl = await compressImageFile(f, 1200);
+        const id = "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        await idbPut(`photo_${id}`, dataUrl);
+        tacticsPhotoDataCache.set(id, dataUrl);
+        state.tactics.photosMeta[key].push({ id, name: f.name });
+      } catch (_) {}
+    }
+    saveState();
+    await loadTacticsUnitMedia();
+    renderTacticsClassStage();
+    showToast(`📷 ${files.length} صفحه ذخیره شد — حالا «ساخت کلاس درس تعاملی» را بزن!`);
+  };
+
   document.getElementById("addAudioFilesBtn").onclick = () => document.getElementById("unitAudioInput").click();
   document.getElementById("unitAudioInput").onchange = async e => {
-    const files = Array.from(e.target.files || []);
+    const files = Array.from(e.target.files || []).sort((a, b) => naturalSort(a.name, b.name));
     e.target.value = "";
     if (!files.length) return;
     const key = getUnitKey();
     if (!state.tactics.tracksMeta[key]) state.tactics.tracksMeta[key] = [];
     for (const f of files) {
       const id = "tr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await idbPut(`track_${id}`, f);
+      await idbPut(`audio_${id}`, f);
       state.tactics.tracksMeta[key].push({ id, name: f.name, type: f.type || "audio/mpeg", size: f.size });
     }
+    state.tactics.tracksMeta[key].sort((a, b) => naturalSort(a.name, b.name));
     saveState();
-    showToast(`🎵 ${files.length} فایل صوتی ذخیره شد`);
-    await loadUnitMedia();
-    const list = state.tactics.tracksMeta[key];
-    if (list.length) playUnitTrack(list[list.length - 1], false);
+    await loadTacticsUnitMedia();
+    showToast(`🎵 ${files.length} فایل صوتی روی گوشی ذخیره شد!`);
   };
 
-  document.getElementById("addBookPhotoBtn").onclick = () => document.getElementById("unitPhotoInput").click();
-  document.getElementById("unitPhotoInput").onchange = async e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
-    if (!files.length) return;
+  document.getElementById("clearUnitMediaBtn").onclick = async () => {
+    if (!confirm("عکس‌ها و فایل‌های صوتی این یونیت پاک شوند؟")) return;
     const key = getUnitKey();
-    if (!state.tactics.photosMeta[key]) state.tactics.photosMeta[key] = [];
-    let lastId = "";
-    for (const f of files) {
-      const dataUrl = await compressImageFile(f, 1400);
-      const id = "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      await idbPut(`photo_${id}`, dataUrl);
-      state.tactics.photosMeta[key].push({ id, name: f.name });
-      lastId = id;
+    for (const p of (state.tactics.photosMeta[key] || [])) {
+      await idbDelete(`photo_${p.id}`);
+      tacticsPhotoDataCache.delete(p.id);
     }
-    activePhotoId = lastId;
+    for (const t of (state.tactics.tracksMeta[key] || [])) {
+      await idbDelete(`audio_${t.id}`);
+    }
+    state.tactics.photosMeta[key] = [];
+    state.tactics.tracksMeta[key] = [];
     saveState();
-    showToast(`📷 ${files.length} عکس صفحه کتاب اضافه شد — حالا دکمه تصحیح را بزن!`);
-    await loadUnitMedia();
+    await loadTacticsUnitMedia();
+    renderTacticsClassStage();
   };
 
-  document.getElementById("removeActivePhotoBtn").onclick = async () => {
-    if (!activePhotoId) return;
+  async function buildTacticsInteractiveClass() {
+    if (tacticsBuildingClass) return;
     const key = getUnitKey();
-    state.tactics.photosMeta[key] = (state.tactics.photosMeta[key] || []).filter(p => p.id !== activePhotoId);
-    delete state.tactics.photoCorrections[activePhotoId];
-    await idbDelete(`photo_${activePhotoId}`).catch(() => {});
-    activePhotoId = "";
-    activePhotoDataUrl = "";
-    saveState();
-    await loadUnitMedia();
-  };
+    const photos = state.tactics.photosMeta[key] || [];
+    const tracks = state.tactics.tracksMeta[key] || [];
+    if (!photos.length) { showToast("اول عکس صفحات این یونیت (مثلاً ۴ صفحه) را انتخاب کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
 
-  tacticsVolumeSelect.onchange = () => {
-    state.tactics.volume = tacticsVolumeSelect.value;
-    state.tactics.activeUnit = 1;
-    saveState();
-    selectTacticsUnit(1);
-  };
-  document.getElementById("toggleUnitsGridBtn").onclick = () => {
-    unitsGrid.style.display = unitsGrid.style.display === "none" ? "grid" : "none";
-  };
-  document.getElementById("unlockNextDayBtn").onclick = () => {
-    state.tactics.extraUnlockedDays = (Number(state.tactics.extraUnlockedDays) || 0) + 1;
-    saveState();
-    renderTacticsHeader();
-    showToast("🔓 قفل روزانه یک روز جلوتر باز شد");
-  };
+    const stage = document.getElementById("tacticsClassStage");
+    tacticsBuildingClass = true;
+    const btn = document.getElementById("buildTacticsClassBtn");
+    btn.disabled = true;
+    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="tacBuildSt" class="muted-xs" style="color:#c4b5fd;">در حال خواندن تمام صفحات یونیت و چیدن کلاس درس مرحله‌به‌مرحله...</div></div>`;
 
-  // ====== Book Page Photo Correction + Page Flashcards ======
-  function renderPhotoCorrectionResult(data) {
-    photoCorrectionOutput.innerHTML = "";
-    if (!data) return;
-    const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}_Page`;
-    let html = "";
-
-    if (data.summaryFa) {
-      html += `<div class="ai-section-card"><h4>📋 نتیجه بررسی و تصحیح این صفحه</h4><div>${renderMd(data.summaryFa)}</div></div>`;
-    }
-
-    if (data.corrections?.length) {
-      html += `<div class="ai-section-card"><h4>✏️ تصحیح تک‌تک تمرین‌ها</h4>
-        ${data.corrections.map(c => `
-          <div class="correction-item ${c.status === "ok" ? "ok" : "fix"}">
-            <div><b>${c.status === "ok" ? "✅" : "❌"} ${escapeHtml(c.item || "")}</b></div>
-            ${c.studentAnswer ? `<div class="muted-xs">پاسخ تو: ${escapeHtml(c.studentAnswer)}</div>` : ""}
-            ${c.status !== "ok" && c.correctAnswer ? `<div style="color:#6ee7b7;">پاسخ درست: <b>${escapeHtml(c.correctAnswer)}</b></div>` : ""}
-            ${c.explanationFa ? `<div>${renderMd(c.explanationFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-    }
-
-    if (data.pageFlashcards?.length) {
-      html += `<div class="ai-section-card">
-        <div class="row-between wrap gap-6">
-          <h4>🃏 فلش‌کارت‌های استخراج‌شده از همین صفحه (${data.pageFlashcards.length} کارت)</h4>
-          <button class="mini-btn green" id="saveAllPageCardsBtn">➕ ذخیره همه در Anki</button>
-        </div>
-        ${data.pageFlashcards.map((fc, i) => `
-          <div class="extract-item">
-            <div class="extract-head">
-              <span class="extract-en">${escapeHtml(fc.phrase)}</span>
-              <div class="row gap-6">
-                <button class="mini-btn" data-speak="${escapeHtml(fc.phrase)}">🔊</button>
-                <button class="mini-btn green page-save-fc" data-i="${i}">➕ Anki</button>
-              </div>
-            </div>
-            <div class="extract-fa">${escapeHtml(fc.meaningFa)}</div>
-            ${fc.example ? `<div class="extract-ex">${escapeHtml(fc.example)}</div>` : ""}
-            ${fc.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(fc.exampleFa)}</div>` : ""}
-          </div>`).join("")}
-      </div>`;
-    }
-
-    photoCorrectionOutput.innerHTML = html;
-    photoCorrectionOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-    photoCorrectionOutput.querySelectorAll(".page-save-fc").forEach(b => {
-      b.onclick = () => {
-        const fc = data.pageFlashcards[Number(b.dataset.i)];
-        addCardToAnki({ front: fc.phrase, back: fc.meaningFa, example: fc.example, exampleFa: fc.exampleFa, source: "tactics", tag: unitTag });
-        b.textContent = "✅ ذخیره شد";
-      };
-    });
-    const allBtn = document.getElementById("saveAllPageCardsBtn");
-    if (allBtn) {
-      allBtn.onclick = () => {
-        data.pageFlashcards.forEach(fc => addCardToAnki({ front: fc.phrase, back: fc.meaningFa, example: fc.example, exampleFa: fc.exampleFa, source: "tactics", tag: unitTag }));
-        showToast(`✅ ${data.pageFlashcards.length} فلش‌کارت صفحه با مثال و ترجمه فارسی به Anki اضافه شد!`);
-      };
-    }
-  }
-
-  document.getElementById("correctPhotoBtn").onclick = async () => {
-    if (!activePhotoDataUrl || !activePhotoDataUrl.includes(",")) { showToast("اول عکس صفحه کتاب را انتخاب کن"); return; }
-    if (!getGeminiKeyList().length) { showToast("کلید Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-
-    photoCorrectionOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div id="photoCorrSt">استاد در حال خواندن جواب‌هایت روی عکس صفحه کتاب...</div></div>`;
     try {
-      const parts = [{ inlineData: { mimeType: "image/jpeg", data: activePhotoDataUrl.split(",")[1] } }];
-      let audioNote = "No MP3 audio attached; check answers using textbook content and standard Tactics for Listening answer keys.";
-      if (activeTrackBlob && activeTrackBlob.size <= 14 * 1024 * 1024) {
-        const stEl = document.getElementById("photoCorrSt");
-        if (stEl) stEl.textContent = "🎧 در حال تطبیق جواب‌های روی عکس با فایل صوتی یونیت...";
-        const b64 = await blobToBase64(activeTrackBlob);
-        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
-        audioNote = "The actual MP3 listening track for this unit is ALSO attached! Listen to the audio carefully to grade every single written/circled/checked answer on the textbook photo accurately!";
+      const parts = [];
+      for (let i = 0; i < photos.length; i++) {
+        let dUrl = tacticsPhotoDataCache.get(photos[i].id) || await idbGet(`photo_${photos[i].id}`);
+        if (dUrl) {
+          tacticsPhotoDataCache.set(photos[i].id, dUrl);
+          parts.push({ text: `[Page ${i + 1} (pageIndex=${i})]` });
+          const inline = dataUrlToInlinePart(dUrl);
+          if (inline) parts.push(inline);
+        }
       }
 
+      const trackListStr = tracks.length
+        ? tracks.map((t, i) => `trackIndex=${i}: "${t.name}"`).join("\n")
+        : "(No MP3 tracks uploaded yet)";
+
       const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
+      const uNum = state.tactics.activeUnit;
+      const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || `Unit ${uNum}`;
 
       parts.push({
-        text: `You are a sharp, encouraging Persian English teacher grading a student's physical workbook page photo from Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}").
-${audioNote}
+        text: `You are a friendly, expert Persian English teacher creating a step-by-step interactive classroom for "Tactics for Listening (${vol.toUpperCase()} - Unit ${uNum}: ${uTitle})" based STRICTLY on the uploaded book page images above.
 
-Tasks:
-1. Carefully inspect all handwritten, circled, checked, or filled-in answers on the page photo.
-2. Grade each visible exercise item ("ok" or "fix") with the exact correct answer and a brief Persian explanation. (If the page has no written answers yet, explain how to do each exercise and provide key tips.)
-3. Extract 8 to 12 useful English words, phrases, or expressions appearing on THIS specific page into ready-to-import Anki flashcards. For EVERY flashcard, include:
-   - "phrase": English word/expression
-   - "meaningFa": accurate Persian meaning
-   - "example": natural English sentence from this textbook page/context
-   - "exampleFa": fluent Persian translation of that exact example sentence!
+Uploaded MP3 Audio Tracks for this unit:
+${trackListStr}
+
+GOAL:
+Break the unit into sequential interactive steps in exact page order!
+- Page 1: e.g., Step 1 "Getting Ready (Task 1 & Task 2)" (needsAudio: false, pageIndex: 0), Step 2 "Listening 1" (needsAudio: true, pageIndex: 0, suggestedTrackIndex: 0, audioTrackHint: exact CD icon like "CD2-2").
+- Continue through Page 2, 3, 4 (Listening 2, Listening 3, Pronunciation, Dictation, etc.).
+- Ignore Vocabulary Worksheet (user solves it with pencil).
+
+FOR EACH STEP return:
+- "title", "pageIndex" (0-based), "needsAudio" (bool), "audioTrackHint" (string), "suggestedTrackIndex" (0-based int or -1)
+- "teachFa": Warm, concise Persian mini-lesson (3-5 bullet lines) teaching key vocabulary/expressions BEFORE attempting this step
+- "instructionsFa": Clear Persian instruction on how to type answers neatly
+- "items": Array of short strings listing visible numbered prompts/items
+- "modelGuide": Short answer key for non-audio steps
+
+Also extract "unitKeyVocab": 6-10 important words/expressions across these pages with example sentences and Persian translations.
 
 Return ONLY valid JSON:
 {
-  "summaryFa": "ارزیابی کلی ۲-۳ جمله‌ای فارسی از عملکرد دانشجو روی این صفحه",
-  "corrections": [
-    { "item": "مثلاً Listening 1 - شماره ۲", "status": "ok", "studentAnswer": "پاسخ نوشته‌شده", "correctAnswer": "پاسخ درست", "explanationFa": "توضیح کوتاه فارسی" }
+  "steps": [
+    {
+      "title": "Getting Ready — Task 1 & 2",
+      "pageIndex": 0,
+      "needsAudio": false,
+      "audioTrackHint": "",
+      "suggestedTrackIndex": -1,
+      "teachFa": "...",
+      "instructionsFa": "...",
+      "items": ["..."],
+      "modelGuide": "..."
+    }
   ],
-  "pageFlashcards": [
-    { "phrase": "English word/phrase", "meaningFa": "معنی فارسی", "example": "English book example sentence.", "exampleFa": "ترجمه روان فارسی همان جمله مثال." }
+  "unitKeyVocab": [
+    { "word": "on top of", "sentenceEn": "The plant is on top of the bookcase.", "translationFa": "گلدان بالای قفسه کتاب است." }
   ]
 }`
       });
@@ -1472,402 +1719,473 @@ Return ONLY valid JSON:
         parts,
         jsonMode: true,
         temperature: 0.2,
-        onStatus: s => { const el = document.getElementById("photoCorrSt"); if (el) el.textContent = s; }
+        maxOutputTokens: 16384,
+        onStatus: s => { const el = document.getElementById("tacBuildSt"); if (el) el.textContent = s; }
       });
 
-      const parsed = JSON.parse(cleanJsonText(text));
-      state.tactics.photoCorrections[activePhotoId] = parsed;
+      const parsed = parseJsonFlexible(text);
+      const steps = Array.isArray(parsed.steps) ? parsed.steps : (Array.isArray(parsed.items) ? parsed.items : []);
+      if (!steps.length) throw new Error("مراحل کلاس درس استخراج نشد — دوباره تلاش کن");
+
+      state.tactics.classes[key] = {
+        steps,
+        unitKeyVocab: Array.isArray(parsed.unitKeyVocab) ? parsed.unitKeyVocab : [],
+        stepIdx: 0,
+        passedSteps: {},
+        answers: {},
+        feedbacks: {}
+      };
       saveState();
       bumpStreak();
-      renderPhotoCorrectionResult(parsed);
-      showToast("✅ تصحیح صفحه و استخراج فلش‌کارت‌ها انجام شد!");
+      renderTacticsClassStage();
+      showToast(`✅ کلاس درس با ${steps.length} مرحله تعاملی آماده شد!`);
     } catch (err) {
-      photoCorrectionOutput.innerHTML = `<div class="ai-section-card" style="border-color:var(--red); color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
-    }
-  };
-
-  // ====== Full Unit Vocabulary Teaching (ALL Words from Book Vocab DB + Example + ExampleFa) ======
-  function renderUnitLesson() {
-    const lesson = state.tactics.lessons[getUnitKey()];
-    unitLessonOutput.innerHTML = "";
-    if (!lesson) return;
-
-    const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}`;
-    let html = "";
-
-    if (lesson.overview) {
-      html += `<div class="ai-section-card"><h4>🎯 راهنمای یونیت</h4><div>${renderMd(lesson.overview)}</div></div>`;
-    }
-
-    if (lesson.vocab?.length) {
-      const vCards = lesson.vocab.map((v, i) => `
-        <div class="extract-item">
-          <div class="extract-head">
-            <span class="extract-en">${escapeHtml(v.phrase)}</span>
-            <div class="row gap-6">
-              <button class="mini-btn" data-speak="${escapeHtml(v.phrase)}">🔊</button>
-              <button class="mini-btn green unit-save-vocab" data-i="${i}">${isSavedInAnki(v.phrase) ? "✅ ذخیره شده" : "➕ Anki"}</button>
-            </div>
-          </div>
-          <div class="extract-fa">${escapeHtml(v.meaningFa)}</div>
-          ${v.example ? `<div class="extract-ex">${escapeHtml(v.example)}</div>` : ""}
-          ${v.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(v.exampleFa)}</div>` : ""}
-        </div>`).join("");
-      html += `
-        <div class="ai-section-card">
-          <div class="row-between wrap gap-6">
-            <h4>📚 تمام لغات و عبارات این یونیت (${lesson.vocab.length} مورد)</h4>
-            <button class="mini-btn green" id="saveAllUnitVocabBtn">➕ ذخیره همه (${lesson.vocab.length}) در Anki</button>
-          </div>
-          ${vCards}
-        </div>`;
-    }
-
-    if (lesson.listeningTraps?.length) {
-      html += `
-        <div class="ai-section-card">
-          <h4>👂 تله‌های شنیداری و اتصال کلمات (Connected Speech)</h4>
-          <ul style="padding-right:18px; display:flex; flex-direction:column; gap:6px;">
-            ${lesson.listeningTraps.map(t => `<li>${renderMd(t)}</li>`).join("")}
-          </ul>
-        </div>`;
-    }
-
-    if (lesson.transcriptOrGuide) {
-      html += `
-        <div class="spoiler-box">
-          <details>
-            <summary>📜 متن صوت / مکالمه نمونه این یونیت (بعد از گوش دادن باز کن)</summary>
-            <div style="margin-top:8px; font-size:13px; line-height:1.8; color:#cbd5e1;">${renderMd(lesson.transcriptOrGuide)}</div>
-          </details>
-        </div>`;
-    }
-
-    unitLessonOutput.innerHTML = html;
-
-    unitLessonOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
-    unitLessonOutput.querySelectorAll(".unit-save-vocab").forEach(b => {
-      b.onclick = () => {
-        const v = lesson.vocab[Number(b.dataset.i)];
-        addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "tactics", tag: unitTag });
-        b.textContent = "✅ ذخیره شد";
-      };
-    });
-    const saveAllBtn = document.getElementById("saveAllUnitVocabBtn");
-    if (saveAllBtn) {
-      saveAllBtn.onclick = () => {
-        lesson.vocab.forEach(v => addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "tactics", tag: unitTag }));
-        showToast(`✅ همه ${lesson.vocab.length} کارت با مثال و ترجمه فارسی به Anki اضافه شد!`);
-        renderUnitLesson();
-      };
+      stage.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا در ساخت کلاس: ${escapeHtml(err.message)}</div>`;
+      showToast(`❌ ${err.message}`);
+    } finally {
+      tacticsBuildingClass = false;
+      btn.disabled = false;
     }
   }
+  document.getElementById("buildTacticsClassBtn").onclick = buildTacticsInteractiveClass;
 
-  document.getElementById("genUnitLessonBtn").onclick = async () => {
-    if (!getGeminiKeyList().length) { showToast("اول کلید رایگان Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
+  function renderTacticsClassStage() {
+    const stage = document.getElementById("tacticsClassStage");
+    const key = getUnitKey();
+    const cls = state.tactics.classes[key];
+    const photos = state.tactics.photosMeta[key] || [];
+    const tracks = state.tactics.tracksMeta[key] || [];
 
-    const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-    const wordList = getUnitVocabWords(vol, u);
+    if (!cls || !cls.steps?.length) {
+      stage.innerHTML = `
+        <div class="muted-xs" style="text-align:center; padding:8px; line-height:1.8;">
+          عکس ۴ صفحه این یونیت + فایل‌های صوتی MP3 را بالا انتخاب کن و دکمه <b>«🚀 ساخت کلاس درس تعاملی»</b> را بزن تا استاد بخش‌به‌بخش (اول Getting Ready ← بعد Listening 1 و ۲ و ۳) با تو جلو برود.
+        </div>`;
+      return;
+    }
 
-    unitLessonOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div id="unitLessonSt">در حال آماده‌سازی تدریس کامل یونیت...</div></div>`;
+    const idx = Math.max(0, Math.min(cls.steps.length - 1, Number(cls.stepIdx) || 0));
+    cls.stepIdx = idx;
+    const step = cls.steps[idx];
+    const isPassed = Boolean(cls.passedSteps?.[idx]);
+    const savedAns = cls.answers?.[idx] || "";
+    const fb = cls.feedbacks?.[idx] || null;
 
-    try {
-      const allVocabItems = [];
-      let overview = "";
-      let listeningTraps = [];
-      let transcriptOrGuide = "";
-
-      if (wordList.length > 0) {
-        // Chunk words in batches of 18 so ALL words (even 42 words in Unit 6!) are taught without JSON truncation!
-        const BATCH_SIZE = 18;
-        const totalBatches = Math.ceil(wordList.length / BATCH_SIZE);
-
-        for (let b = 0; b < totalBatches; b++) {
-          const slice = wordList.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-          const stEl = document.getElementById("unitLessonSt");
-          if (stEl) stEl.textContent = `📚 در حال ساخت معنی، مثال کتاب و ترجمه فارسی — بخش ${b + 1} از ${totalBatches} (${slice.length} لغت)...`;
-
-          const isFirst = b === 0;
-          const prompt = `You are a Persian English teacher teaching Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}") to a ${state.settings.level} student.
-MANDATORY: Teach EVERY SINGLE ONE of these ${slice.length} vocabulary items from the book's official Vocabulary Index — DO NOT skip or merge ANY item!
-
-Word List (${slice.length} items):
-${JSON.stringify(slice)}
-
-For EVERY item provide:
-- "phrase": exact item from list
-- "meaningFa": crisp, accurate Persian meaning in this unit's context
-- "example": realistic short English sentence matching Oxford Tactics for Listening dialogues
-- "exampleFa": natural, fluent Persian translation of that exact English example sentence
-
-Return ONLY valid JSON:
-{
-  ${isFirst ? `"overview": "توضیح کوتاه و صمیمی فارسی درباره موضوع این یونیت (۲-۳ جمله)",` : ""}
-  "vocab": [
-    { "phrase": "...", "meaningFa": "...", "example": "...", "exampleFa": "..." }
-  ]${isFirst ? `,
-  "listeningTraps": ["۳ تا ۴ نکته کوتاه درباره تلفظ تند و اتصال کلمات (Connected Speech) در این یونیت"],
-  "transcriptOrGuide": "یک مکالمه نمونه کوتاه و کاربردی مرتبط با همین یونیت به انگلیسی همراه با ترجمه فارسی"` : ""}
-}`;
-
-          const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.2 });
-          const parsed = JSON.parse(cleanJsonText(text));
-          if (isFirst) {
-            overview = parsed.overview || "";
-            listeningTraps = parsed.listeningTraps || [];
-            transcriptOrGuide = parsed.transcriptOrGuide || "";
-          }
-          if (Array.isArray(parsed.vocab)) allVocabItems.push(...parsed.vocab);
-        }
-      } else {
-        // Fallback when unit isn't in Vocab DB yet: still generate 15 comprehensive items + remind user to import index
-        const prompt = `You are a Persian English teacher teaching Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}") to a ${state.settings.level} student.
-Provide 15 essential words & expressions for this exact unit (each with Persian meaning, book-style English example, AND fluent Persian translation of the example).
-Return ONLY valid JSON:
-{
-  "overview": "توضیح کوتاه فارسی درباره این یونیت (و یادآوری اینکه می‌توانی عکس صفحه Vocabulary Index این یونیت را در بانک کلمات وارد کنی تا ۱۰۰٪ دقیق شود)",
-  "vocab": [{ "phrase": "...", "meaningFa": "...", "example": "...", "exampleFa": "..." }],
-  "listeningTraps": ["نکته شنیداری ۱", "نکته شنیداری ۲", "نکته شنیداری ۳"],
-  "transcriptOrGuide": "نمونه مکالمه دوزبانه این یونیت"
-}`;
-        const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25 });
-        const parsed = JSON.parse(cleanJsonText(text));
-        overview = parsed.overview || "";
-        listeningTraps = parsed.listeningTraps || [];
-        transcriptOrGuide = parsed.transcriptOrGuide || "";
-        allVocabItems.push(...(parsed.vocab || []));
+    if (step.needsAudio && tracks.length) {
+      const sug = Number(step.suggestedTrackIndex);
+      if (sug >= 0 && sug < tracks.length && tracks[sug].id !== activeTrackId) {
+        playUnitTrack(tracks[sug], false);
       }
-
-      state.tactics.lessons[getUnitKey()] = { overview, vocab: allVocabItems, listeningTraps, transcriptOrGuide };
-      saveState();
-      bumpStreak();
-      renderUnitLesson();
-      showToast(`✅ تدریس کامل ${allVocabItems.length} لغت این یونیت آماده شد!`);
-    } catch (err) {
-      unitLessonOutput.innerHTML = `<div class="ai-section-card" style="border-color:var(--red); color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+      audioPlayerBox.style.display = "flex";
     }
-  };
 
-  // ====== Book Vocabulary Index Database Manager Modal (Photo / PDF / Manual) ======
-  const vocabDbModal = document.getElementById("vocabDbModal");
-  const vocabDbUnitLabel = document.getElementById("vocabDbUnitLabel");
-  const vocabDbUnitCount = document.getElementById("vocabDbUnitCount");
-  const vocabDbUnitTextarea = document.getElementById("vocabDbUnitTextarea");
-  const vocabImportStatus = document.getElementById("vocabImportStatus");
+    const pIdx = Math.max(0, Math.min(photos.length - 1, Number(step.pageIndex) || 0));
+    const pageMeta = photos[pIdx];
+    const pageDataUrl = pageMeta ? tacticsPhotoDataCache.get(pageMeta.id) : "";
 
-  function openVocabDbModal() {
-    const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const list = getUnitVocabWords(vol, u);
-    vocabDbUnitLabel.textContent = `کلمات ثبت‌شده برای ${vol.toUpperCase()} — یونیت ${u}:`;
-    vocabDbUnitCount.textContent = `${list.length} کلمه/عبارت`;
-    vocabDbUnitTextarea.value = list.join("\n");
-    vocabImportStatus.style.display = "none";
-    vocabDbModal.classList.add("open");
+    const stepperHtml = cls.steps.map((st, i) => {
+      const done = Boolean(cls.passedSteps?.[i]);
+      return `<button class="step-pill ${i === idx ? "active" : ""} ${done ? "done" : ""}" data-sidx="${i}">
+        ${done ? "✅" : (st.needsAudio ? "🎧" : "📖")} ${i + 1}. ${escapeHtml((st.title || "").slice(0, 18))}
+      </button>`;
+    }).join("");
+
+    const itemsHtml = Array.isArray(step.items) && step.items.length
+      ? `<div class="step-items-box">
+          <div class="muted-xs" style="color:#93c5fd; font-weight:700;">موارد این بخش:</div>
+          ${step.items.map(it => `<div class="step-item-line">${escapeHtml(it)}</div>`).join("")}
+        </div>`
+      : "";
+
+    stage.innerHTML = `
+      <div class="class-stepper" id="tacStepper">${stepperHtml}</div>
+      <div class="class-step-card">
+        <div class="row-between wrap gap-6">
+          <strong style="font-size:14.5px; color:#f8fafc;">مرحله ${idx + 1} از ${cls.steps.length}: ${escapeHtml(step.title)}</strong>
+          ${step.needsAudio ? `<span class="tag-pill">🎧 لیسنینگ ${escapeHtml(step.audioTrackHint || "")}</span>` : `<span class="tag-pill purple-tag">📖 تمرین صفحه</span>`}
+        </div>
+
+        ${pageDataUrl ? `
+          <div class="step-page-viewer" id="tacStepPageViewer">
+            <img src="${pageDataUrl}" alt="صفحه ${pIdx + 1}" />
+            <span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی صفحه ${pIdx + 1}</span>
+          </div>` : ""}
+
+        ${step.teachFa ? `
+          <div class="teacher-teach-box">
+            <h4>👨‍🏫 تدریس و نکات قبل از حل:</h4>
+            <div>${renderMd(step.teachFa)}</div>
+          </div>` : ""}
+
+        ${step.needsAudio ? `
+          <div class="muted-xs" style="background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.35); padding:8px 10px; border-radius:9px; color:#a5f3fc;">
+            🎧 <b>فایل صوتی این بخش (${escapeHtml(step.audioTrackHint || "پلیر پایین")})</b> را از پلیر پایین گوش بده و جواب‌ها را اینجا تایپ کن. موقع بررسی، استاد خودش فایل صوتی انتخاب‌شده را هم گوش می‌دهد و دقیق تصحیح می‌کند!
+          </div>` : ""}
+
+        ${itemsHtml}
+
+        <div class="setting-col" style="gap:5px;">
+          <label class="muted-xs" style="color:#fde68a; font-weight:700;">✍️ ${escapeHtml(step.instructionsFa || "جواب‌های این بخش را با شماره تایپ کن:")}</label>
+          <textarea id="tacStepAnswerInput" class="class-answer-input" placeholder="مثال:&#10;1. b&#10;2. a&#10;3. b&#10;4. a">${escapeHtml(savedAns)}</textarea>
+        </div>
+
+        <div class="row-between wrap gap-8">
+          <button class="btn green" id="tacCheckStepBtn" style="flex:1; justify-content:center;">${tacticsGradingStep ? "⏳ استاد در حال بررسی..." : "✅ بررسی جواب با استاد"}</button>
+          ${idx < cls.steps.length - 1
+            ? `<button class="btn ${isPassed ? "primary" : ""}" id="tacNextStepBtn">${isPassed ? "⏭ بخش بعدی ←" : "رد شدن به بعدی"}</button>`
+            : `<button class="btn purple" id="tacFinishUnitBtn">🎉 اتمام یونیت و ساخت تمرین‌ها</button>`}
+        </div>
+
+        ${fb ? `
+          <div class="step-feedback-box ${fb.passed ? "pass" : "retry"}">
+            <div style="font-weight:800; margin-bottom:4px;">${fb.passed ? "✅ آفرین! این بخش تأیید شد" : "🟠 چند مورد نیاز به اصلاح دارد"} ${fb.scoreText ? `(${escapeHtml(fb.scoreText)})` : ""}</div>
+            <div>${renderMd(fb.feedbackFa || "")}</div>
+            ${fb.listeningTipFa ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.2); font-size:12.5px;">👂 <b>نکته شنیداری:</b> ${renderMd(fb.listeningTipFa)}</div>` : ""}
+          </div>` : ""}
+      </div>`;
+
+    stage.querySelectorAll("#tacStepper .step-pill").forEach(btn => {
+      btn.onclick = () => { cls.stepIdx = Number(btn.dataset.sidx); saveState(); renderTacticsClassStage(); };
+    });
+    const viewer = document.getElementById("tacStepPageViewer");
+    if (viewer && pageDataUrl) viewer.onclick = () => openImageZoom(pageDataUrl);
+
+    const ansEl = document.getElementById("tacStepAnswerInput");
+    ansEl.oninput = () => { if (!cls.answers) cls.answers = {}; cls.answers[idx] = ansEl.value; };
+    document.getElementById("tacCheckStepBtn").onclick = () => evaluateTacticsStep(idx, ansEl.value);
+
+    const nextBtn = document.getElementById("tacNextStepBtn");
+    if (nextBtn) nextBtn.onclick = () => { cls.stepIdx = Math.min(cls.steps.length - 1, idx + 1); saveState(); renderTacticsClassStage(); };
+
+    const finBtn = document.getElementById("tacFinishUnitBtn");
+    if (finBtn) finBtn.onclick = () => { markTacticsUnitDone(key, true); generateTacticsSpacedPractice(); };
   }
 
-  document.getElementById("openVocabDbBtn").onclick = openVocabDbModal;
-  document.getElementById("closeVocabDbBtn").onclick = () => vocabDbModal.classList.remove("open");
-  vocabDbModal.onclick = e => { if (e.target === vocabDbModal) vocabDbModal.classList.remove("open"); };
+  async function evaluateTacticsStep(stepIdx, rawAnswer) {
+    if (tacticsGradingStep) return;
+    const answer = String(rawAnswer || "").trim();
+    if (!answer) { showToast("اول جواب‌های این بخش را تایپ کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
 
-  document.getElementById("saveVocabDbUnitBtn").onclick = () => {
-    const vol = state.tactics.volume;
-    const u = String(state.tactics.activeUnit);
-    const words = vocabDbUnitTextarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    if (!state.tactics.vocabDb[vol]) state.tactics.vocabDb[vol] = {};
-    state.tactics.vocabDb[vol][u] = words;
-    saveState();
-    renderTacticsHeader();
-    vocabDbModal.classList.remove("open");
-    showToast(`✅ ${words.length} لغت برای یونیت ${u} ذخیره شد!`);
-  };
+    const key = getUnitKey();
+    const cls = state.tactics.classes[key];
+    const step = cls.steps[stepIdx];
+    const photos = state.tactics.photosMeta[key] || [];
+    const pIdx = Math.max(0, Math.min(photos.length - 1, Number(step.pageIndex) || 0));
+    const pageMeta = photos[pIdx];
+    const pageDataUrl = pageMeta ? (tacticsPhotoDataCache.get(pageMeta.id) || await idbGet(`photo_${pageMeta.id}`)) : "";
 
-  document.getElementById("restoreDefaultVocabBtn").onclick = () => {
-    state.tactics.vocabDb = mergeDefaultVocabDb(state.tactics.vocabDb);
-    saveState();
-    openVocabDbModal();
-    renderTacticsHeader();
-    showToast("✅ بانک پیش‌فرض Basic (یونیت‌های ۱ تا ۹) بازیابی شد");
-  };
-
-  async function importVocabIndexFromMedia(fileList, isPdf = false) {
-    if (!getGeminiKeyList().length) { showToast("اول کلید Gemini API را در تنظیمات وارد کن"); return; }
-    const files = Array.from(fileList || []);
-    if (!files.length) return;
-
-    vocabImportStatus.style.display = "flex";
-    vocabImportStatus.innerHTML = `<div style="text-align:center;"><div class="spinner"></div><div id="viSt">در حال خواندن ${isPdf ? "فایل PDF کتاب" : `${files.length} عکس صفحه Vocabulary Index`}...</div></div>`;
+    tacticsGradingStep = true;
+    const btn = document.getElementById("tacCheckStepBtn");
+    if (btn) { btn.disabled = true; btn.textContent = step.needsAudio ? "🎧 استاد در حال شنیدن صوت و تصحیح..." : "⏳ در حال بررسی..."; }
 
     try {
       const parts = [];
-      if (isPdf) {
-        const f = files[0];
-        if (f.size > 18 * 1024 * 1024) throw new Error("حجم PDF بیشتر از ۱۸ مگابایت است — لطفاً از صفحات Vocabulary Index آخر کتاب عکس بگیر و با دکمه عکس آپلود کن.");
-        const b64 = await blobToBase64(f);
-        parts.push({ inlineData: { mimeType: "application/pdf", data: b64 } });
-      } else {
-        for (const f of files.slice(0, 6)) {
-          const dataUrl = await compressImageFile(f, 1600);
-          parts.push({ inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } });
-        }
+      if (pageDataUrl) {
+        const imgP = dataUrlToInlinePart(pageDataUrl);
+        if (imgP) parts.push(imgP);
+      }
+      if (step.needsAudio && activeTrackBlob && activeTrackBlob.size < 16 * 1024 * 1024) {
+        const b64 = await blobToBase64(activeTrackBlob);
+        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
       }
 
       parts.push({
-        text: `Read the "VOCABULARY INDEX" pages from this Oxford Tactics for Listening textbook (${isPdf ? "PDF" : "photos"}).
-Extract EVERY SINGLE unit number (1 to 24) and EVERY SINGLE English word and phrase listed under each unit. Do NOT skip any word!
+        text: `You are an encouraging Persian English teacher grading a student's typed answers for Tactics for Listening.
+Current Section: "${step.title}"
+Section Items: ${JSON.stringify(step.items || [])}
+Reference Guide: ${step.modelGuide || "(use the attached page image and audio track)"}
+
+Student's Typed Answers:
+"""
+${answer}
+"""
+
+INSTRUCTIONS:
+1. Check EVERY numbered answer carefully using the attached book page image${step.needsAudio ? " AND the attached MP3 audio track" : ""}.
+2. Grade warmly in Persian: show ✅ for correct items and ❌ with the right answer & short reason for wrong items.
+3. Set "passed": true if at least 75% of answers are right.
+4. If audio is attached, include 1-2 short sentences in "listeningTipFa" pointing out fast speech/contractions/key words.
+5. Also return "extractedSentences": 1-2 useful short spoken sentences from this audio/exercise for future dictation practice.
+
 Return ONLY valid JSON:
 {
-  "units": {
-    "1": ["word1", "phrase 2", ...],
-    "2": ["..."]
-  }
+  "passed": true,
+  "scoreText": "4 از 4 درست",
+  "feedbackFa": "...",
+  "listeningTipFa": "...",
+  "extractedSentences": [
+    { "sentenceEn": "...", "translationFa": "..." }
+  ]
 }`
       });
 
-      const { text } = await callGeminiSmart({
-        parts,
-        jsonMode: true,
-        temperature: 0.1,
-        onStatus: s => { const el = document.getElementById("viSt"); if (el) el.textContent = s; }
-      });
+      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.15, maxOutputTokens: 8192 });
+      const res = parseJsonFlexible(text);
+      if (!cls.answers) cls.answers = {};
+      if (!cls.feedbacks) cls.feedbacks = {};
+      if (!cls.passedSteps) cls.passedSteps = {};
+      cls.answers[stepIdx] = answer;
+      cls.feedbacks[stepIdx] = {
+        passed: Boolean(res.passed),
+        scoreText: String(res.scoreText || ""),
+        feedbackFa: String(res.feedbackFa || ""),
+        listeningTipFa: String(res.listeningTipFa || "")
+      };
+      if (res.passed) cls.passedSteps[stepIdx] = true;
 
-      const parsed = JSON.parse(cleanJsonText(text));
-      const unitsObj = parsed.units || {};
-      const vol = state.tactics.volume;
-      if (!state.tactics.vocabDb[vol]) state.tactics.vocabDb[vol] = {};
-
-      let unitCount = 0, wordCount = 0;
-      for (const [uNum, words] of Object.entries(unitsObj)) {
-        const cleanU = String(parseInt(uNum, 10));
-        if (!cleanU || cleanU === "NaN" || !Array.isArray(words) || !words.length) continue;
-        const merged = Array.from(new Set([...(state.tactics.vocabDb[vol][cleanU] || []), ...words.map(w => String(w).trim()).filter(Boolean)]));
-        state.tactics.vocabDb[vol][cleanU] = merged;
-        unitCount++;
-        wordCount += words.length;
+      if (Array.isArray(res.extractedSentences) && res.extractedSentences.length) {
+        if (!Array.isArray(cls.dictationPool)) cls.dictationPool = [];
+        for (const s of res.extractedSentences) if (s.sentenceEn) cls.dictationPool.push(s);
       }
 
-      if (!unitCount) throw new Error("هیچ یونیتی در این فایل شناسایی نشد — مطمئن شو عکس صفحه Vocabulary Index واضح است.");
       saveState();
-      renderTacticsHeader();
-      const curList = getUnitVocabWords(vol, state.tactics.activeUnit);
-      vocabDbUnitTextarea.value = curList.join("\n");
-      vocabDbUnitCount.textContent = `${curList.length} کلمه/عبارت`;
-      vocabImportStatus.innerHTML = `<div style="color:#6ee7b7; font-weight:700;">✅ عالی! ${wordCount} کلمه و عبارت برای ${unitCount} یونیت استخراج و به پایگاه داده کتاب اضافه شد!</div>`;
-      showToast(`✅ ${wordCount} لغت در ${unitCount} یونیت ذخیره شد!`);
+      bumpStreak();
+      showToast(res.passed ? "✅ عالی! این بخش تأیید شد — برو بخش بعدی!" : "🟠 چند نکته نیاز به اصلاح دارد — توضیحات استاد را ببین");
     } catch (err) {
-      vocabImportStatus.innerHTML = `<div style="color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
+      showToast(`❌ خطا در بررسی: ${err.message}`);
+    } finally {
+      tacticsGradingStep = false;
+      renderTacticsClassStage();
     }
   }
 
-  document.getElementById("importVocabPhotosBtn").onclick = () => document.getElementById("vocabIndexPhotosInput").click();
-  document.getElementById("vocabIndexPhotosInput").onchange = e => { importVocabIndexFromMedia(e.target.files, false); e.target.value = ""; };
-  document.getElementById("importVocabPdfBtn").onclick = () => document.getElementById("vocabIndexPdfInput").click();
-  document.getElementById("vocabIndexPdfInput").onchange = e => { importVocabIndexFromMedia(e.target.files, true); e.target.value = ""; };
+  async function generateTacticsSpacedPractice() {
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    const key = getUnitKey();
+    const vol = state.tactics.volume;
+    const uNum = state.tactics.activeUnit;
+    const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || `Unit ${uNum}`;
+    const uLabel = `Tactics ${vol.toUpperCase()} U${uNum}: ${uTitle}`;
+    const cls = state.tactics.classes[key] || {};
+    const bookVocab = getUnitVocabWords(vol, uNum);
 
-  // ====== Mandatory Strong 10-Question Multi-Skill Unit Mastery Exam ======
+    const btn = document.getElementById("genTacticsPracticeBtn");
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ در حال ساخت دیکته و تمرین جمله...";
+
+    try {
+      const parts = [];
+      const photos = (state.tactics.photosMeta[key] || []).slice(0, 2);
+      for (const p of photos) {
+        const dUrl = tacticsPhotoDataCache.get(p.id) || await idbGet(`photo_${p.id}`);
+        const inline = dataUrlToInlinePart(dUrl);
+        if (inline) parts.push(inline);
+      }
+      if (activeTrackBlob && activeTrackBlob.size < 14 * 1024 * 1024) {
+        const b64 = await blobToBase64(activeTrackBlob);
+        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
+      }
+
+      parts.push({
+        text: `Create an interactive Spaced Practice deck for "Tactics for Listening (${uLabel})" (Student level: ${state.settings.level || "A2"}).
+
+Unit Key Vocab: ${JSON.stringify((cls.unitKeyVocab || []).map(x => x.word).concat(bookVocab).slice(0, 20))}
+Extra Sentences from Class: ${JSON.stringify(cls.dictationPool || [])}
+
+Generate TWO types of interactive exercises:
+1) "dictations" (5 items): Realistic, natural spoken American English sentences (6-13 words each) from this unit's topic/dialogues (with contractions like I'm, it's, don't, there's) for Audio Dictation practice.
+2) "vocabSentences" (7 items): Important words/phrases from this unit embedded INSIDE a natural English sentence (NEVER bare isolated words!). The student will see the sentence with "targetWord" highlighted and translate it into natural Persian.
+
+Return ONLY valid JSON:
+{
+  "dictations": [
+    { "sentenceEn": "The magazines are next to the TV.", "referenceFa": "مجله‌ها کنار تلویزیون هستند.", "tipFa": "نکته تلفظی/شنیداری کوتاه فارسی" }
+  ],
+  "vocabSentences": [
+    { "targetWord": "bookcase", "sentenceEn": "There is a green plant on top of the bookcase.", "referenceFa": "یک گلدان سبز بالای قفسه کتاب هست.", "tipFa": "معنی bookcase: قفسه کتاب / کتابخانه" }
+  ]
+}`
+      });
+
+      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.25, maxOutputTokens: 12000 });
+      const parsed = parseJsonFlexible(text);
+
+      let added = 0;
+      for (const d of (parsed.dictations || [])) {
+        if (!d.sentenceEn) continue;
+        if (addPracticeItem({
+          deck: "tactics",
+          kind: "dictation",
+          unitKey: key,
+          unitLabel: uLabel,
+          promptFa: "به صوت گوش بده و دقیقاً جمله‌ای که می‌شنوی را به انگلیسی تایپ کن:",
+          sentenceEn: d.sentenceEn,
+          referenceEn: d.sentenceEn,
+          referenceFa: d.referenceFa || "",
+          tipFa: d.tipFa || ""
+        })) added++;
+      }
+
+      for (const v of (parsed.vocabSentences || [])) {
+        if (!v.sentenceEn) continue;
+        if (addPracticeItem({
+          deck: "tactics",
+          kind: "vocab_sentence",
+          unitKey: key,
+          unitLabel: uLabel,
+          promptFa: `این جمله را (با تمرکز روی «${v.targetWord || "لغت هایلایت‌شده"}») به فارسی روان ترجمه کن:`,
+          sentenceEn: v.sentenceEn,
+          targetWord: v.targetWord || "",
+          referenceFa: v.referenceFa || "",
+          tipFa: v.tipFa || ""
+        })) added++;
+      }
+
+      markTacticsUnitDone(key, true);
+      saveState();
+      updateTopBadges();
+      renderTacticsHeader();
+      showToast(`✅ ${added} تمرین تعاملی (دیکته صوتی + ترجمه جمله) به دسته Tactics اضافه شد!`);
+    } catch (err) {
+      showToast(`❌ خطا در ساخت تمرین‌ها: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  }
+  document.getElementById("genTacticsPracticeBtn").onclick = generateTacticsSpacedPractice;
+
+  // Pencil-Solved Vocabulary Worksheet Checker
+  document.getElementById("uploadWorksheetBtn").onclick = () => document.getElementById("worksheetPhotoInput").click();
+  document.getElementById("worksheetPhotoInput").onchange = async e => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    worksheetTempDataUrl = await compressImageFile(f, 1300);
+    const img = document.getElementById("worksheetPreviewImg");
+    img.src = worksheetTempDataUrl;
+    img.onclick = () => openImageZoom(worksheetTempDataUrl);
+    document.getElementById("worksheetPreviewWrap").style.display = "block";
+    showToast("📷 عکس Worksheet آماده بررسی است — دکمه بررسی را بزن");
+  };
+
+  function renderWorksheetSavedResult() {
+    const box = document.getElementById("worksheetResultBox");
+    const saved = state.tactics.worksheetResults?.[getUnitKey()];
+    if (!saved) { box.innerHTML = ""; return; }
+    const corrHtml = (saved.corrections || []).map(c =>
+      `<div class="ai-section-card" style="border-color:${c.isCorrect ? "rgba(16,185,129,0.45)" : "rgba(239,68,68,0.45)"};">
+        <div style="font-weight:700; color:${c.isCorrect ? "#6ee7b7" : "#fca5a5"};">${c.isCorrect ? "✅" : "❌"} ${escapeHtml(c.item || "")}</div>
+        <div class="muted-xs">نوشته تو: <code style="direction:ltr;">${escapeHtml(c.studentAnswer || "-")}</code> • جواب درست: <code style="direction:ltr;color:#6ee7b7;">${escapeHtml(c.correctAnswer || "")}</code></div>
+        ${c.explanationFa ? `<div style="font-size:12.5px; margin-top:3px;">${escapeHtml(c.explanationFa)}</div>` : ""}
+      </div>`
+    ).join("");
+    box.innerHTML = `<div class="ai-section-card"><h4>✏️ نتیجه تصحیح Worksheet</h4><p style="font-size:13px;">${renderMd(saved.summaryFa || "")}</p></div>${corrHtml}`;
+  }
+
+  document.getElementById("checkWorksheetBtn").onclick = async () => {
+    if (!worksheetTempDataUrl) { showToast("اول عکس Worksheet حل‌شده را انتخاب کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    const box = document.getElementById("worksheetResultBox");
+    box.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div class="muted-xs">در حال خواندن جواب‌های مدادی و تصحیح...</div></div>`;
+    try {
+      const parts = [
+        dataUrlToInlinePart(worksheetTempDataUrl),
+        {
+          text: `Check the student's handwritten pencil answers on this Tactics for Listening Vocabulary Worksheet.
+For Part 1 (word search), confirm if it looks completed; for Part 2 (fill-in-the-blanks / multiple choice), check EVERY numbered item carefully!
+Return ONLY valid JSON:
+{
+  "summaryFa": "ارزیابی کلی به فارسی",
+  "corrections": [
+    { "item": "Part 2 - #1", "studentAnswer": "...", "correctAnswer": "...", "isCorrect": true, "explanationFa": "..." }
+  ]
+}`
+        }
+      ];
+      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.15 });
+      const parsed = parseJsonFlexible(text);
+      state.tactics.worksheetResults[getUnitKey()] = parsed;
+      saveState();
+      renderWorksheetSavedResult();
+      showToast("✅ Worksheet تصحیح شد!");
+    } catch (err) {
+      box.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">خطا: ${escapeHtml(err.message)}</div>`;
+    }
+  };
+
+  // Tactics Unit Exam & Weekly 4-Unit Mastery Exam
   const unitExamModal = document.getElementById("unitExamModal");
   const unitExamBody = document.getElementById("unitExamBody");
 
-  function openUnitExamModal() {
+  function openExamModal(mode = "unit") {
+    currentExamMode = mode;
     const vol = state.tactics.volume;
-    const u = state.tactics.activeUnit;
-    const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-    document.getElementById("examModalTitle").textContent = `📝 آزمون پایان یونیت ${u}: ${title}`;
-    unitExamModal.classList.add("open");
-
-    const cached = state.tactics.exams[getUnitKey()];
-    if (cached?.questions?.length) {
-      currentExamData = cached;
-      currentExamSelections = {};
-      currentExamSubmitted = false;
-      renderUnitExamUI();
+    const uNum = state.tactics.activeUnit;
+    if (mode === "weekly") {
+      const recent = (state.tactics.completedOrder || []).slice(-4);
+      const uKeys = recent.length ? recent : [getUnitKey()];
+      currentExamKey = `weekly_${uKeys.join("_")}`;
+      document.getElementById("examModalTitle").textContent = `🏆 آزمون جامع هفته (${uKeys.length} یونیت اخیر)`;
+      document.getElementById("examModalSub").textContent = "ترکیب لغت در جمله، درک شنیداری و گرامر از ۴ یونیت اخیر";
     } else {
-      renderUnitExamStartState();
+      currentExamKey = getUnitKey();
+      const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || `Unit ${uNum}`;
+      document.getElementById("examModalTitle").textContent = `📝 آزمون Unit ${uNum}: ${uTitle}`;
+      document.getElementById("examModalSub").textContent = "۸ سوال ترکیبی (لغت در جمله، درک مکالمه، تله شنیداری)";
     }
+    unitExamModal.classList.add("open");
+    currentExamData = state.tactics.exams[currentExamKey] || null;
+    currentExamSelections = {};
+    currentExamSubmitted = false;
+    if (currentExamData?.questions?.length) renderUnitExamUI();
+    else generateTacticsExam(false);
   }
 
-  function closeUnitExamModal() {
-    window.speechSynthesis?.cancel();
-    unitExamModal.classList.remove("open");
-  }
+  document.getElementById("openUnitExamBtn").onclick = () => openExamModal("unit");
+  document.getElementById("openWeeklyExamBtn").onclick = () => openExamModal("weekly");
+  document.getElementById("closeUnitExamBtn").onclick = () => unitExamModal.classList.remove("open");
+  unitExamModal.onclick = e => { if (e.target === unitExamModal) unitExamModal.classList.remove("open"); };
+  document.getElementById("regenUnitExamBtn").onclick = () => generateTacticsExam(true);
 
-  document.getElementById("openUnitExamBtn").onclick = openUnitExamModal;
-  document.getElementById("closeUnitExamBtn").onclick = closeUnitExamModal;
-  unitExamModal.onclick = e => { if (e.target === unitExamModal) closeUnitExamModal(); };
-  document.getElementById("regenUnitExamBtn").onclick = () => generateUnitMasteryExam(true);
-
-  function renderUnitExamStartState() {
-    const wCnt = getUnitVocabWords().length;
-    unitExamBody.innerHTML = `
-      <div class="ai-section-card" style="text-align:center; padding:22px 16px; gap:12px;">
-        <h4>🎯 آزمون جامع و قفل‌بازکن پایان یونیت (۱۰ سوال)</h4>
-        <p class="muted-sm">
-          این آزمون برای سنجش واقعی تسلط تو روی این یونیت طراحی می‌شود و شامل ۴ بخش است:<br>
-          <b>🎧 ۳ سوال لیسنینگ صوتی</b> (صوت انگلیسی پخش می‌شود و باید گزینه درست را انتخاب کنی)<br>
-          <b>📚 ۳ سوال واژگان کتاب</b> (${wCnt ? `مستقیماً از ${wCnt} لغت بانک این یونیت` : "از کلمات اصلی این یونیت"})<br>
-          <b>🧩 ۲ سوال گرامر و ساختار</b> • <b>💬 ۲ سوال درک مکالمه</b>
-        </p>
-        <p class="muted-xs" style="color:#fcd34d;">⚠️ برای باز شدن یونیت بعدی باید حداقل <b>۷۵٪ (۸ از ۱۰)</b> بگیری. غلط‌هایت هم خودکار به فلش‌کارت Anki تبدیل می‌شوند!</p>
-        <button class="btn amber full" id="startGenExamBtn" style="padding:11px;">📝 ساخت و شروع آزمون ۱۰ سوالی</button>
-      </div>`;
-    document.getElementById("startGenExamBtn").onclick = () => generateUnitMasteryExam(false);
-  }
-
-  async function generateUnitMasteryExam(forceNew = false) {
-    if (!getGeminiKeyList().length) {
-      showToast("اول کلید Gemini API را در تنظیمات وارد کن");
-      closeUnitExamModal();
-      openSettingsModal();
-      return;
-    }
-
-    const key = getUnitKey();
-    if (!forceNew && state.tactics.exams[key]?.questions?.length) {
-      currentExamData = state.tactics.exams[key];
-      currentExamSelections = {};
-      currentExamSubmitted = false;
+  async function generateTacticsExam(forceNew = false) {
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); unitExamModal.classList.remove("open"); openSettingsModal(); return; }
+    if (!forceNew && state.tactics.exams[currentExamKey]?.questions?.length) {
+      currentExamData = state.tactics.exams[currentExamKey];
       renderUnitExamUI();
       return;
     }
 
-    unitExamBody.innerHTML = `<div class="ai-section-card" style="text-align:center; padding:26px;"><div class="spinner"></div><div id="examGenSt">در حال طراحی ۱۰ سوال لیسنینگ، واژگان، گرامر و مکالمه...</div></div>`;
-
+    unitExamBody.innerHTML = `<div class="ai-section-card" style="text-align:center; padding:24px;"><div class="spinner" style="margin:8px auto;"></div><div id="examLoadSt" class="muted-xs" style="color:#c4b5fd;">در حال طراحی آزمون...</div></div>`;
     try {
       const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-      const words = getUnitVocabWords(vol, u);
-      const wordBlock = words.length ? `Official Unit Vocabulary Index (MUST test words from this list!): ${JSON.stringify(words)}` : "";
+      let scopeDesc = "";
+      let vocabPool = [];
+      if (currentExamMode === "weekly") {
+        const recent = (state.tactics.completedOrder || []).slice(-4);
+        const list = recent.length ? recent : [getUnitKey()];
+        scopeDesc = list.map(k => {
+          const [v, n] = k.split("_");
+          vocabPool.push(...getUnitVocabWords(v, Number(n)));
+          const c = state.tactics.classes[k];
+          if (c?.unitKeyVocab) vocabPool.push(...c.unitKeyVocab.map(x => x.word));
+          return `${v.toUpperCase()} Unit ${n}: ${TACTICS_SYLLABUS[v]?.[Number(n) - 1] || ""}`;
+        }).join(" | ");
+      } else {
+        const n = state.tactics.activeUnit;
+        scopeDesc = `${vol.toUpperCase()} Unit ${n}: ${TACTICS_SYLLABUS[vol]?.[n - 1] || ""}`;
+        vocabPool.push(...getUnitVocabWords(vol, n));
+        const c = state.tactics.classes[getUnitKey()];
+        if (c?.unitKeyVocab) vocabPool.push(...c.unitKeyVocab.map(x => x.word));
+      }
 
-      const prompt = `Create a strong, well-crafted 10-question Mastery Exam for Oxford Tactics for Listening (${vol.toUpperCase()}, Unit ${u}: "${title}", student level ${state.settings.level}).
-${wordBlock}
+      const qCount = currentExamMode === "weekly" ? 10 : 8;
+      const prompt = `Create a ${qCount}-question English mastery exam (student level: ${state.settings.level || "A2"}) for Tactics for Listening: ${scopeDesc}.
+Vocabulary pool: ${JSON.stringify([...new Set(vocabPool)].slice(0, 35))}
 
-EXACT QUESTION BREAKDOWN (10 questions total):
-- Questions 1-3 (type: "listening"): Provide a natural spoken English sentence or short 2-line mini-dialogue in "audioScript" (which the app will play as audio — do NOT reveal it in the question text!). In "question", ask a clear listening comprehension question (or "کدام گزینه با جمله‌ای که شنیدی مطابقت دارد؟"). Options must be realistic and test careful listening (numbers, details, synonyms, traps).
-- Questions 4-6 (type: "vocab"): Test real usage of words/phrases from this unit's Vocabulary Index (sentence fill-in-the-blank or natural meaning in dialogue).
-- Questions 7-8 (type: "grammar"): Test grammar/structure relevant to this unit (verb tenses, prepositions, question forms, word order).
-- Questions 9-10 (type: "dialogue"): Short everyday dialogue with a missing natural response or comprehension question.
-
-For EVERY question include a targeted "flashcard" object (for auto-saving mistakes to Anki!) with { "phrase", "meaningFa", "example", "exampleFa" }.
-
+Mix: vocabulary in natural sentence context, short listening comprehension (include "listenText" for TTS playback), and practical responses.
 Return ONLY valid JSON:
 {
   "questions": [
     {
-      "type": "listening",
-      "audioScript": "Natural English spoken text (ONLY for listening type, empty string otherwise)",
-      "question": "متن سوال (فارسی یا انگلیسی واضح)",
+      "category": "لغت در جمله",
+      "listenText": "",
+      "question": "صورت سوال",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correctIndex": 0,
-      "explanationFa": "توضیح کوتاه فارسی علت درست بودن پاسخ",
-      "flashcard": {
-        "phrase": "Key English word/structure tested",
-        "meaningFa": "معنی یا نکته فارسی",
-        "example": "Short natural English example sentence",
-        "exampleFa": "ترجمه روان فارسی همان جمله مثال"
-      }
+      "explanationFa": "توضیح کوتاه فارسی"
     }
   ]
 }`;
@@ -1876,1302 +2194,1887 @@ Return ONLY valid JSON:
         prompt,
         jsonMode: true,
         temperature: 0.3,
-        onStatus: s => { const el = document.getElementById("examGenSt"); if (el) el.textContent = s; }
+        onStatus: s => { const el = document.getElementById("examLoadSt"); if (el) el.textContent = s; }
       });
-
-      const parsed = JSON.parse(cleanJsonText(text));
-      if (!parsed.questions?.length) throw new Error("سوالی تولید نشد");
+      const parsed = parseJsonFlexible(text);
+      if (!parsed.questions?.length) throw new Error("آزمون ساخته نشد");
       currentExamData = parsed;
       currentExamSelections = {};
       currentExamSubmitted = false;
-      state.tactics.exams[key] = parsed;
+      state.tactics.exams[currentExamKey] = parsed;
       saveState();
       renderUnitExamUI();
     } catch (err) {
-      unitExamBody.innerHTML = `<div class="ai-section-card" style="text-align:center; color:#fca5a5;"><h4>خطا در ساخت آزمون</h4><p>${escapeHtml(err.message)}</p><button class="btn amber" id="retryExamBtn">🔄 تلاش مجدد</button></div>`;
-      document.getElementById("retryExamBtn").onclick = () => generateUnitMasteryExam(true);
+      unitExamBody.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">خطا: ${escapeHtml(err.message)}</div>`;
     }
   }
 
   function renderUnitExamUI() {
-    if (!currentExamData?.questions?.length) { renderUnitExamStartState(); return; }
-    const qs = currentExamData.questions;
-    const typeLabels = {
-      listening: "🎧 لیسنینگ (شنیداری)",
-      vocab: "📚 واژگان یونیت",
-      grammar: "🧩 گرامر و ساختار",
-      dialogue: "💬 درک مکالمه"
-    };
-
+    const qs = currentExamData?.questions || [];
     let html = "";
-
     if (currentExamSubmitted) {
-      let correct = 0;
-      const missed = [];
-      qs.forEach((q, i) => {
-        if (currentExamSelections[i] === q.correctIndex) correct++;
-        else missed.push(q);
-      });
-      const pct = Math.round((correct / qs.length) * 100);
-      const passed = pct >= 75;
-      const nextU = Math.min(24, state.tactics.activeUnit + 1);
-
-      html += `
-        <div class="exam-result-card ${passed ? "pass" : "fail"}">
-          <h4 style="font-size:15.5px;">${passed ? "🎉 آفرین! آزمون را پاس کردی و یونیت بعدی باز شد!" : "⛔ نمره زیر ۷۵٪ شد — یونیت بعدی هنوز قفل است!"}</h4>
-          <div style="font-size:13.5px;">نمره تو: <b>${correct} از ${qs.length} (${pct}%)</b> ${missed.length ? `• ${missed.length} غلط (نکات غلط‌ها خودکار وارد Anki شدند!)` : "• عالی بدون غلط!"}</div>
-          <div class="row gap-8 wrap">
-            ${passed && state.tactics.activeUnit < 24 ? `<button class="btn green" id="examGoNextUnitBtn">🔓 رفتن به یونیت ${nextU}</button>` : ""}
-            <button class="btn amber" id="examRetakeBtn">🔄 آزمون جدید (تلاش مجدد)</button>
-          </div>
-        </div>`;
+      let ok = 0;
+      qs.forEach((q, i) => { if (currentExamSelections[i] === q.correctIndex) ok++; });
+      const pct = Math.round((ok / qs.length) * 100);
+      html += `<div class="exam-banner ${pct >= 75 ? "pass" : "fail"}"><div style="font-size:15px; font-weight:800;">${pct >= 75 ? "🎉 عالی! آزمون را با موفقیت زدی" : "🟠 نیاز به مرور بیشتر"} — نمره: ${ok} از ${qs.length} (${pct}%)</div></div>`;
     }
 
     qs.forEach((q, qi) => {
       const picked = currentExamSelections[qi];
-      const t = q.type || "vocab";
-      html += `<div class="exam-q-card">
-        <span class="exam-q-badge ${escapeHtml(t)}">${qi + 1}. ${typeLabels[t] || t}</span>
-        ${t === "listening" && q.audioScript ? `
-          <div class="exam-listen-bar">
-            <button class="btn sm cyan exam-play-tts" data-qi="${qi}" data-rate="0.95">🔊 پخش صوت سوال</button>
-            <button class="btn sm exam-play-tts" data-qi="${qi}" data-rate="0.72">🐢 پخش آهسته</button>
-            <span class="muted-xs">${currentExamSubmitted ? "متن صوت پایین نمایش داده شد" : "اول گوش بده و گزینه درست را انتخاب کن"}</span>
-          </div>
-          ${currentExamSubmitted ? `<div class="extract-ex">📜 <b>متن صوت:</b> ${escapeHtml(q.audioScript)}</div>` : ""}
-        ` : ""}
-        <div style="font-size:13.5px; font-weight:600; line-height:1.7;">${renderMd(q.question)}</div>
-        <div class="stack-list" style="gap:6px;">
-          ${(q.options || []).map((opt, oi) => {
-            let cls = "exam-opt";
-            if (!currentExamSubmitted && picked === oi) cls += " selected";
-            if (currentExamSubmitted) {
-              if (oi === q.correctIndex) cls += " correct";
-              else if (picked === oi && oi !== q.correctIndex) cls += " wrong";
-            }
-            return `<div class="${cls}" data-qi="${qi}" data-oi="${oi}">
-              <span style="font-weight:700;">${["A", "B", "C", "D"][oi] || oi + 1})</span>
-              <span style="flex:1; direction:ltr; text-align:left;">${escapeHtml(opt)}</span>
-            </div>`;
-          }).join("")}
+      html += `<div class="quiz-q-card">
+        <div class="row-between wrap gap-6">
+          <span class="tag-pill">${escapeHtml(q.category || "سوال")}</span>
+          ${q.listenText ? `<button class="mini-btn exam-speak-btn" data-qi="${qi}">🔊 پخش صوت سوال</button>` : ""}
         </div>
-        ${currentExamSubmitted && q.explanationFa ? `<div class="exam-exp">💡 ${renderMd(q.explanationFa)}</div>` : ""}
+        <div class="quiz-q-txt">${qi + 1}. ${renderMd(q.question)}</div>
+        ${(q.options || []).map((opt, oi) => {
+          let cls = "quiz-opt";
+          if (!currentExamSubmitted && picked === oi) cls += " selected";
+          if (currentExamSubmitted) {
+            if (oi === q.correctIndex) cls += " correct";
+            else if (picked === oi) cls += " wrong";
+          }
+          return `<div class="${cls}" data-qi="${qi}" data-oi="${oi}"><b>${oi + 1})</b> <span>${escapeHtml(opt)}</span></div>`;
+        }).join("")}
+        ${currentExamSubmitted && q.explanationFa ? `<div class="quiz-exp">💡 ${renderMd(q.explanationFa)}</div>` : ""}
       </div>`;
     });
 
-    if (!currentExamSubmitted) {
-      html += `<button class="btn primary full" id="submitUnitExamBtn" style="padding:12px; font-size:14px;">✅ ثبت و تصحیح آزمون پایان یونیت</button>`;
-    }
-
+    if (!currentExamSubmitted) html += `<button class="btn primary full" id="submitUnitExamBtn" style="padding:11px; margin-top:6px;">✅ ثبت و تصحیح آزمون</button>`;
     unitExamBody.innerHTML = html;
 
-    unitExamBody.querySelectorAll(".exam-play-tts").forEach(btn => {
-      btn.onclick = () => {
-        const q = qs[Number(btn.dataset.qi)];
-        if (q?.audioScript) speakEnglish(q.audioScript, Number(btn.dataset.rate) || 0.95);
-      };
+    unitExamBody.querySelectorAll(".exam-speak-btn").forEach(btn => {
+      btn.onclick = () => speakEnglish(qs[Number(btn.dataset.qi)]?.listenText || "", 0.88);
     });
-
     if (!currentExamSubmitted) {
-      unitExamBody.querySelectorAll(".exam-opt").forEach(el => {
-        el.onclick = () => {
-          currentExamSelections[Number(el.dataset.qi)] = Number(el.dataset.oi);
-          renderUnitExamUI();
-        };
+      unitExamBody.querySelectorAll(".quiz-opt").forEach(el => {
+        el.onclick = () => { currentExamSelections[Number(el.dataset.qi)] = Number(el.dataset.oi); renderUnitExamUI(); };
       });
       document.getElementById("submitUnitExamBtn").onclick = () => {
-        if (Object.keys(currentExamSelections).length < qs.length) {
-          showToast(`لطفاً به همه ${qs.length} سوال پاسخ بده (${Object.keys(currentExamSelections).length}/${qs.length})`);
-          return;
-        }
+        if (Object.keys(currentExamSelections).length < qs.length) { showToast(`به همه ${qs.length} سوال پاسخ بده`); return; }
         currentExamSubmitted = true;
-        let correct = 0;
-        const unitTag = `Lingua::Tactics::${state.tactics.volume}_U${String(state.tactics.activeUnit).padStart(2, "0")}_Exam`;
-        let addedMistakes = 0;
-
-        qs.forEach((q, i) => {
-          if (currentExamSelections[i] === q.correctIndex) {
-            correct++;
-          } else if (q.flashcard?.phrase && q.flashcard?.meaningFa) {
-            addCardToAnki({
-              front: q.flashcard.phrase,
-              back: q.flashcard.meaningFa,
-              example: q.flashcard.example || q.audioScript || "",
-              exampleFa: q.flashcard.exampleFa || "",
-              source: "tactics",
-              tag: unitTag
-            });
-            addedMistakes++;
-          }
-        });
-
-        const pct = Math.round((correct / qs.length) * 100);
-        const key = getUnitKey();
-        state.tactics.examScores[key] = Math.max(state.tactics.examScores[key] || 0, pct);
-        if (pct >= 75) {
-          state.tactics.completed[key] = true;
-          bumpStreak();
-        }
+        let ok = 0;
+        qs.forEach((q, i) => { if (currentExamSelections[i] === q.correctIndex) ok++; });
+        state.tactics.examScores[currentExamKey] = Math.round((ok / qs.length) * 100);
+        if (currentExamMode === "unit") markTacticsUnitDone(currentExamKey, true);
         saveState();
-        renderTacticsHeader();
         renderUnitExamUI();
         unitExamBody.scrollTop = 0;
-        if (addedMistakes > 0) showToast(`🃏 ${addedMistakes} نکته از غلط‌های آزمون خودکار به Anki اضافه شد!`);
       };
-    } else {
-      const nextBtn = document.getElementById("examGoNextUnitBtn");
-      if (nextBtn) nextBtn.onclick = () => {
-        closeUnitExamModal();
-        selectTacticsUnit(Math.min(24, state.tactics.activeUnit + 1));
-      };
-      const retBtn = document.getElementById("examRetakeBtn");
-      if (retBtn) retBtn.onclick = () => generateUnitMasteryExam(true);
     }
   }
 
-  // Tactics Tutor Chat
+  document.getElementById("toggleUnitsGridBtn").onclick = () => { unitsGrid.style.display = unitsGrid.style.display === "none" ? "grid" : "none"; };
+  tacticsVolumeSelect.onchange = () => { state.tactics.volume = tacticsVolumeSelect.value; state.tactics.activeUnit = 1; selectTacticsUnit(1); };
   document.getElementById("openUnitTutorToggleBtn").onclick = () => {
-    unitTutorPanel.style.display = unitTutorPanel.style.display === "none" ? "flex" : "none";
-    if (unitTutorPanel.style.display === "flex") renderUnitChat();
+    const p = document.getElementById("unitTutorPanel");
+    p.style.display = p.style.display === "none" ? "flex" : "none";
   };
 
   function renderUnitChat() {
+    const feed = document.getElementById("unitChatFeed");
     const hist = state.tactics.chats[getUnitKey()] || [];
-    unitChatFeed.innerHTML = "";
     if (!hist.length) {
-      unitChatFeed.innerHTML = `<div class="chat-msg assistant">سلام! هر سوالی از فایل صوتی، کلمات یا تمرین‌های این یونیت داری همین‌جا بپرس تا ساده توضیح بدهم.</div>`;
+      feed.innerHTML = `<div class="chat-msg assistant">سلام! استاد خصوصی این یونیت Tactics هستم. هر جمله‌ای توی صوت نامفهوم بود یا سوالی از صفحه کتاب داشتی همین‌جا بپرس.</div>`;
       return;
     }
-    for (const m of hist) {
-      const div = document.createElement("div");
-      div.className = `chat-msg ${m.role === "user" ? "user" : "assistant"}`;
-      div.innerHTML = renderMd(m.text);
-      unitChatFeed.appendChild(div);
-    }
-    unitChatFeed.scrollTop = unitChatFeed.scrollHeight;
+    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderMd(m.text)}</div>`).join("");
+    feed.scrollTop = feed.scrollHeight;
   }
 
   async function sendUnitChat(customPrompt = null) {
-    const text = (customPrompt !== null ? customPrompt : unitChatInput.value).trim();
-    if (!text) return;
-    if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    if (customPrompt === null) unitChatInput.value = "";
+    const input = document.getElementById("unitChatInput");
+    const msg = (customPrompt !== null ? customPrompt : input.value).trim();
+    if (!msg) return;
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    if (customPrompt === null) input.value = "";
     const key = getUnitKey();
     if (!state.tactics.chats[key]) state.tactics.chats[key] = [];
-    state.tactics.chats[key].push({ role: "user", text });
+    state.tactics.chats[key].push({ role: "user", text: msg });
     renderUnitChat();
 
-    const loadDiv = document.createElement("div");
-    loadDiv.className = "chat-msg assistant";
-    loadDiv.textContent = "⏳ استاد در حال پاسخ...";
-    unitChatFeed.appendChild(loadDiv);
-    unitChatFeed.scrollTop = unitChatFeed.scrollHeight;
+    const feed = document.getElementById("unitChatFeed");
+    const loader = document.createElement("div");
+    loader.className = "chat-msg assistant";
+    loader.textContent = "استاد در حال پاسخ‌گویی...";
+    feed.appendChild(loader);
+    feed.scrollTop = feed.scrollHeight;
 
     try {
-      const vol = state.tactics.volume;
-      const u = state.tactics.activeUnit;
-      const title = (TACTICS_SYLLABUS[vol] || [])[u - 1] || `Unit ${u}`;
-      const sys = `You are a warm Persian English teacher coaching a ${state.settings.level} student studying Oxford Tactics for Listening (${vol}, Unit ${u}: ${title}). Focus strictly on Listening & Reading comprehension (no speaking tasks). Explain clearly in Persian.`;
-      const history = state.tactics.chats[key].slice(-8);
-      const apiContents = [];
-      for (let i = 0; i < history.length; i++) {
-        const m = history[i];
-        const parts = [];
-        if (i === history.length - 1 && m.role === "user") {
-          if (activeTrackBlob && activeTrackBlob.size <= 12 * 1024 * 1024) {
-            parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: await blobToBase64(activeTrackBlob) } });
-          }
-          if (activePhotoDataUrl && activePhotoDataUrl.includes(",")) {
-            parts.push({ inlineData: { mimeType: "image/jpeg", data: activePhotoDataUrl.split(",")[1] } });
-          }
-        }
-        parts.push({ text: m.text });
-        apiContents.push({ role: m.role === "user" ? "user" : "model", parts });
+      const parts = [];
+      if (activeTrackBlob && activeTrackBlob.size < 14 * 1024 * 1024) {
+        const b64 = await blobToBase64(activeTrackBlob);
+        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
       }
-      const { text: reply, model } = await callGeminiSmart({ contents: apiContents, systemInstruction: sys, temperature: 0.35 });
-      state.tactics.chats[key].push({ role: "assistant", text: reply, model });
+      const vol = state.tactics.volume;
+      const uNum = state.tactics.activeUnit;
+      const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || "";
+      parts.push({
+        text: `You are an encouraging Persian English Listening Coach for Tactics for Listening (${vol.toUpperCase()} Unit ${uNum}: ${uTitle}, level: ${state.settings.level || "A2"}).
+Student question: "${msg}"
+Reply concisely in warm Persian, keeping English words/transcript snippets in English.`
+      });
+      const { text } = await callGeminiSmart({ parts, temperature: 0.35 });
+      state.tactics.chats[key].push({ role: "assistant", text });
+      if (state.tactics.chats[key].length > 24) state.tactics.chats[key] = state.tactics.chats[key].slice(-24);
       saveState();
       renderUnitChat();
     } catch (err) {
-      loadDiv.textContent = `❌ ${err.message}`;
+      loader.textContent = `⚠️ خطا: ${err.message}`;
     }
   }
-
   document.getElementById("unitChatSendBtn").onclick = () => sendUnitChat();
+  document.querySelectorAll(".unit-chip").forEach(b => { b.onclick = () => sendUnitChat(b.dataset.prompt); });
   document.getElementById("clearUnitChatBtn").onclick = () => { state.tactics.chats[getUnitKey()] = []; saveState(); renderUnitChat(); };
-  document.querySelectorAll(".unit-chip").forEach(btn => { btn.onclick = () => sendUnitChat(btn.dataset.prompt); });
+
 
   // =========================================================================
-  // MODULE 2: YOUTUBE INTERACTIVE SYNCED STUDIO (v11)
-  // Split-Screen Fixed Video + Independent Smooth-Scrolling Cards +
-  // Word-by-Word Interlinear Gloss + Full Tactiq/SRT/YouTube Timestamp Parser
+  // MODULE 2: BASIC GRAMMAR IN USE (113 UNITS) — INTERACTIVE CLASSROOM
   // =========================================================================
-  const mainViewsEl = document.getElementById("mainViews");
-  const ytHomeHeaderCard = document.getElementById("ytHomeHeaderCard");
-  const ytToggleAddFormBtn = document.getElementById("ytToggleAddFormBtn");
-  const ytAddPanel = document.getElementById("ytAddPanel");
-  const ytUrlInput = document.getElementById("ytUrlInput");
-  const ytTitleInput = document.getElementById("ytTitleInput");
-  const ytTranscriptInput = document.getElementById("ytTranscriptInput");
-  const ytPasteDetectHint = document.getElementById("ytPasteDetectHint");
-  const ytMergeSentencesOpt = document.getElementById("ytMergeSentencesOpt");
-  const ytSaveVideoBtn = document.getElementById("ytSaveVideoBtn");
-  const ytCancelAddBtn = document.getElementById("ytCancelAddBtn");
-  const ytLibraryWrap = document.getElementById("ytLibraryWrap");
+  const grammarUnitSelect = document.getElementById("grammarUnitSelect");
+  const grammarUnitsGrid = document.getElementById("grammarUnitsGrid");
 
-  const ytStudioWrap = document.getElementById("ytStudioWrap");
-  const ytStudioTitle = document.getElementById("ytStudioTitle");
-  const ytSpeedSelect = document.getElementById("ytSpeedSelect");
-  const ytShowGlossBtn = document.getElementById("ytShowGlossBtn");
-  const ytShowFaBtn = document.getElementById("ytShowFaBtn");
-  const ytToolsToggleBtn = document.getElementById("ytToolsToggleBtn");
-  const ytToolsDrawer = document.getElementById("ytToolsDrawer");
-  const ytNoTsBanner = document.getElementById("ytNoTsBanner");
-  const ytEstimateTsBtn = document.getElementById("ytEstimateTsBtn");
-  const ytFixPasteTsBtn = document.getElementById("ytFixPasteTsBtn");
-  const ytQuickTrBar = document.getElementById("ytQuickTrBar");
-  const ytQuickTrBtn = document.getElementById("ytQuickTrBtn");
-
-  const ytAutoScrollBtn = document.getElementById("ytAutoScrollBtn");
-  const ytLoopCueBtn = document.getElementById("ytLoopCueBtn");
-  const ytEditTranscriptBtn = document.getElementById("ytEditTranscriptBtn");
-  const ytToggleWatchedBtn = document.getElementById("ytToggleWatchedBtn");
-  const ytCueProgressMeta = document.getElementById("ytCueProgressMeta");
-  const ytOffsetVal = document.getElementById("ytOffsetVal");
-  const ytTranslateBtn = document.getElementById("ytTranslateBtn");
-  const ytExtractVocabBtn = document.getElementById("ytExtractVocabBtn");
-  const ytQuizBtn = document.getElementById("ytQuizBtn");
-  const ytVocabOutputBox = document.getElementById("ytVocabOutputBox");
-  const ytQuizOutputBox = document.getElementById("ytQuizOutputBox");
-  const ytCuesFeed = document.getElementById("ytCuesFeed");
-
-  function extractYouTubeVideoId(input) {
-    const s = String(input || "").trim();
-    if (!s) return "";
-    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
-    const patterns = [
-      /[?&]v=([A-Za-z0-9_-]{11})/,
-      /youtu\.be\/([A-Za-z0-9_-]{11})/,
-      /youtube\.com\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/
-    ];
-    for (const re of patterns) {
-      const m = s.match(re);
-      if (m) return m[1];
-    }
-    return "";
+  function getGrammarKey(u = state.grammar.activeUnit) {
+    return String(Math.max(1, Math.min(113, Number(u) || 1)));
   }
 
-  function cleanCaptionChunk(txt) {
-    return String(txt || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/\[(music|applause|laughter|cheering|silence|inaudible|sighs|laughs|gasps|chuckles|groans|bleep|coughing)\]/gi, "")
-      .replace(/\s+/g, " ")
-      .trim();
+  function countGrammarPracticeForUnit(uKey) {
+    return (state.practice || []).filter(p => p.deck === "grammar" && p.unitKey === `grammar_${uKey}` && !p.archived).length;
   }
 
-  // Universal Transcript Parser (v11):
-  // Supports millisecond timestamps (Tactiq: 00:00:00.080 ...), SRT/VTT (-->),
-  // YouTube Show transcript (0:04\nText), inline (0:04 Text), and plain-text fallback!
-  function parseRawTranscriptToCues(rawText, mergeIntoSentences = true) {
-    const text = String(rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
-    if (!text) return [];
-
-    const rawCues = [];
-
-    // 1. SRT / WebVTT arrow format
-    if (/-->/.test(text)) {
-      const blocks = text.split(/\n{2,}/);
-      for (const blk of blocks) {
-        const lines = blk.split("\n").map(l => l.trim()).filter(Boolean);
-        const tsIdx = lines.findIndex(l => l.includes("-->"));
-        if (tsIdx === -1) continue;
-        const m = lines[tsIdx].match(/(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)/);
-        if (!m) continue;
-        const start = timeStrToSec(m[1]);
-        const end = timeStrToSec(m[2]);
-        const body = cleanCaptionChunk(lines.slice(tsIdx + 1).join(" "));
-        if (body) rawCues.push({ start, end: end > start ? end : null, text: body });
-      }
-    } else {
-      // 2. Line-by-line YouTube / Tactiq timestamp parser (including .080 / ,080 ms!)
-      const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
-      const tsOnlyRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[\])]?$/;
-      const tsInlineRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[\])]?\s*(?:[-–—:|]\s*)?(.+)$/;
-
-      let pendingTs = null;
-      for (const ln of lines) {
-        if (/^(WEBVTT|Transcript|English|Chapters|Show transcript|No timestamps)$/i.test(ln)) continue;
-        const mOnly = ln.match(tsOnlyRe);
-        if (mOnly) {
-          pendingTs = timeStrToSec(mOnly[1]);
-          continue;
-        }
-        const mInline = ln.match(tsInlineRe);
-        if (mInline) {
-          const ts = timeStrToSec(mInline[1]);
-          const body = cleanCaptionChunk(mInline[2]);
-          if (body) rawCues.push({ start: ts, end: null, text: body });
-          pendingTs = null;
-          continue;
-        }
-        const body = cleanCaptionChunk(ln);
-        if (!body) continue;
-        if (pendingTs !== null) {
-          rawCues.push({ start: pendingTs, end: null, text: body });
-          pendingTs = null;
-        } else if (rawCues.length) {
-          rawCues[rawCues.length - 1].text = `${rawCues[rawCues.length - 1].text} ${body}`.trim();
-        } else {
-          rawCues.push({ start: null, end: null, text: body });
-        }
-      }
-    }
-
-    // 3. Plain text fallback (no timestamps found in pasted text)
-    const hasTimestamps = rawCues.some(c => c.start !== null);
-    if (!hasTimestamps) {
-      const joined = rawCues.map(c => c.text).join(" ").trim() || cleanCaptionChunk(text);
-      const safe = joined
-        .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Inc|Ltd|U\.S|U\.K|E\.U|a\.m|p\.m)\./gi, m => m.replace(/\./g, "§§"))
-        .replace(/(\d)\.(\d)/g, "$1§§$2");
-      const sents = safe.split(/(?<=[.!?]["'”’)\]]*)\s+(?=[A-Z0-9"“‘(\[])/).map(s => s.replace(/§§/g, ".").trim()).filter(Boolean);
-      return (sents.length ? sents : [joined]).map(s => ({ start: null, end: null, text: s }));
-    }
-
-    const timed = rawCues.filter(c => c.start !== null && c.text);
-
-    // 4. Smart sentence merger for fragmented YouTube captions
-    let finalCues = timed;
-    if (mergeIntoSentences && timed.length > 1) {
-      const merged = [];
-      let cur = null;
-
-      for (let i = 0; i < timed.length; i++) {
-        const item = timed[i];
-        if (!cur) {
-          cur = { start: item.start, end: item.end, text: item.text, lastStart: item.start };
-          continue;
-        }
-
-        const gap = item.start - cur.lastStart;
-        const prevEndsSentence = /[.!?]["'”’)\]]*$/.test(cur.text);
-        const wordCount = cur.text.split(/\s+/).length;
-        const shouldBreak = prevEndsSentence || gap > 5.5 || cur.text.length >= 135 || wordCount >= 22;
-
-        if (shouldBreak) {
-          merged.push({ start: cur.start, end: cur.end, text: cur.text.trim() });
-          cur = { start: item.start, end: item.end, text: item.text, lastStart: item.start };
-        } else {
-          cur.text = `${cur.text} ${item.text}`.replace(/\s+/g, " ").trim();
-          cur.end = item.end;
-          cur.lastStart = item.start;
-        }
-      }
-      if (cur) merged.push({ start: cur.start, end: cur.end, text: cur.text.trim() });
-      finalCues = merged;
-    }
-
-    // 5. Fill clean end timestamps
-    for (let i = 0; i < finalCues.length; i++) {
-      if (finalCues[i].end === null || finalCues[i].end <= finalCues[i].start) {
-        const nextStart = i + 1 < finalCues.length ? finalCues[i + 1].start : null;
-        finalCues[i].end = (nextStart !== null && nextStart > finalCues[i].start)
-          ? nextStart
-          : finalCues[i].start + 6;
-      }
-    }
-    return finalCues;
+  function initGrammarSelectorOnce() {
+    if (grammarUnitSelect.options.length === 113) return;
+    grammarUnitSelect.innerHTML = BASIC_GRAMMAR_SYLLABUS.map((t, i) =>
+      `<option value="${i + 1}">Unit ${i + 1}: ${escapeHtml(t)}</option>`
+    ).join("");
   }
 
-  // Live timestamp detection feedback right inside the Add Video form!
-  ytTranscriptInput.oninput = () => {
-    const val = ytTranscriptInput.value.trim();
-    if (!val) { ytPasteDetectHint.style.display = "none"; return; }
-    const preview = parseRawTranscriptToCues(val, ytMergeSentencesOpt.checked);
-    const hasTs = preview.some(c => c.start !== null);
-    ytPasteDetectHint.style.display = "block";
-    if (hasTs) {
-      ytPasteDetectHint.style.color = "#6ee7b7";
-      ytPasteDetectHint.textContent = `✅ عالی! ${preview.length} جمله زمان‌دار شناسایی شد — هماهنگی و اسکرول خودکار دقیق فعال خواهد بود.`;
-    } else {
-      ytPasteDetectHint.style.color = "#fca5a5";
-      ytPasteDetectHint.textContent = `⚠️ هیچ زمان‌بندی (مثل 0:00) در این متن دیده نشد (${preview.length} جمله ساده). برای اسکرول دقیق، در Tactiq تیک Timestamps را روشن کن و دوباره کپی کن.`;
+  function renderGrammarHeader() {
+    initGrammarSelectorOnce();
+    const uNum = Math.max(1, Math.min(113, Number(state.grammar.activeUnit) || 1));
+    const uKey = String(uNum);
+    grammarUnitSelect.value = uKey;
+
+    const doneCnt = Object.keys(state.grammar.completed || {}).filter(k => state.grammar.completed[k]).length;
+    const pct = Math.round((doneCnt / 113) * 100);
+    document.getElementById("grammarProgressLabel").textContent = `${doneCnt} از 113 یونیت تکمیل‌شده`;
+    document.getElementById("grammarProgressPct").textContent = `${pct}%`;
+    document.getElementById("grammarProgressFill").style.width = `${pct}%`;
+
+    document.getElementById("activeGrammarBadge").textContent = `Unit ${uNum} / 113`;
+    document.getElementById("activeGrammarTitle").textContent = BASIC_GRAMMAR_SYLLABUS[uNum - 1] || `Unit ${uNum}`;
+    const isDone = Boolean(state.grammar.completed[uKey]);
+    document.getElementById("activeGrammarDonePill").style.display = isDone ? "inline-flex" : "none";
+    document.getElementById("toggleGrammarDoneBtn").textContent = isDone ? "✅ تکمیل‌شده" : "✓ اتمام یونیت";
+    document.getElementById("activeGrammarPracticePill").textContent = `🎯 ${countGrammarPracticeForUnit(uKey)} تمرین`;
+
+    if (grammarUnitsGrid.style.display !== "none") renderGrammarUnitsGrid();
+  }
+
+  function renderGrammarUnitsGrid() {
+    const cur = Number(state.grammar.activeUnit) || 1;
+    const frag = document.createDocumentFragment();
+    for (let i = 1; i <= 113; i++) {
+      const done = Boolean(state.grammar.completed[String(i)]);
+      const tile = document.createElement("div");
+      tile.className = "g-unit-tile" + (i === cur ? " active" : "") + (done ? " done" : "");
+      tile.innerHTML = `<div class="g-unit-num">${done ? "✅" : ""} U${i}</div><div class="g-unit-name">${escapeHtml(BASIC_GRAMMAR_SYLLABUS[i - 1] || "")}</div>`;
+      tile.onclick = () => { selectGrammarUnit(i); grammarUnitsGrid.style.display = "none"; };
+      frag.appendChild(tile);
     }
+    grammarUnitsGrid.innerHTML = "";
+    grammarUnitsGrid.appendChild(frag);
+  }
+
+  async function selectGrammarUnit(uNum) {
+    state.grammar.activeUnit = Math.max(1, Math.min(113, Number(uNum) || 1));
+    saveState();
+    renderGrammarHeader();
+    await loadGrammarPhotos();
+    renderGrammarClassStage();
+    renderGrammarChat();
+  }
+
+  async function renderGrammarView() {
+    renderGrammarHeader();
+    await loadGrammarPhotos();
+    renderGrammarClassStage();
+    renderGrammarChat();
+  }
+
+  grammarUnitSelect.onchange = () => selectGrammarUnit(Number(grammarUnitSelect.value));
+  document.getElementById("prevGrammarUnitBtn").onclick = () => selectGrammarUnit((Number(state.grammar.activeUnit) || 1) - 1);
+  document.getElementById("nextGrammarUnitBtn").onclick = () => selectGrammarUnit((Number(state.grammar.activeUnit) || 1) + 1);
+  document.getElementById("toggleGrammarGridBtn").onclick = () => {
+    const show = grammarUnitsGrid.style.display === "none";
+    grammarUnitsGrid.style.display = show ? "grid" : "none";
+    if (show) renderGrammarUnitsGrid();
+  };
+  document.getElementById("toggleGrammarDoneBtn").onclick = () => {
+    const k = getGrammarKey();
+    if (state.grammar.completed[k]) delete state.grammar.completed[k];
+    else { state.grammar.completed[k] = true; bumpStreak(); }
+    saveState();
+    renderGrammarHeader();
   };
 
-  async function fetchYouTubeMetaNoEmbed(videoId) {
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent("https://www.youtube.com/watch?v=" + videoId)}`, { signal: ctrl.signal });
-      clearTimeout(tid);
-      if (!res.ok) return null;
-      const d = await res.json();
-      if (d && d.title) return { title: String(d.title).trim(), channel: String(d.author_name || "").trim() };
-    } catch (_) {}
-    return null;
-  }
+  async function loadGrammarPhotos() {
+    const k = getGrammarKey();
+    const photos = state.grammar.photosMeta[k] || [];
+    document.getElementById("grammarPhotosCnt").textContent = photos.length;
+    document.getElementById("clearGrammarPhotosBtn").style.display = photos.length ? "inline-flex" : "none";
 
-  function ensureYouTubeIframeApi() {
-    if (window.YT && typeof window.YT.Player === "function") return Promise.resolve();
-    if (ytApiPromise) return ytApiPromise;
-    ytApiPromise = new Promise((resolve, reject) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      const timer = setTimeout(() => reject(new Error("YT API timeout")), 12000);
-      window.onYouTubeIframeAPIReady = () => {
-        clearTimeout(timer);
-        if (typeof prev === "function") { try { prev(); } catch (_) {} }
-        resolve();
-      };
-      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-        const sc = document.createElement("script");
-        sc.src = "https://www.youtube.com/iframe_api";
-        sc.async = true;
-        sc.onerror = () => { clearTimeout(timer); reject(new Error("YT API load failed")); };
-        document.head.appendChild(sc);
+    const thumbsEl = document.getElementById("grammarPhotoThumbs");
+    thumbsEl.innerHTML = "";
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      let dUrl = grammarPhotoDataCache.get(p.id);
+      if (!dUrl) {
+        dUrl = await idbGet(`gphoto_${p.id}`);
+        if (dUrl) grammarPhotoDataCache.set(p.id, dUrl);
       }
-    });
-    return ytApiPromise;
-  }
-
-  function stopYtPolling() {
-    if (ytPollTimer) { clearInterval(ytPollTimer); ytPollTimer = null; }
-  }
-
-  function pauseYtVideoSafe() {
-    stopYtPolling();
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.pauseVideo === "function") {
-      try { ytPlayer.pauseVideo(); } catch (_) {}
+      if (!dUrl) continue;
+      const box = document.createElement("div");
+      box.className = "photo-thumb-item";
+      box.innerHTML = `<img src="${dUrl}" alt="صفحه ${i + 1}" /><span class="photo-thumb-lbl">${i === 0 ? "صفحه درس" : (i === 1 ? "Exercises" : `صفحه ${i + 1}`)}</span><button class="photo-thumb-del" title="حذف">✕</button>`;
+      box.onclick = e => { if (!e.target.closest(".photo-thumb-del")) openImageZoom(dUrl); };
+      box.querySelector(".photo-thumb-del").onclick = async e => {
+        e.stopPropagation();
+        await idbDelete(`gphoto_${p.id}`);
+        grammarPhotoDataCache.delete(p.id);
+        state.grammar.photosMeta[k] = (state.grammar.photosMeta[k] || []).filter(x => x.id !== p.id);
+        saveState();
+        await loadGrammarPhotos();
+        renderGrammarClassStage();
+      };
+      thumbsEl.appendChild(box);
     }
   }
 
-  function destroyYtPlayer() {
-    stopYtPolling();
-    ytPlayerReady = false;
-    if (ytPlayer && typeof ytPlayer.destroy === "function") {
-      try { ytPlayer.destroy(); } catch (_) {}
+  document.getElementById("addGrammarPhotosBtn").onclick = () => document.getElementById("grammarPhotoInput").click();
+  document.getElementById("grammarPhotoInput").onchange = async e => {
+    const files = Array.from(e.target.files || []).sort((a, b) => naturalSort(a.name, b.name));
+    e.target.value = "";
+    if (!files.length) return;
+    const k = getGrammarKey();
+    if (!state.grammar.photosMeta[k]) state.grammar.photosMeta[k] = [];
+    showToast("در حال ذخیره اسکرین‌شات‌های درس گرامر...");
+    for (const f of files) {
+      try {
+        const dUrl = await compressImageFile(f, 1300);
+        const id = "gph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        await idbPut(`gphoto_${id}`, dUrl);
+        grammarPhotoDataCache.set(id, dUrl);
+        state.grammar.photosMeta[k].push({ id, name: f.name });
+      } catch (_) {}
     }
-    ytPlayer = null;
-    const frame = document.getElementById("ytPlayerFrame");
-    if (frame) frame.innerHTML = `<div id="ytPlayerMount"></div>`;
-  }
+    saveState();
+    await loadGrammarPhotos();
+    renderGrammarClassStage();
+    showToast(`📷 ${files.length} عکس ذخیره شد — حالا دکمه تدریس و ساخت تمرین را بزن!`);
+  };
 
-  // Pause auto-scroll briefly if user manually scrolls with their thumb
-  ytCuesFeed.addEventListener("touchstart", () => { ytUserScrollUntil = Date.now() + 4500; }, { passive: true });
-  ytCuesFeed.addEventListener("wheel", () => { ytUserScrollUntil = Date.now() + 4500; }, { passive: true });
+  document.getElementById("clearGrammarPhotosBtn").onclick = async () => {
+    const k = getGrammarKey();
+    for (const p of (state.grammar.photosMeta[k] || [])) {
+      await idbDelete(`gphoto_${p.id}`);
+      grammarPhotoDataCache.delete(p.id);
+    }
+    state.grammar.photosMeta[k] = [];
+    saveState();
+    await loadGrammarPhotos();
+    renderGrammarClassStage();
+  };
 
-  function scrollYtCardToCenter(card) {
-    if (!card || !ytCuesFeed) return;
-    const feedRect = ytCuesFeed.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const relTop = cardRect.top - feedRect.top;
-    // Dock active card cleanly near the top (10px under the video) so it NEVER scrolls off-screen,
-    // even for long multi-line sentences, while keeping the next sentence visible below it!
-    const targetTop = Math.max(0, ytCuesFeed.scrollTop + relTop - 10);
-    ytCuesFeed.scrollTo({ top: targetTop, behavior: "smooth" });
-  }
+  async function buildGrammarInteractiveClass() {
+    if (grammarBuildingClass) return;
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    const k = getGrammarKey();
+    const uNum = Number(k);
+    const uTitle = BASIC_GRAMMAR_SYLLABUS[uNum - 1] || `Unit ${uNum}`;
+    const photos = state.grammar.photosMeta[k] || [];
 
-  function startYtPolling() {
-    stopYtPolling();
-    ytPollTimer = setInterval(() => {
-      if (!activeYtVideo || !ytPlayer || !ytPlayerReady || typeof ytPlayer.getCurrentTime !== "function") return;
-      let cur = 0;
-      try { cur = Number(ytPlayer.getCurrentTime()) || 0; } catch (_) { return; }
+    const stage = document.getElementById("grammarClassStage");
+    grammarBuildingClass = true;
+    const btn = document.getElementById("buildGrammarClassBtn");
+    btn.disabled = true;
+    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="graBuildSt" class="muted-xs" style="color:#ddd6fe;">در حال خواندن ۲ صفحه یونیت ${uNum} (${escapeHtml(uTitle)}) و آماده‌سازی تدریس + تمرین‌های تعاملی...</div></div>`;
 
-      const cues = activeYtVideo.cues || [];
-      if (!cues.length || cues[0].start === null) return;
-      const offset = Number(activeYtVideo.syncOffset || 0);
-      const adjT = cur + offset;
-
-      if (ytLoopCueIdx >= 0 && ytLoopCueIdx < cues.length) {
-        const lc = cues[ytLoopCueIdx];
-        if (lc.start !== null && lc.end !== null && adjT >= lc.end - 0.15) {
-          try { ytPlayer.seekTo(Math.max(0, lc.start - offset), true); } catch (_) {}
-          return;
+    try {
+      const parts = [];
+      for (let i = 0; i < photos.length; i++) {
+        const dUrl = grammarPhotoDataCache.get(photos[i].id) || await idbGet(`gphoto_${photos[i].id}`);
+        if (dUrl) {
+          grammarPhotoDataCache.set(photos[i].id, dUrl);
+          parts.push({ text: `[Grammar Unit Page ${i + 1} (pageIndex=${i})]` });
+          const inline = dataUrlToInlinePart(dUrl);
+          if (inline) parts.push(inline);
         }
       }
 
-      let found = -1;
-      for (let i = 0; i < cues.length; i++) {
-        if (cues[i].start !== null && adjT >= cues[i].start) found = i;
-        else if (cues[i].start !== null) break;
-      }
+      parts.push({
+        text: `You are an expert, warm Persian English grammar teacher teaching "Basic Grammar in Use — Unit ${uNum}: ${uTitle}".
+${photos.length ? "Read BOTH the lesson explanation page (Sections A, B, C...) AND the Exercises page (" + uNum + ".1, " + uNum + ".2, ...) from the attached screenshots." : "No screenshot attached, so teach Unit " + uNum + " (" + uTitle + ") thoroughly and create 4 standard Murphy-style interactive exercise blocks."}
 
-      if (found !== ytActiveCueIdx) {
-        ytActiveCueIdx = found;
-        const canScroll = ytAutoScroll && Date.now() > ytUserScrollUntil;
-        highlightActiveYtCue(found, canScroll);
-      }
-    }, 200);
-  }
+BUILD TWO PARTS:
+1) "lessonSections": Break down each teaching section (A, B, C...) in clear Persian with rules, tables/short forms, 2-3 English examples with Persian translations, and a "persianTrapFa".
+2) "exercises": Extract EVERY exercise section from the Exercises page in order (e.g., "${uNum}.1", "${uNum}.2", "${uNum}.3"...). Include "code", "title", "pageIndex", "needsImage", "instructionsFa", "items" (array of every numbered prompt), and "answerKey".
 
-  function highlightActiveYtCue(idx, shouldScroll = false) {
-    ytCuesFeed.querySelectorAll(".yt-cue-card.active").forEach(el => el.classList.remove("active"));
-    const total = activeYtVideo?.cues?.length || 0;
-    ytCueProgressMeta.textContent = idx >= 0 ? `جمله ${idx + 1} از ${total}` : `${total} جمله آماده`;
-    if (idx < 0) return;
-    const card = ytCuesFeed.querySelector(`.yt-cue-card[data-idx="${idx}"]`);
-    if (card) {
-      card.classList.add("active");
-      if (shouldScroll) scrollYtCardToCenter(card);
+Return ONLY valid JSON:
+{
+  "lessonSections": [
+    {
+      "heading": "بخش A — کاربرد و مثال‌ها",
+      "explainFa": "...",
+      "examples": [{ "en": "...", "fa": "..." }],
+      "persianTrapFa": "..."
+    }
+  ],
+  "exercises": [
+    {
+      "code": "${uNum}.1",
+      "title": "...",
+      "pageIndex": 1,
+      "needsImage": false,
+      "instructionsFa": "...",
+      "items": ["1. ... (مثال)", "2. ..."],
+      "answerKey": "..."
+    }
+  ]
+}`
+      });
+
+      const { text } = await callGeminiSmart({
+        parts,
+        jsonMode: true,
+        temperature: 0.2,
+        maxOutputTokens: 16384,
+        onStatus: s => { const el = document.getElementById("graBuildSt"); if (el) el.textContent = s; }
+      });
+
+      const parsed = parseJsonFlexible(text);
+      const lessonSections = Array.isArray(parsed.lessonSections) ? parsed.lessonSections : [];
+      const exercises = Array.isArray(parsed.exercises) ? parsed.exercises : [];
+      if (!lessonSections.length && !exercises.length) throw new Error("محتوای درس استخراج نشد — دوباره تلاش کن");
+
+      state.grammar.classes[k] = {
+        lessonSections,
+        exercises,
+        stepIdx: 0,
+        passedSteps: {},
+        answers: {},
+        feedbacks: {},
+        mistakes: []
+      };
+      saveState();
+      bumpStreak();
+      renderGrammarClassStage();
+      showToast(`✅ تدریس + ${exercises.length} بخش تمرینی یونیت ${uNum} آماده شد!`);
+    } catch (err) {
+      stage.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
+      showToast(`❌ ${err.message}`);
+    } finally {
+      grammarBuildingClass = false;
+      btn.disabled = false;
     }
   }
+  document.getElementById("buildGrammarClassBtn").onclick = buildGrammarInteractiveClass;
 
-  function seekYtToCue(idx, autoPlay = true) {
-    if (!activeYtVideo) return;
-    const cue = activeYtVideo.cues?.[idx];
-    if (!cue) return;
-    ytUserScrollUntil = 0;
-    ytActiveCueIdx = idx;
-    highlightActiveYtCue(idx, true);
-    if (cue.start === null) return;
-    const offset = Number(activeYtVideo.syncOffset || 0);
-    const targetSec = Math.max(0, cue.start - offset);
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.seekTo === "function") {
-      try {
-        ytPlayer.seekTo(targetSec, true);
-        if (autoPlay) ytPlayer.playVideo();
-      } catch (_) {}
+  function renderGrammarClassStage() {
+    const stage = document.getElementById("grammarClassStage");
+    const k = getGrammarKey();
+    const cls = state.grammar.classes[k];
+    const photos = state.grammar.photosMeta[k] || [];
+
+    if (!cls || (!cls.lessonSections?.length && !cls.exercises?.length)) {
+      stage.innerHTML = `<div class="muted-xs" style="text-align:center; padding:8px; line-height:1.8;">اسکرین‌شات ۲ صفحه این یونیت (درس + Exercises) را بالا انتخاب کن و دکمه <b>«🚀 تدریس کامل درس + ساخت تمرین‌های تعاملی»</b> را بزن (یا حتی بدون عکس هم می‌توانی مستقیماً تدریس را بسازی).</div>`;
+      return;
+    }
+
+    const totalSteps = 1 + (cls.exercises?.length || 0);
+    const idx = Math.max(0, Math.min(totalSteps - 1, Number(cls.stepIdx) || 0));
+    cls.stepIdx = idx;
+
+    let stepperHtml = `<button class="step-pill ${idx === 0 ? "active" : ""} ${cls.passedSteps?.[0] ? "done" : ""}" data-gidx="0">📖 تدریس درس</button>`;
+    (cls.exercises || []).forEach((ex, ei) => {
+      const sIdx = ei + 1;
+      const done = Boolean(cls.passedSteps?.[sIdx]);
+      stepperHtml += `<button class="step-pill ${idx === sIdx ? "active" : ""} ${done ? "done" : ""}" data-gidx="${sIdx}">${done ? "✅" : "✍️"} ${escapeHtml(ex.code || `تمرین ${sIdx}`)}</button>`;
+    });
+
+    if (idx === 0) {
+      const p0Url = photos[0] ? grammarPhotoDataCache.get(photos[0].id) : "";
+      const secsHtml = (cls.lessonSections || []).map(sec => `
+        <div class="grammar-sec-card">
+          <div class="grammar-sec-head">${escapeHtml(sec.heading || "")}</div>
+          <div style="font-size:13px; line-height:1.85; color:#e2e8f0;">${renderMd(sec.explainFa || "")}</div>
+          ${Array.isArray(sec.examples) && sec.examples.length ? `
+            <div class="grammar-ex-list">
+              ${sec.examples.map(ex => `
+                <div class="grammar-ex-item">
+                  <div class="row-between">
+                    <span class="grammar-ex-en">${escapeHtml(ex.en || "")}</span>
+                    <button class="mini-btn gra-speak-ex" data-en="${escapeHtml(ex.en || "")}">🔊</button>
+                  </div>
+                  <span class="grammar-ex-fa">${escapeHtml(ex.fa || "")}</span>
+                </div>`).join("")}
+            </div>` : ""}
+          ${sec.persianTrapFa ? `<div style="font-size:12px; color:#fde68a; background:rgba(245,158,11,0.1); padding:6px 9px; border-radius:7px; margin-top:4px;">⚠️ <b>نکته مهم:</b> ${renderMd(sec.persianTrapFa)}</div>` : ""}
+        </div>`).join("");
+
+      stage.innerHTML = `
+        <div class="class-stepper" id="graStepper">${stepperHtml}</div>
+        <div class="class-step-card">
+          ${p0Url ? `<div class="step-page-viewer" id="graLessonImgViewer"><img src="${p0Url}" alt="صفحه درس" /><span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی صفحه درس</span></div>` : ""}
+          ${secsHtml}
+          ${cls.exercises?.length ? `<button class="btn primary full" id="graStartExBtn" style="padding:11px;">✍️ فهمیدم! شروع تمرین اول (${escapeHtml(cls.exercises[0].code || "1.1")}) ←</button>` : ""}
+        </div>`;
+
+      const v0 = document.getElementById("graLessonImgViewer");
+      if (v0 && p0Url) v0.onclick = () => openImageZoom(p0Url);
+      stage.querySelectorAll(".gra-speak-ex").forEach(b => { b.onclick = () => speakEnglish(b.dataset.en, 0.9); });
+      const stBtn = document.getElementById("graStartExBtn");
+      if (stBtn) stBtn.onclick = () => { cls.passedSteps[0] = true; cls.stepIdx = 1; saveState(); renderGrammarClassStage(); };
     } else {
-      showToast("پلیر یوتیوب هنوز آماده نشده — چند لحظه صبر کن یا VPN را چک کن");
+      const exIdx = idx - 1;
+      const ex = cls.exercises[exIdx];
+      const isPassed = Boolean(cls.passedSteps?.[idx]);
+      const savedAns = cls.answers?.[idx] || "";
+      const fb = cls.feedbacks?.[idx] || null;
+      const pIdx = Math.max(0, Math.min(photos.length - 1, Number(ex.pageIndex ?? (photos.length > 1 ? 1 : 0))));
+      const exImgUrl = photos[pIdx] ? grammarPhotoDataCache.get(photos[pIdx].id) : "";
+
+      stage.innerHTML = `
+        <div class="class-stepper" id="graStepper">${stepperHtml}</div>
+        <div class="class-step-card">
+          <div class="row-between wrap gap-6">
+            <strong style="font-size:14px; color:#f8fafc; direction:ltr; text-align:left;">${escapeHtml(ex.title || ex.code)}</strong>
+            ${ex.needsImage ? `<span class="tag-pill">🖼️ تمرین تصویری</span>` : `<span class="tag-pill purple-tag">✍️ تمرین تایپی</span>`}
+          </div>
+
+          ${exImgUrl ? `
+            <div class="step-page-viewer" id="graExImgViewer">
+              <img src="${exImgUrl}" alt="صفحه تمرین" />
+              <span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی صفحه Exercises</span>
+            </div>` : ""}
+
+          ${Array.isArray(ex.items) && ex.items.length ? `<div class="step-items-box">${ex.items.map(it => `<div class="step-item-line">${escapeHtml(it)}</div>`).join("")}</div>` : ""}
+
+          <div class="setting-col" style="gap:5px;">
+            <label class="muted-xs" style="color:#fde68a; font-weight:700;">✍️ ${escapeHtml(ex.instructionsFa || "جواب هر شماره را به انگلیسی تایپ کن:")}</label>
+            <textarea id="graExAnswerInput" class="class-answer-input" placeholder="مثال:&#10;2. they're&#10;3. it isn't&#10;4. that's">${escapeHtml(savedAns)}</textarea>
+          </div>
+
+          <div class="row-between wrap gap-8">
+            <button class="btn green" id="graCheckExBtn" style="flex:1; justify-content:center;">${grammarGradingStep ? "⏳ در حال تصحیح..." : "✅ بررسی با استاد"}</button>
+            ${idx < totalSteps - 1
+              ? `<button class="btn ${isPassed ? "primary" : ""}" id="graNextExBtn">${isPassed ? "⏭ تمرین بعدی ←" : "رد شدن به بعدی"}</button>`
+              : `<button class="btn purple" id="graFinishUnitBtn">🎉 اتمام یونیت و ساخت تمرین‌های مرور</button>`}
+          </div>
+
+          ${fb ? `
+            <div class="step-feedback-box ${fb.passed ? "pass" : "retry"}">
+              <div style="font-weight:800; margin-bottom:4px;">${fb.passed ? "✅ عالی! این تمرین تأیید شد" : "🟠 چند مورد غلط داشت — توضیحش را ببین"} ${fb.scoreText ? `(${escapeHtml(fb.scoreText)})` : ""}</div>
+              <div>${renderMd(fb.feedbackFa || "")}</div>
+            </div>` : ""}
+        </div>`;
+
+      const vEx = document.getElementById("graExImgViewer");
+      if (vEx && exImgUrl) vEx.onclick = () => openImageZoom(exImgUrl);
+      const ansEl = document.getElementById("graExAnswerInput");
+      ansEl.oninput = () => { if (!cls.answers) cls.answers = {}; cls.answers[idx] = ansEl.value; };
+      document.getElementById("graCheckExBtn").onclick = () => evaluateGrammarExercise(idx, ansEl.value);
+      const nextB = document.getElementById("graNextExBtn");
+      if (nextB) nextB.onclick = () => { cls.stepIdx = idx + 1; saveState(); renderGrammarClassStage(); };
+      const finB = document.getElementById("graFinishUnitBtn");
+      if (finB) finB.onclick = () => { state.grammar.completed[k] = true; saveState(); renderGrammarHeader(); generateGrammarSpacedPractice(); };
+    }
+
+    stage.querySelectorAll("#graStepper .step-pill").forEach(btn => {
+      btn.onclick = () => { cls.stepIdx = Number(btn.dataset.gidx); saveState(); renderGrammarClassStage(); };
+    });
+  }
+
+  async function evaluateGrammarExercise(stepIdx, rawAnswer) {
+    if (grammarGradingStep) return;
+    const answer = String(rawAnswer || "").trim();
+    if (!answer) { showToast("اول جواب‌هایت را تایپ کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+
+    const k = getGrammarKey();
+    const cls = state.grammar.classes[k];
+    const ex = cls.exercises[stepIdx - 1];
+    const photos = state.grammar.photosMeta[k] || [];
+    const pIdx = Math.max(0, Math.min(photos.length - 1, Number(ex.pageIndex ?? (photos.length > 1 ? 1 : 0))));
+    const exImgUrl = photos[pIdx] ? (grammarPhotoDataCache.get(photos[pIdx].id) || await idbGet(`gphoto_${photos[pIdx].id}`)) : "";
+
+    grammarGradingStep = true;
+    const btn = document.getElementById("graCheckExBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ استاد در حال تصحیح..."; }
+
+    try {
+      const parts = [];
+      if (exImgUrl) {
+        const imgP = dataUrlToInlinePart(exImgUrl);
+        if (imgP) parts.push(imgP);
+      }
+      parts.push({
+        text: `You are a friendly Persian English grammar teacher checking a student's typed answers for "Basic Grammar in Use — Unit ${k}: ${BASIC_GRAMMAR_SYLLABUS[Number(k) - 1] || ""}".
+Exercise: "${ex.title || ex.code}"
+Items: ${JSON.stringify(ex.items || [])}
+Reference Key: ${ex.answerKey || "(use the attached screenshot)"}
+
+Student's Answers:
+"""
+${answer}
+"""
+
+RULES:
+1. Accept ALL grammatically valid equivalents (e.g., "he's not" AND "he isn't", valid personal true sentences for open-ended exercises).
+2. For picture exercises, inspect the attached screenshot to verify each numbered picture!
+3. Give crisp item-by-item feedback in warm Persian (✅ / ❌ + reason). Set "passed": true if >= 75% correct.
+4. List real grammar mistakes in "mistakeNotes".
+
+Return ONLY valid JSON:
+{ "passed": true, "scoreText": "5 از 5 درست", "feedbackFa": "...", "mistakeNotes": [] }`
+      });
+
+      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.15, maxOutputTokens: 8192 });
+      const res = parseJsonFlexible(text);
+      if (!cls.answers) cls.answers = {};
+      if (!cls.feedbacks) cls.feedbacks = {};
+      if (!cls.passedSteps) cls.passedSteps = {};
+      if (!Array.isArray(cls.mistakes)) cls.mistakes = [];
+
+      cls.answers[stepIdx] = answer;
+      cls.feedbacks[stepIdx] = {
+        passed: Boolean(res.passed),
+        scoreText: String(res.scoreText || ""),
+        feedbackFa: String(res.feedbackFa || "")
+      };
+      if (res.passed) cls.passedSteps[stepIdx] = true;
+      if (Array.isArray(res.mistakeNotes)) cls.mistakes.push(...res.mistakeNotes);
+
+      saveState();
+      bumpStreak();
+      showToast(res.passed ? "✅ آفرین! تمرین گرامر تأیید شد" : "🟠 چند غلط ریز داشت — توضیحات استاد را ببین");
+    } catch (err) {
+      showToast(`❌ خطا در تصحیح: ${err.message}`);
+    } finally {
+      grammarGradingStep = false;
+      renderGrammarClassStage();
     }
   }
 
-  async function mountYouTubePlayer(videoId) {
-    destroyYtPlayer();
+  async function generateGrammarSpacedPractice() {
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    const k = getGrammarKey();
+    const uNum = Number(k);
+    const uTitle = BASIC_GRAMMAR_SYLLABUS[uNum - 1] || `Unit ${uNum}`;
+    const uLabel = `Grammar U${uNum}: ${uTitle}`;
+    const cls = state.grammar.classes[k] || {};
+
+    const btn = document.getElementById("genGrammarPracticeBtn");
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ در حال ساخت تمرین‌های مرور گرامر...";
+
     try {
-      await ensureYouTubeIframeApi();
-      ytPlayer = new window.YT.Player("ytPlayerMount", {
-        videoId,
-        playerVars: {
-          rel: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          cc_load_policy: 0
-        },
-        events: {
-          onReady: e => {
-            ytPlayerReady = true;
-            try { e.target.setPlaybackRate(Number(ytSpeedSelect.value) || 1); } catch (_) {}
-            startYtPolling();
-          },
-          onStateChange: e => {
-            if (e.data === 1) startYtPolling();
-            if (e.data === 0 && activeYtVideo) {
-              state.ytStudio.watchedMap[activeYtVideo.id] = true;
-              bumpStreak();
-              saveState();
-              updateYtWatchedBtn();
-              showToast("🎉 آفرین! این ویدیو کامل دیده شد");
-            }
+      const prompt = `Create 6 active spaced-repetition grammar drills for "Basic Grammar in Use — Unit ${uNum}: ${uTitle}" (Student level: ${state.settings.level || "A2"}).
+Student's past mistakes in this unit: ${JSON.stringify(cls.mistakes || [])}
+
+Generate TWO categories:
+1) "fixes" (3 items): A realistic English sentence with ONE subtle grammar error from Unit ${uNum} for the student to fix.
+2) "builds" (3 items): A clear Persian prompt asking the student to write the correct English sentence using Unit ${uNum}'s grammar rule.
+
+Return ONLY valid JSON:
+{
+  "fixes": [
+    { "faultyEn": "My sister and I am at home.", "referenceEn": "My sister and I are at home.", "tipFa": "برای فاعل جمع از are استفاده می‌کنیم." }
+  ],
+  "builds": [
+    { "promptFa": "این جمله را با گرامر این درس به انگلیسی بنویس: «هوا امروز آفتابیه ولی گرم نیست.»", "referenceEn": "It's sunny today, but it isn't warm.", "tipFa": "برای آب‌وهوا همیشه از فاعل It استفاده می‌کنیم." }
+  ]
+}`;
+
+      const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25, maxOutputTokens: 8192 });
+      const parsed = parseJsonFlexible(text);
+
+      let added = 0;
+      for (const fx of (parsed.fixes || [])) {
+        if (!fx.faultyEn || !fx.referenceEn) continue;
+        if (addPracticeItem({
+          deck: "grammar",
+          kind: "grammar_fix",
+          unitKey: `grammar_${k}`,
+          unitLabel: uLabel,
+          promptFa: "غلط گرامری این جمله را پیدا کن و شکل درستش را به انگلیسی بنویس:",
+          faultyEn: fx.faultyEn,
+          referenceEn: fx.referenceEn,
+          tipFa: fx.tipFa || ""
+        })) added++;
+      }
+
+      for (const bd of (parsed.builds || [])) {
+        if (!bd.promptFa || !bd.referenceEn) continue;
+        if (addPracticeItem({
+          deck: "grammar",
+          kind: "grammar_build",
+          unitKey: `grammar_${k}`,
+          unitLabel: uLabel,
+          promptFa: bd.promptFa,
+          referenceEn: bd.referenceEn,
+          tipFa: bd.tipFa || ""
+        })) added++;
+      }
+
+      state.grammar.completed[k] = true;
+      bumpStreak();
+      saveState();
+      updateTopBadges();
+      renderGrammarHeader();
+      showToast(`✅ ${added} تمرین فعال به دسته «📘 تمرین‌های گرامر» اضافه شد!`);
+    } catch (err) {
+      showToast(`❌ خطا: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  }
+  document.getElementById("genGrammarPracticeBtn").onclick = generateGrammarSpacedPractice;
+
+  document.getElementById("openGrammarTutorToggleBtn").onclick = () => {
+    const p = document.getElementById("grammarTutorPanel");
+    p.style.display = p.style.display === "none" ? "flex" : "none";
+  };
+
+  function renderGrammarChat() {
+    const feed = document.getElementById("grammarChatFeed");
+    const hist = state.grammar.chats[getGrammarKey()] || [];
+    if (!hist.length) {
+      feed.innerHTML = `<div class="chat-msg assistant">سلام! هر جای قوانین این یونیت گرامر برات مبهم بود یا مثال بیشتری خواستی همین‌جا بپرس تا خیلی ساده توضیح بدم.</div>`;
+      return;
+    }
+    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderMd(m.text)}</div>`).join("");
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function sendGrammarChat(customPrompt = null) {
+    const input = document.getElementById("grammarChatInput");
+    const msg = (customPrompt !== null ? customPrompt : input.value).trim();
+    if (!msg) return;
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    if (customPrompt === null) input.value = "";
+    const k = getGrammarKey();
+    if (!state.grammar.chats[k]) state.grammar.chats[k] = [];
+    state.grammar.chats[k].push({ role: "user", text: msg });
+    renderGrammarChat();
+
+    const feed = document.getElementById("grammarChatFeed");
+    const loader = document.createElement("div");
+    loader.className = "chat-msg assistant";
+    loader.textContent = "استاد گرامر در حال نوشتن...";
+    feed.appendChild(loader);
+    feed.scrollTop = feed.scrollHeight;
+
+    try {
+      const uTitle = BASIC_GRAMMAR_SYLLABUS[Number(k) - 1] || "";
+      const prompt = `You are a friendly Persian English grammar tutor teaching Basic Grammar in Use — Unit ${k}: ${uTitle}.
+Student asks: "${msg}"
+Reply concisely in warm Persian with crystal-clear English examples.`;
+      const { text } = await callGeminiSmart({ prompt, temperature: 0.35 });
+      state.grammar.chats[k].push({ role: "assistant", text });
+      if (state.grammar.chats[k].length > 24) state.grammar.chats[k] = state.grammar.chats[k].slice(-24);
+      saveState();
+      renderGrammarChat();
+    } catch (err) {
+      loader.textContent = `⚠️ خطا: ${err.message}`;
+    }
+  }
+  document.getElementById("grammarChatSendBtn").onclick = () => sendGrammarChat();
+  document.querySelectorAll(".grammar-chip").forEach(b => { b.onclick = () => sendGrammarChat(b.dataset.prompt); });
+  document.getElementById("clearGrammarChatBtn").onclick = () => { state.grammar.chats[getGrammarKey()] = []; saveState(); renderGrammarChat(); };
+
+
+  // =========================================================================
+  // MODULE 3: INTERACTIVE SPACED PRACTICE STUDIO (SM-2 — TACTICS vs GRAMMAR)
+  // =========================================================================
+  function previewSrsDays(item, rate) {
+    const reps = Number(item.reps || 0);
+    const iv = Number(item.intervalDays || 0);
+    const ease = Number(item.ease || 2.3);
+    if (rate === "again") return 1;
+    if (rate === "hard") return reps === 0 ? 2 : Math.max(2, Math.round(iv * 1.2));
+    if (rate === "good") return reps === 0 ? 4 : (reps === 1 ? 7 : Math.max(4, Math.round(iv * ease)));
+    if (rate === "easy") return reps === 0 ? 10 : Math.max(10, Math.round(iv * ease * 1.5));
+    return 1;
+  }
+
+  function applyPracticeSrs(item, rate) {
+    const today = todayISO();
+    if (rate === "archive") {
+      item.archived = true;
+      saveState();
+      updateTopBadges();
+      return;
+    }
+    const nextDays = previewSrsDays(item, rate);
+    const ease = Number(item.ease || 2.3);
+    if (rate === "again") { item.reps = 0; item.ease = Math.max(1.3, Math.round((ease - 0.2) * 100) / 100); }
+    else if (rate === "hard") { item.reps = (item.reps || 0) + 1; item.ease = Math.max(1.3, Math.round((ease - 0.15) * 100) / 100); }
+    else if (rate === "good") { item.reps = (item.reps || 0) + 1; }
+    else if (rate === "easy") { item.reps = (item.reps || 0) + 1; item.ease = Math.min(3.0, Math.round((ease + 0.15) * 100) / 100); }
+    item.intervalDays = nextDays;
+    item.dueDate = addCalendarDays(today, nextDays);
+
+    if (state.stats.todayPracticeDate !== today) {
+      state.stats.todayPracticeDate = today;
+      state.stats.todayPracticeCount = 0;
+    }
+    state.stats.todayPracticeCount = (state.stats.todayPracticeCount || 0) + 1;
+    bumpStreak();
+    saveState();
+    updateTopBadges();
+  }
+
+  function highlightWordInSentence(sentence, targetWord) {
+    const safe = escapeHtml(sentence || "");
+    const tw = String(targetWord || "").trim();
+    if (!tw) return safe;
+    const escRe = tw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp(`(${escRe})`, "ig"), `<mark class="target-hl">$1</mark>`);
+  }
+
+  function buildDictationDiffHtml(expected, typed) {
+    const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9'\s]/g, "").trim().split(/\s+/).filter(Boolean);
+    const expRaw = String(expected || "").trim().split(/\s+/).filter(Boolean);
+    const typedSet = norm(typed);
+    let matches = 0, ti = 0;
+    const html = expRaw.map(origWord => {
+      const clean = origWord.toLowerCase().replace(/[^a-z0-9']/g, "");
+      if (!clean) return `<span>${escapeHtml(origWord)}</span>`;
+      const lookIdx = typedSet.indexOf(clean, Math.max(0, ti - 1));
+      if (lookIdx !== -1 && lookIdx <= ti + 3) {
+        matches++;
+        ti = lookIdx + 1;
+        return `<span class="diff-ok">${escapeHtml(origWord)}</span>`;
+      }
+      return `<span class="diff-miss">${escapeHtml(origWord)}</span>`;
+    }).join(" ");
+    const pct = expRaw.length ? Math.round((matches / expRaw.length) * 100) : 0;
+    return { html, pct };
+  }
+
+  function getPracticeKindBadge(kind) {
+    if (kind === "dictation") return { cls: "dictation", label: "🎙 دیکته صوتی" };
+    if (kind === "vocab_sentence") return { cls: "vocab_sentence", label: "💬 ترجمه لغت در جمله" };
+    if (kind === "grammar_fix") return { cls: "grammar_fix", label: "🔧 اصلاح غلط گرامری" };
+    return { cls: "grammar_build", label: "✍️ ساخت جمله گرامری" };
+  }
+
+  document.querySelectorAll("#practiceDeckSwitcher .deck-tab").forEach(btn => {
+    btn.onclick = () => {
+      activePracticeDeck = btn.dataset.deck;
+      activePracticeSubFilter = "all";
+      practicePinnedId = "";
+      practiceRevealedId = "";
+      practiceEvalResult = null;
+      renderPracticeView();
+    };
+  });
+
+  document.getElementById("practiceFreeReviewChk").onchange = e => {
+    practiceFreeReview = e.target.checked;
+    practicePinnedId = "";
+    renderPracticeCardStage();
+  };
+
+  function renderPracticeView() {
+    updateTopBadges();
+    document.querySelectorAll("#practiceDeckSwitcher .deck-tab").forEach(b => {
+      b.classList.toggle("active", b.dataset.deck === activePracticeDeck);
+    });
+    const isBank = activePracticeDeck === "bank";
+    document.getElementById("practiceQueueWrap").style.display = isBank ? "none" : "flex";
+    document.getElementById("practiceBankWrap").style.display = isBank ? "flex" : "none";
+
+    if (isBank) {
+      renderPracticeBankList();
+      renderAnkiList();
+      return;
+    }
+
+    const subFiltersEl = document.getElementById("practiceSubFilters");
+    const opts = activePracticeDeck === "tactics"
+      ? [{ k: "all", l: "همه" }, { k: "dictation", l: "🎙 دیکته صوتی" }, { k: "vocab_sentence", l: "💬 ترجمه جمله" }]
+      : [{ k: "all", l: "همه" }, { k: "grammar_fix", l: "🔧 اصلاح غلط" }, { k: "grammar_build", l: "✍️ ساخت جمله" }];
+    subFiltersEl.innerHTML = opts.map(o => `<button class="pill-tab ${activePracticeSubFilter === o.k ? "active" : ""}" data-sf="${o.k}">${o.l}</button>`).join("");
+    subFiltersEl.querySelectorAll(".pill-tab").forEach(b => {
+      b.onclick = () => {
+        activePracticeSubFilter = b.dataset.sf;
+        practicePinnedId = "";
+        practiceRevealedId = "";
+        practiceEvalResult = null;
+        renderPracticeView();
+      };
+    });
+
+    document.getElementById("practiceFreeReviewChk").checked = practiceFreeReview;
+    renderPracticeCardStage();
+  }
+
+  function renderPracticeCardStage() {
+    const stage = document.getElementById("practiceCardStage");
+    let queue = getDuePracticeItems(activePracticeDeck, activePracticeSubFilter, practiceFreeReview);
+    let item = null;
+    if (practicePinnedId) {
+      item = (state.practice || []).find(p => p.id === practicePinnedId) || null;
+      if (item && !queue.some(q => q.id === item.id)) queue = [item, ...queue];
+    }
+    if (!item) item = queue[0] || null;
+
+    if (!item) {
+      const totalInDeck = (state.practice || []).filter(p => p.deck === activePracticeDeck && !p.archived).length;
+      const deckName = activePracticeDeck === "tactics" ? "🎧 Tactics" : "📘 گرامر";
+      stage.innerHTML = `
+        <div class="sp-card" style="text-align:center; padding:26px 16px; align-items:center;">
+          <div style="font-size:34px;">${totalInDeck ? "🎉" : (activePracticeDeck === "tactics" ? "🎧" : "📘")}</div>
+          <h3 style="font-size:15.5px;">${totalInDeck ? `آفرین! تمام تمرین‌های سررسیدشده دسته ${deckName} انجام شدند` : `هنوز تمرینی در دسته ${deckName} ساخته نشده`}</h3>
+          <p class="muted-sm" style="line-height:1.85;">
+            ${totalInDeck
+              ? "اگر باز هم حوصله مرور اضافه داری، تیک «مرور آزاد» بالا را بزن."
+              : (activePracticeDeck === "tactics"
+                ? "برو به تب Tactics، یک یونیت را بخوان و دکمه «⚡ ساخت تمرین‌های زمان‌بندی‌شده» را بزن تا دیکته صوتی و تمرین ترجمه جمله اینجا بیاید."
+                : "برو به تب گرامر، یک یونیت Basic Grammar in Use را بخوان و دکمه «⚡ ساخت تمرین‌های زمان‌بندی‌شده» را بزن تا تمرین‌های اصلاح و ساخت جمله اینجا بیاید.")}
+          </p>
+          ${totalInDeck
+            ? `<button class="btn primary" id="spEnableFreeBtn">🔄 مرور آزاد تمرین‌های آینده</button>`
+            : `<button class="btn purple" id="spGoBookBtn">${activePracticeDeck === "tactics" ? "🎧 رفتن به کلاس Tactics" : "📘 رفتن به کلاس گرامر"}</button>`}
+        </div>`;
+      const fb = document.getElementById("spEnableFreeBtn");
+      if (fb) fb.onclick = () => { practiceFreeReview = true; renderPracticeView(); };
+      const gb = document.getElementById("spGoBookBtn");
+      if (gb) gb.onclick = () => switchMainView(activePracticeDeck === "tactics" ? "viewTactics" : "viewGrammar");
+      return;
+    }
+
+    const kb = getPracticeKindBadge(item.kind);
+    const isRevealed = practiceRevealedId === item.id;
+    const ev = practiceEvalResult && practiceEvalResult.id === item.id ? practiceEvalResult : null;
+    const isPersianInput = item.kind === "vocab_sentence";
+
+    const dAgain = previewSrsDays(item, "again");
+    const dHard = previewSrsDays(item, "hard");
+    const dGood = previewSrsDays(item, "good");
+    const dEasy = previewSrsDays(item, "easy");
+
+    let promptBodyHtml = "";
+    if (item.kind === "dictation") {
+      promptBodyHtml = `
+        <div class="sp-prompt-fa">🎙 <b>دیکته صوتی:</b> به صوت گوش بده و دقیقاً جمله‌ای که می‌شنوی را به انگلیسی تایپ کن.</div>
+        <div class="dictation-play-panel">
+          <button class="btn primary" id="spPlayNormalBtn" style="padding:10px 18px; font-size:14px;">🔊 پخش صوت</button>
+          <button class="btn cyan" id="spPlaySlowBtn" style="padding:10px 14px;">🐢 آهسته (0.75x)</button>
+        </div>`;
+    } else if (item.kind === "vocab_sentence") {
+      promptBodyHtml = `
+        <div class="sp-prompt-fa">${escapeHtml(item.promptFa || "این جمله را به فارسی روان ترجمه کن:")}</div>
+        <div class="sp-sentence-box">
+          ${highlightWordInSentence(item.sentenceEn, item.targetWord)}
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="mini-btn" id="spSpeakSentBtn">🔊 تلفظ جمله</button>
+            ${item.targetWord ? `<button class="mini-btn" id="spSpeakTargetBtn">🔊 تلفظ «${escapeHtml(item.targetWord)}»</button>` : ""}
+          </div>
+        </div>`;
+    } else if (item.kind === "grammar_fix") {
+      promptBodyHtml = `
+        <div class="sp-prompt-fa">🔧 <b>غلط گرامری این جمله را اصلاح کن:</b></div>
+        <div class="sp-sentence-box" style="border-color:rgba(245,158,11,0.45); color:#fde68a;">${escapeHtml(item.faultyEn)}</div>`;
+    } else {
+      promptBodyHtml = `<div class="sp-prompt-fa">✍️ ${renderMd(item.promptFa)}</div>`;
+    }
+
+    stage.innerHTML = `
+      <div class="sp-card">
+        <div class="row-between wrap gap-6">
+          <div class="sp-badges">
+            <span class="sp-badge ${kb.cls}">${kb.label}</span>
+            ${item.unitLabel ? `<span class="tag-pill">${escapeHtml(item.unitLabel.slice(0, 28))}</span>` : ""}
+          </div>
+          <span class="muted-xs" style="color:#93c5fd; font-weight:700;">${queue.length} در صف</span>
+        </div>
+
+        ${promptBodyHtml}
+
+        <textarea id="spAnswerInput" class="class-answer-input ${isPersianInput ? "rtl-mode" : ""}" placeholder="${
+          item.kind === "dictation" ? "جمله‌ای که شنیدی اینجا به انگلیسی تایپ کن..." :
+          (item.kind === "vocab_sentence" ? "ترجمه فارسی روان جمله را اینجا بنویس..." : "جمله انگلیسی درست را اینجا تایپ کن...")
+        }"></textarea>
+
+        <div class="row-between wrap gap-8">
+          <button class="btn primary" id="spCheckBtn" style="flex:1; justify-content:center;">${practiceCheckingAI ? "⏳ در حال بررسی..." : "✅ بررسی جواب"}</button>
+          <button class="btn amber" id="spRevealBtn">👁 نمایش جواب</button>
+          <button class="mini-btn" id="spSkipBtn" title="تمرین بعدی">⏭</button>
+        </div>
+
+        ${ev ? `
+          <div class="step-feedback-box ${ev.verdict === "pass" ? "pass" : "retry"}">
+            <div style="font-weight:800; margin-bottom:5px;">
+              ${ev.verdict === "pass" ? "✅ عالی! کاملاً درست است" : (ev.verdict === "partial" ? "🟡 تقریباً درست — یک نکته ریز دارد" : "❌ نیاز به تمرین بیشتر")}
+            </div>
+            ${ev.diffHtml ? `<div class="diff-box" style="margin-bottom:6px;">${ev.diffHtml}</div>` : ""}
+            ${ev.feedbackFa ? `<div>${renderMd(ev.feedbackFa)}</div>` : ""}
+            ${ev.tipFa ? `<div style="margin-top:5px; font-size:12.5px; opacity:0.92;">💡 ${renderMd(ev.tipFa)}</div>` : ""}
+          </div>` : ""}
+
+        ${isRevealed ? `
+          <div class="sp-ref-box">
+            <div style="font-weight:700; color:#93c5fd; font-size:12px;">📌 پاسخ مرجع:</div>
+            ${item.referenceEn ? `<div style="direction:ltr; text-align:left; font-size:15px; color:#6ee7b7; font-weight:700;">${escapeHtml(item.referenceEn)} <button class="mini-btn" id="spSpeakRefEnBtn">🔊</button></div>` : ""}
+            ${item.referenceFa ? `<div style="color:#fde68a;">${escapeHtml(item.referenceFa)}</div>` : ""}
+            ${item.tipFa ? `<div class="muted-xs" style="border-top:1px dashed rgba(255,255,255,0.12); padding-top:5px;">💡 ${renderMd(item.tipFa)}</div>` : ""}
+          </div>
+
+          <div class="srs-grid-mobile">
+            <button class="srs-m-btn again" data-r="again"><strong>🔴 دوباره</strong><small>${dAgain} روز بعد</small></button>
+            <button class="srs-m-btn hard" data-r="hard"><strong>🟠 سخت بود</strong><small>${dHard} روز بعد</small></button>
+            <button class="srs-m-btn good" data-r="good"><strong>🟢 خوب</strong><small>${dGood} روز بعد</small></button>
+            <button class="srs-m-btn easy" data-r="easy"><strong>🔵 خیلی آسون</strong><small>${dEasy} روز بعد</small></button>
+            <button class="srs-m-btn archive-full" data-r="archive"><strong>📦 بایگانی (خیلی بدیهی بود، دیگر نیاید)</strong></button>
+          </div>` : ""}
+      </div>`;
+
+    const ansInput = document.getElementById("spAnswerInput");
+    if (ev?.userAnswer) ansInput.value = ev.userAnswer;
+
+    const pn = document.getElementById("spPlayNormalBtn");
+    if (pn) pn.onclick = () => speakEnglish(item.sentenceEn || item.referenceEn, 0.92);
+    const ps = document.getElementById("spPlaySlowBtn");
+    if (ps) ps.onclick = () => speakEnglish(item.sentenceEn || item.referenceEn, 0.72);
+    const ss = document.getElementById("spSpeakSentBtn");
+    if (ss) ss.onclick = () => speakEnglish(item.sentenceEn, 0.92);
+    const st = document.getElementById("spSpeakTargetBtn");
+    if (st) st.onclick = () => speakEnglish(item.targetWord, 0.85);
+    const sr = document.getElementById("spSpeakRefEnBtn");
+    if (sr) sr.onclick = () => speakEnglish(item.referenceEn, 0.9);
+
+    document.getElementById("spRevealBtn").onclick = () => { practiceRevealedId = item.id; renderPracticeCardStage(); };
+    document.getElementById("spCheckBtn").onclick = () => evaluateSpacedPracticeAnswer(item, ansInput.value);
+    document.getElementById("spSkipBtn").onclick = () => {
+      if (queue.length <= 1) { showToast("تمرین دیگری در صف نیست"); return; }
+      const ci = queue.findIndex(x => x.id === item.id);
+      practicePinnedId = queue[(ci + 1) % queue.length].id;
+      practiceRevealedId = "";
+      practiceEvalResult = null;
+      renderPracticeCardStage();
+    };
+
+    stage.querySelectorAll(".srs-m-btn").forEach(btn => {
+      btn.onclick = () => {
+        const r = btn.dataset.r;
+        applyPracticeSrs(item, r);
+        practicePinnedId = "";
+        practiceRevealedId = "";
+        practiceEvalResult = null;
+        renderPracticeCardStage();
+        showToast(r === "archive" ? "📦 بایگانی شد" : `✅ مرور بعدی: ${item.intervalDays} روز دیگر`);
+      };
+    });
+  }
+
+  async function evaluateSpacedPracticeAnswer(item, rawAns) {
+    const answer = String(rawAns || "").trim();
+    if (!answer) { showToast("اول جوابت را در کادر تایپ کن (یا نمایش جواب را بزن)"); return; }
+
+    if (item.kind === "dictation") {
+      const { html, pct } = buildDictationDiffHtml(item.sentenceEn || item.referenceEn, answer);
+      const verdict = pct >= 92 ? "pass" : (pct >= 70 ? "partial" : "fail");
+      practiceEvalResult = {
+        id: item.id,
+        userAnswer: answer,
+        verdict,
+        diffHtml: html,
+        feedbackFa: pct === 100 ? "دقیقاً کلمه‌به‌کلمه درست شنیدی و تایپ کردی!" : `دقت شنیداری تو: ${pct}% — کلمات قرمزرنگ جا افتاده‌اند یا متفاوت تایپ شده‌اند.`,
+        tipFa: item.tipFa || ""
+      };
+      practiceRevealedId = item.id;
+      renderPracticeCardStage();
+      return;
+    }
+
+    if (!getGeminiKeyList().length) {
+      showToast("کلید API وارد نشده — جواب مرجع نمایش داده شد");
+      practiceRevealedId = item.id;
+      renderPracticeCardStage();
+      return;
+    }
+    if (practiceCheckingAI) return;
+
+    practiceCheckingAI = true;
+    const btn = document.getElementById("spCheckBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ در حال بررسی..."; }
+
+    try {
+      const prompt = item.kind === "vocab_sentence"
+        ? `Evaluate a Persian student's natural Persian translation of an English sentence.
+English Sentence: "${item.sentenceEn}"
+Target Word: "${item.targetWord || ""}"
+Reference Persian: "${item.referenceFa}"
+Student's Persian Translation: "${answer}"
+
+Accept ANY natural, accurate Persian wording that conveys the true meaning (especially of the target word).
+Return ONLY valid JSON:
+{ "verdict": "pass"|"partial"|"fail", "feedbackFa": "1-2 short encouraging Persian sentences", "tipFa": "" }`
+        : `Evaluate an English learner's grammar answer (${item.unitLabel || "Basic Grammar in Use"}).
+Prompt: "${item.promptFa}"
+${item.faultyEn ? `Faulty Sentence to Fix: "${item.faultyEn}"` : ""}
+Reference Answer: "${item.referenceEn}"
+Student's Answer: "${answer}"
+
+Accept ALL grammatically valid equivalents (e.g. contractions like "he's not" / "he isn't" / "he is not", minor capitalization/punctuation differences).
+Return ONLY valid JSON:
+{ "verdict": "pass"|"partial"|"fail", "feedbackFa": "1-2 crisp Persian sentences", "tipFa": "" }`;
+
+      const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.15, maxOutputTokens: 2048 });
+      const res = parseJsonFlexible(text);
+      practiceEvalResult = {
+        id: item.id,
+        userAnswer: answer,
+        verdict: ["pass", "partial", "fail"].includes(res.verdict) ? res.verdict : "partial",
+        feedbackFa: String(res.feedbackFa || ""),
+        tipFa: String(res.tipFa || "")
+      };
+      practiceRevealedId = item.id;
+    } catch (err) {
+      showToast(`خطا در بررسی AI: ${err.message}`);
+      practiceRevealedId = item.id;
+    } finally {
+      practiceCheckingAI = false;
+      renderPracticeCardStage();
+    }
+  }
+
+  function renderPracticeBankList() {
+    const el = document.getElementById("practiceBankList");
+    const q = (document.getElementById("practiceBankSearch").value || "").trim().toLowerCase();
+    const df = document.getElementById("practiceBankDeckFilter").value;
+    const today = todayISO();
+
+    const items = (state.practice || []).filter(p => {
+      if (df !== "all" && p.deck !== df) return false;
+      if (q) {
+        const hay = `${p.sentenceEn} ${p.faultyEn} ${p.referenceEn} ${p.referenceFa} ${p.promptFa} ${p.targetWord} ${p.unitLabel}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!items.length) { el.innerHTML = `<div class="muted-xs" style="text-align:center; padding:16px;">تمرینی پیدا نشد.</div>`; return; }
+
+    el.innerHTML = "";
+    items.forEach(p => {
+      const kb = getPracticeKindBadge(p.kind);
+      const isDue = !p.archived && (p.dueDate || today) <= today;
+      const row = document.createElement("div");
+      row.className = "bank-mini-item" + (p.archived ? " archived" : "");
+      const preview = p.sentenceEn || p.faultyEn || p.promptFa || p.referenceEn;
+      row.innerHTML = `
+        <div style="flex:1; min-width:0;">
+          <div class="row gap-6 wrap" style="margin-bottom:3px;">
+            <span class="sp-badge ${kb.cls}">${kb.label}</span>
+            <span class="muted-xs" style="color:${p.archived ? "#94a3b8" : (isDue ? "#fca5a5" : "#6ee7b7")};">
+              ${p.archived ? "📦 بایگانی" : (isDue ? "🔴 امروز" : `🟢 ${formatPersianShortDate(p.dueDate)}`)}
+            </span>
+          </div>
+          <div style="font-size:12.5px; color:#f8fafc; direction:ltr; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(preview)}</div>
+        </div>
+        <div class="row gap-6">
+          <button class="mini-btn" data-a="go">▶</button>
+          <button class="mini-btn" data-a="arch">${p.archived ? "↩" : "📦"}</button>
+          <button class="mini-btn danger" data-a="del">🗑</button>
+        </div>`;
+
+      row.querySelector('[data-a="go"]').onclick = () => {
+        if (p.archived) p.archived = false;
+        activePracticeDeck = p.deck;
+        activePracticeSubFilter = "all";
+        practicePinnedId = p.id;
+        practiceRevealedId = "";
+        practiceEvalResult = null;
+        saveState();
+        renderPracticeView();
+      };
+      row.querySelector('[data-a="arch"]').onclick = () => { p.archived = !p.archived; saveState(); updateTopBadges(); renderPracticeBankList(); };
+      row.querySelector('[data-a="del"]').onclick = () => { state.practice = state.practice.filter(x => x.id !== p.id); saveState(); updateTopBadges(); renderPracticeBankList(); };
+      el.appendChild(row);
+    });
+  }
+  document.getElementById("practiceBankSearch").oninput = renderPracticeBankList;
+  document.getElementById("practiceBankDeckFilter").onchange = renderPracticeBankList;
+
+  document.getElementById("openAddManualPracticeBtn").onclick = () => {
+    openManualModal("➕ افزودن تمرین تعاملی دستی", [
+      { id: "mpDeck", label: "دسته تمرین (tactics یا grammar):", placeholder: "tactics یا grammar", value: "tactics", ltr: true },
+      { id: "mpKind", label: "نوع (dictation / vocab_sentence / grammar_fix / grammar_build):", placeholder: "vocab_sentence", value: "vocab_sentence", ltr: true },
+      { id: "mpEn", label: "جمله انگلیسی (یا جمله غلط برای grammar_fix):", placeholder: "The keys are on top of the bookcase.", ltr: true },
+      { id: "mpRef", label: "جواب مرجع (ترجمه فارسی یا جمله انگلیسی درست):", placeholder: "کلیدها بالای قفسه کتاب هستند." }
+    ], () => {
+      const deck = document.getElementById("mpDeck").value.trim().toLowerCase() === "grammar" ? "grammar" : "tactics";
+      const kRaw = document.getElementById("mpKind").value.trim().toLowerCase();
+      const kind = ["dictation", "vocab_sentence", "grammar_fix", "grammar_build"].includes(kRaw)
+        ? kRaw : (deck === "grammar" ? "grammar_fix" : "vocab_sentence");
+      const en = document.getElementById("mpEn").value.trim();
+      const ref = document.getElementById("mpRef").value.trim();
+      if (!en) { showToast("جمله را وارد کن"); return; }
+      addPracticeItem({
+        deck,
+        kind,
+        unitLabel: "دستی",
+        promptFa: kind === "grammar_build" ? en : "این تمرین را حل کن:",
+        sentenceEn: (kind === "dictation" || kind === "vocab_sentence") ? en : "",
+        faultyEn: kind === "grammar_fix" ? en : "",
+        referenceEn: (kind === "dictation" || kind === "grammar_fix" || kind === "grammar_build") ? (ref || en) : "",
+        referenceFa: kind === "vocab_sentence" ? ref : ""
+      });
+      saveState();
+      updateTopBadges();
+      renderPracticeBankList();
+      closeManualModal();
+      showToast("✅ تمرین دستی ذخیره شد!");
+    });
+  };
+
+  // =========================================================================
+  // MODULE 2: NEWS IN LEVELS (MANUAL LINK / TEXT + ANTI-BOT BYPASS + 3 LEVELS)
+  // =========================================================================
+  const newsListWrap = document.getElementById("newsListWrap");
+  const newsSyncMeta = document.getElementById("newsSyncMeta");
+  const newsReaderCard = document.getElementById("newsReaderCard");
+  const newsReaderHeroImg = document.getElementById("newsReaderHeroImg");
+  const newsReaderTitle = document.getElementById("newsReaderTitle");
+  const newsReaderMeta = document.getElementById("newsReaderMeta");
+  const newsReaderBody = document.getElementById("newsReaderBody");
+  const newsFullFaBox = document.getElementById("newsFullFaBox");
+  const newsDifficultWordsWrap = document.getElementById("newsDifficultWordsWrap");
+  const newsDifficultWordsList = document.getElementById("newsDifficultWordsList");
+  const newsAiLessonBox = document.getElementById("newsAiLessonBox");
+  const newsAudioSpeed = document.getElementById("newsAudioSpeed");
+  const newsAudioStatus = document.getElementById("newsAudioStatus");
+  const readNewsAloudBtn = document.getElementById("readNewsAloudBtn");
+
+  let newsTranslationDisplayMode = "unified";
+
+  function stripHtml(html) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html || "";
+    return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+  }
+
+  function isBotChallengeText(text) {
+    const low = String(text || "").toLowerCase();
+    return (
+      low.includes("quick security check") ||
+      low.includes("unusual automated traffic") ||
+      low.includes("confirm you are human") ||
+      low.includes("verify you are human") ||
+      low.includes("just a moment...") ||
+      low.includes("checking your browser") ||
+      low.includes("attention required! | cloudflare") ||
+      low.includes("enable javascript and cookies to continue") ||
+      low.includes("cf-browser-verification") ||
+      low.includes("ray id:") ||
+      low.includes("access denied")
+    );
+  }
+
+  function splitIntoSentences(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [];
+    const safe = clean
+      .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Inc|Ltd|U\.S|U\.K|E\.U|a\.m|p\.m)\./gi, m => m.replace(/\./g, "§§"))
+      .replace(/(\d)\.(\d)/g, "$1§§$2");
+    const rawParts = safe.split(/(?<=[.!?]["'”’)\]]*)\s+(?=[A-Z0-9"“‘(\[])/);
+    return rawParts.map(s => s.replace(/§§/g, ".").trim()).filter(Boolean);
+  }
+
+  async function fetchTextWithTimeout(url, timeoutMs = 10000) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.text();
+    } finally {
+      clearTimeout(tid);
+    }
+  }
+
+  async function fetchViaCorsProxies(targetUrl) {
+    const strategies = [
+      async () => {
+        const raw = await fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 9000);
+        const obj = JSON.parse(raw);
+        if (!obj.contents || isBotChallengeText(obj.contents)) throw new Error("Blocked");
+        return obj.contents;
+      },
+      async () => {
+        const txt = await fetchTextWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 9000);
+        if (txt.length < 150 || isBotChallengeText(txt)) throw new Error("Blocked");
+        return txt;
+      }
+    ];
+    for (const run of strategies) {
+      try { return await run(); } catch (_) {}
+    }
+    throw new Error("Proxy blocked");
+  }
+
+  function titleFromSlug(slug) {
+    const clean = String(slug || "").replace(/-level-[123]$/i, "").replace(/-/g, " ").trim();
+    return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "News Article";
+  }
+
+  function parseNilPostHtml(htmlStr) {
+    if (isBotChallengeText(htmlStr)) return { paragraphs: [], difficultWords: [] };
+    const doc = new DOMParser().parseFromString(htmlStr || "", "text/html");
+    const root = doc.querySelector("#nContent, .news-content, .entry-content, article") || doc.body;
+    const paragraphs = [];
+    const difficultWords = [];
+    let inDiff = false;
+
+    for (const p of Array.from(root.querySelectorAll("p"))) {
+      const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || isBotChallengeText(txt)) continue;
+      if (/^difficult words\s*:?/i.test(txt)) {
+        inDiff = true;
+        const after = txt.replace(/^difficult words\s*:?/i, "").trim();
+        if (after) {
+          after.split(/,\s*(?=[a-zA-Z]+\s*\()/).forEach(chunk => {
+            const m = chunk.match(/^([^(]+)\(([^)]+)\)/);
+            if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
+          });
+        }
+        continue;
+      }
+      if (/watch the video|you can watch|subscribe|test your english|original video|level \d\s*$/i.test(txt) && txt.length < 110) continue;
+      if (/^\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}/.test(txt) && txt.length < 30) continue;
+      if (!inDiff && txt.length > 20) paragraphs.push(txt);
+    }
+
+    if (!difficultWords.length) {
+      const bolds = Array.from(root.querySelectorAll("strong, b"))
+        .map(el => (el.textContent || "").trim())
+        .filter(w => /^[A-Za-z][A-Za-z\s'-]{1,24}$/.test(w) && !/^difficult words/i.test(w));
+      Array.from(new Set(bolds)).slice(0, 8).forEach(w => difficultWords.push({ word: w, def: "" }));
+    }
+
+    return { paragraphs, difficultWords };
+  }
+
+  function parseJinaArticleMarkdown(mdText) {
+    if (isBotChallengeText(mdText)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
+    const lines = String(mdText || "").split(/\r?\n/);
+    const paragraphs = [];
+    const difficultWords = [];
+    let inBody = false, inDiff = false;
+    let detectedTitle = "", detectedDate = "", detectedImg = "";
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (line.startsWith("Title:")) {
+        const t = line.replace(/^Title:\s*/, "").replace(/\s*[-–—]\s*level\s*[123].*$/i, "").replace(/\s*[-|].*News in Levels.*$/i, "").trim();
+        if (!isBotChallengeText(t)) detectedTitle = t;
+        continue;
+      }
+      if (line.startsWith("Markdown Content:")) { inBody = true; continue; }
+      if (!inBody) continue;
+      if (isBotChallengeText(line)) return { title: "", date: "", image: "", paragraphs: [], difficultWords: [] };
+
+      if (!detectedImg) {
+        const im = line.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+newsinlevels\.com\/wp-content\/uploads\/[^)\s]+)\)/i);
+        if (im) detectedImg = im[1];
+      }
+      if (!detectedDate) {
+        const dm = line.match(/\b(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)\b/);
+        if (dm) { detectedDate = dm[1]; continue; }
+      }
+      if (/^#+\s*difficult words/i.test(line) || /^\*{0,2}difficult words\s*:?\*{0,2}/i.test(line)) {
+        inDiff = true;
+        const after = line.replace(/^#*\s*\*{0,2}difficult words\s*:?\*{0,2}/i, "").trim();
+        if (after) {
+          after.split(/,\s*(?=[a-zA-Z]+\s*\()/).forEach(ch => {
+            const m = ch.match(/^[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
+            if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
+          });
+        }
+        continue;
+      }
+      if (inDiff) {
+        if (/^(#|you can|watch|more news|level [123]|\[)/i.test(line)) { inDiff = false; continue; }
+        const m = line.match(/^[-*•]?\s*[*_]*([^(]+?)[*_]*\s*\(([^)]+)\)/);
+        if (m) difficultWords.push({ word: m[1].trim(), def: m[2].trim() });
+        continue;
+      }
+      if (/^(#|!\[|\[!\[|\*\s*\[|-\s*\[|Level\s+[123]$|Search|Menu|Home|News in Levels|Share|Subscribe|More news|Related)/i.test(line)) continue;
+      if (/^\[[^\]]+\]\(https?:\/\/[^)]+\)$/.test(line)) continue;
+
+      const cleaned = line
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (cleaned.length > 35 && !/cookie|privacy policy|copyright|all rights reserved|test your english|watch the video/i.test(cleaned)) {
+        paragraphs.push(cleaned);
+        for (const x of line.matchAll(/\*\*([A-Za-z][A-Za-z\s'-]{1,22})\*\*/g)) {
+          if (!difficultWords.some(d => d.word.toLowerCase() === x[1].toLowerCase())) {
+            difficultWords.push({ word: x[1].trim(), def: "" });
           }
         }
-      });
-    } catch (_) {
-      const frame = document.getElementById("ytPlayerFrame");
-      if (frame) {
-        frame.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?playsinline=1&rel=0" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
       }
-      showToast("⚠️ پلیر در حالت ساده باز شد (برای هماهنگی خودکار VPN را چک کن)");
     }
+    return { title: detectedTitle, date: detectedDate, image: detectedImg, paragraphs, difficultWords: difficultWords.slice(0, 10) };
   }
 
-  function renderYtStudioHome() {
-    const isVideoTabActive = document.getElementById("viewVideo").classList.contains("active");
-    if (activeYtVideo) {
-      ytHomeHeaderCard.style.display = "none";
-      ytLibraryWrap.style.display = "none";
-      ytStudioWrap.style.display = "flex";
-      if (isVideoTabActive) mainViewsEl.classList.add("yt-theater-mode");
-      return;
-    }
-
-    mainViewsEl.classList.remove("yt-theater-mode");
-    ytStudioWrap.style.display = "none";
-    ytHomeHeaderCard.style.display = "flex";
-    ytLibraryWrap.style.display = "flex";
-    renderYtLibraryList();
+  function getCombinedNewsArticles() {
+    const userList = (state.news.userArticles || []).filter(a => !isBotChallengeText(a.title));
+    return [...userList, ...BUILTIN_NIL_ARTICLES];
   }
 
-  function renderYtLibraryList() {
-    const lib = state.ytStudio.library || [];
-    ytLibraryWrap.innerHTML = "";
-    if (!lib.length) {
-      ytLibraryWrap.innerHTML = `
-        <div class="card" style="text-align:center; padding:24px 16px; gap:10px;">
-          <div style="font-size:30px;">🎬</div>
-          <div style="font-weight:700; color:#f8fafc;">هنوز ویدیویی اضافه نکرده‌ای!</div>
-          <p class="muted-sm">روی دکمه <b>«➕ ویدیوی جدید»</b> بزن، لینک هر ویدیوی یوتیوب + متن زمان‌دارش (با Timestamp) را پیست کن تا مثل اپ‌های حرفه‌ای با معنی زیر هر کلمه و اسکرول خودکار پخش شود.</p>
-          <button class="btn primary sm" id="ytEmptyAddBtn" style="margin:0 auto;">➕ افزودن اولین ویدیوی یوتیوب</button>
-        </div>`;
-      const eb = document.getElementById("ytEmptyAddBtn");
-      if (eb) eb.onclick = () => openYtAddForm(null);
-      return;
-    }
+  function renderNewsHome() {
+    newsReaderCard.style.display = "none";
+    newsListWrap.style.display = "flex";
+    allNewsArticles = getCombinedNewsArticles();
+    const userCnt = (state.news.userArticles || []).length;
+    newsSyncMeta.textContent = userCnt
+      ? `${userCnt} خبر اضافه شده توسط تو + ${BUILTIN_NIL_ARTICLES.length} خبر تمرینی`
+      : `دکمه «🔗 افزودن خبر» را بزن و لینک خبر از newsinlevels.com یا متن انگلیسی خبر را وارد کن`;
+    renderNewsList();
+  }
 
-    const frag = document.createDocumentFragment();
-    for (const vid of lib) {
-      const isWatched = Boolean(state.ytStudio.watchedMap[vid.id]);
-      const tr = state.ytStudio.translations[vid.id];
-      const hasTr = Boolean(tr?.lines?.some(Boolean));
-      const hasGloss = Boolean(tr?.glosses?.some(g => Array.isArray(g) && g.length));
-      const hasTs = Boolean(vid.cues?.some(c => c.start !== null));
-      const cueCnt = vid.cues?.length || 0;
-      const thumb = `https://i.ytimg.com/vi/${encodeURIComponent(vid.videoId)}/hqdefault.jpg`;
-
+  function renderNewsList() {
+    newsListWrap.innerHTML = "";
+    allNewsArticles.forEach(art => {
+      const sampleLvl = art.levels?.["1"] || art.levels?.["2"] || art.levels?.["3"];
+      const snip = art.snippet || (sampleLvl?.paragraphs?.[0] || "").slice(0, 155);
+      const isUserAdded = Boolean(art.isUser);
       const card = document.createElement("div");
-      card.className = "pod-ep-card" + (isWatched ? " listened" : "");
+      card.className = "news-item-card";
       card.innerHTML = `
-        <img class="yt-lib-thumb" src="${thumb}" loading="lazy" alt="" />
-        <div class="pod-ep-info">
-          <div class="pod-ep-meta">
-            <span style="direction:ltr;">${vid.channel ? escapeHtml(vid.channel) + " • " : ""}${cueCnt} جمله${hasTs ? " ⏱" : " (بدون زمان)"}</span>
+        ${art.image ? `<img class="news-card-img" src="${escapeHtml(art.image)}" loading="lazy" alt="" onerror="this.style.display='none'" />` : ""}
+        <div class="news-card-body">
+          <div class="news-item-meta">
+            <span style="direction:ltr;">🕒 ${escapeHtml(art.date || todayISO())}</span>
             <div class="row gap-6">
-              ${hasGloss ? `<span class="pod-lvl-chip pre">🔤 کلمه‌به‌کلمه</span>` : (hasTr ? `<span class="pod-lvl-chip pre">🌐 ترجمه‌شده</span>` : "")}
-              ${isWatched ? `<span class="pod-lvl-chip beginner">✅ دیدم</span>` : ""}
-              <button class="mini-btn danger yt-del-btn" data-id="${escapeHtml(vid.id)}" style="padding:1px 6px;">🗑</button>
+              <span>${isUserAdded ? "⭐ خبر من" : "آرشیو تمرینی"}</span>
+              ${isUserAdded ? `<button class="news-del-btn" data-del="${escapeHtml(art.id)}" title="حذف خبر">🗑</button>` : ""}
             </div>
           </div>
-          <div class="pod-ep-title">${escapeHtml(vid.title)}</div>
-        </div>`;
-
-      card.querySelector(".yt-del-btn").onclick = e => {
-        e.stopPropagation();
-        if (!confirm("این ویدیو و ترجمه‌اش حذف شود؟")) return;
-        state.ytStudio.library = state.ytStudio.library.filter(x => x.id !== vid.id);
-        delete state.ytStudio.translations[vid.id];
-        delete state.ytStudio.vocabs[vid.id];
-        delete state.ytStudio.quizzes[vid.id];
-        delete state.ytStudio.watchedMap[vid.id];
-        saveState();
-        renderYtLibraryList();
-        showToast("ویدیو حذف شد");
-      };
-
-      card.onclick = () => openYtStudio(vid.id);
-      frag.appendChild(card);
-    }
-    ytLibraryWrap.appendChild(frag);
-  }
-
-  function openYtAddForm(existingVid = null) {
-    ytEditingId = existingVid ? existingVid.id : "";
-    ytUrlInput.value = existingVid ? existingVid.url : "";
-    ytTitleInput.value = existingVid ? existingVid.title : "";
-    ytTranscriptInput.value = existingVid ? (existingVid.rawTranscript || "") : "";
-    ytMergeSentencesOpt.checked = existingVid ? (existingVid.mergeSentences !== false) : true;
-    ytSaveVideoBtn.textContent = existingVid ? "💾 ذخیره تغییرات و بازگشت به ویدیو" : "💾 ذخیره و باز کردن در استودیو";
-    ytAddPanel.style.display = "flex";
-    ytHomeHeaderCard.style.display = "flex";
-    mainViewsEl.classList.remove("yt-theater-mode");
-    if (existingVid) {
-      pauseYtVideoSafe();
-      ytStudioWrap.style.display = "none";
-      ytLibraryWrap.style.display = "none";
-    }
-    ytTranscriptInput.oninput();
-    mainViewsEl.scrollTop = 0;
-  }
-
-  ytToggleAddFormBtn.onclick = () => {
-    if (ytAddPanel.style.display === "flex" && !ytEditingId) {
-      ytAddPanel.style.display = "none";
-    } else {
-      openYtAddForm(null);
-    }
-  };
-
-  ytCancelAddBtn.onclick = () => {
-    ytAddPanel.style.display = "none";
-    if (ytEditingId && activeYtVideo && activeYtVideo.id === ytEditingId) {
-      ytEditingId = "";
-      renderYtStudioHome();
-    } else {
-      ytEditingId = "";
-    }
-  };
-
-  ytSaveVideoBtn.onclick = async () => {
-    const rawUrl = ytUrlInput.value.trim();
-    const videoId = extractYouTubeVideoId(rawUrl);
-    const rawTr = ytTranscriptInput.value.trim();
-    if (!videoId) { showToast("لینک یوتیوب معتبر نیست — لینک کامل یا آیدی ویدیو را وارد کن"); return; }
-    if (!rawTr) { showToast("متن Transcript ویدیو را پیست کن"); return; }
-
-    const mergeOpt = ytMergeSentencesOpt.checked;
-    const cues = parseRawTranscriptToCues(rawTr, mergeOpt);
-    if (!cues.length) { showToast("متنی در Transcript شناسایی نشد"); return; }
-
-    ytSaveVideoBtn.disabled = true;
-    ytSaveVideoBtn.textContent = "⏳ در حال آماده‌سازی...";
-
-    let title = ytTitleInput.value.trim();
-    let channel = "";
-    if (!title) {
-      const meta = await fetchYouTubeMetaNoEmbed(videoId);
-      if (meta) {
-        title = meta.title;
-        channel = meta.channel;
-      } else {
-        title = `YouTube Video (${videoId})`;
-      }
-    }
-
-    const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
-    let targetId = ytEditingId;
-
-    if (ytEditingId) {
-      const existing = state.ytStudio.library.find(x => x.id === ytEditingId);
-      if (existing) {
-        const textChanged = existing.rawTranscript !== rawTr || existing.mergeSentences !== mergeOpt;
-        existing.videoId = videoId;
-        existing.url = cleanUrl;
-        existing.title = title;
-        if (channel) existing.channel = channel;
-        existing.rawTranscript = rawTr;
-        existing.mergeSentences = mergeOpt;
-        existing.cues = cues;
-        if (textChanged) delete state.ytStudio.translations[existing.id];
-      }
-    } else {
-      targetId = "yt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      state.ytStudio.library.unshift({
-        id: targetId,
-        videoId,
-        url: cleanUrl,
-        title,
-        channel,
-        rawTranscript: rawTr,
-        mergeSentences: mergeOpt,
-        cues,
-        syncOffset: 0,
-        addedAt: new Date().toISOString()
-      });
-    }
-
-    saveState();
-    ytSaveVideoBtn.disabled = false;
-    ytAddPanel.style.display = "none";
-    ytEditingId = "";
-    const hasTs = cues.some(c => c.start !== null);
-    showToast(hasTs ? `✅ آماده شد! (${cues.length} جمله زمان‌دار)` : `⚠️ ذخیره شد (${cues.length} جمله بدون زمان — برای اسکرول دقیق با Timestamp کپی کن)`);
-    openYtStudio(targetId);
-  };
-
-  function updateYtWatchedBtn() {
-    if (!activeYtVideo) return;
-    const done = Boolean(state.ytStudio.watchedMap[activeYtVideo.id]);
-    ytToggleWatchedBtn.textContent = done ? "✅ دیدم" : "☐ دیدم";
-    ytToggleWatchedBtn.classList.toggle("green", done);
-  }
-
-  function updateYtToggleButtonsUI() {
-    ytAutoScrollBtn.classList.toggle("active-toggle", ytAutoScroll);
-    ytShowFaBtn.classList.toggle("active-toggle", ytShowFa);
-    ytShowGlossBtn.classList.toggle("active-toggle", ytShowGloss);
-    ytToolsToggleBtn.classList.toggle("active-toggle", ytToolsOpen);
-    ytToolsDrawer.style.display = ytToolsOpen ? "flex" : "none";
-    ytCuesFeed.classList.toggle("hide-fa", !ytShowFa);
-    ytCuesFeed.classList.toggle("hide-gloss", !ytShowGloss);
-    ytLoopCueBtn.classList.toggle("loop-on", ytLoopCueIdx >= 0);
-    ytLoopCueBtn.textContent = ytLoopCueIdx >= 0 ? `🔁 جمله ${ytLoopCueIdx + 1}` : "🔁 تکرار";
-
-    if (activeYtVideo) {
-      const hasTs = Boolean(activeYtVideo.cues?.some(c => c.start !== null));
-      ytNoTsBanner.style.display = hasTs ? "none" : "flex";
-      const tr = state.ytStudio.translations[activeYtVideo.id];
-      const hasGloss = Boolean(tr?.glosses?.some(g => Array.isArray(g) && g.length));
-      ytQuickTrBar.style.display = (!hasGloss && !ytToolsOpen) ? "flex" : "none";
-    }
-  }
-
-  function buildInterlinearGlossHtml(cueText, glossChunks, tag) {
-    if (!Array.isArray(glossChunks) || !glossChunks.length) {
-      return buildTappableHtml(cueText, "video", tag);
-    }
-    return glossChunks.map(ch => {
-      const en = String(ch.en || "").trim();
-      const fa = String(ch.fa || "").trim();
-      if (!en) return "";
-      const isIdiom = en.includes(" ");
-      const isGlue = !fa;
-      const savedCls = isSavedInAnki(en) ? " saved" : "";
-      const cls = `yt-gloss-tok${isIdiom ? " idiom" : ""}${isGlue ? " glue" : ""}${savedCls}`;
-      return `<span class="${cls}" data-phrase="${escapeHtml(en)}" data-ctx="${escapeHtml(cueText)}" data-tag="${escapeHtml(tag)}"><span class="yt-gloss-en">${escapeHtml(en)}</span><span class="yt-gloss-bar"></span>${fa ? `<span class="yt-gloss-fa">${escapeHtml(fa)}</span>` : ""}</span>`;
-    }).join("");
-  }
-
-  function renderYtCuesFeed() {
-    ytCuesFeed.innerHTML = "";
-    if (!activeYtVideo) return;
-    const cues = activeYtVideo.cues || [];
-    const trRec = state.ytStudio.translations[activeYtVideo.id];
-    const faLines = trRec?.lines || [];
-    const glosses = trRec?.glosses || [];
-    const tag = `Lingua::YouTube::${activeYtVideo.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-
-    ytCueProgressMeta.textContent = ytActiveCueIdx >= 0 ? `جمله ${ytActiveCueIdx + 1} از ${cues.length}` : `${cues.length} جمله آماده`;
-
-    if (!cues.length) {
-      ytCuesFeed.innerHTML = `<div class="card muted-sm" style="text-align:center;">متنی ثبت نشده است.</div>`;
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    cues.forEach((cue, idx) => {
-      const card = document.createElement("div");
-      card.className = "yt-cue-card" + (idx === ytActiveCueIdx ? " active" : "") + (idx === ytLoopCueIdx ? " looping" : "");
-      card.dataset.idx = idx;
-      const fa = faLines[idx] || "";
-      const gChunks = Array.isArray(glosses[idx]) && glosses[idx].length ? glosses[idx] : null;
-      const hasTs = cue.start !== null;
-
-      card.innerHTML = `
-        <div class="yt-cue-head">
-          <span class="yt-cue-ts" title="پرش به این ثانیه">${hasTs ? formatTime(cue.start) : "#" + (idx + 1)}</span>
-          <div class="yt-cue-actions">
-            ${hasTs ? `<button class="yt-cue-btn yt-jump-btn" title="پخش از اینجا">▶</button>` : ""}
-            ${hasTs ? `<button class="yt-cue-btn yt-card-loop-btn${idx === ytLoopCueIdx ? " active" : ""}" title="تکرار همین جمله">🔁</button>` : ""}
+          <div class="news-item-title">${escapeHtml(art.title)}</div>
+          ${snip ? `<div class="news-item-snip">${escapeHtml(snip)}</div>` : ""}
+          <div class="news-card-levels">
+            <button class="card-lvl-btn l1" data-lvl="1">📶 Level 1</button>
+            <button class="card-lvl-btn l2" data-lvl="2">📶 Level 2</button>
+            <button class="card-lvl-btn l3" data-lvl="3">📶 Level 3</button>
           </div>
         </div>
-        <div class="yt-cue-en${gChunks ? " has-gloss" : ""}">${gChunks ? buildInterlinearGlossHtml(cue.text, gChunks, tag) : buildTappableHtml(cue.text, "video", tag)}</div>
-        ${fa ? `<div class="yt-cue-fa">${escapeHtml(fa)}</div>` : ""}
       `;
 
-      // Clicking empty space on any card activates & seeks to that sentence!
-      card.onclick = e => {
-        if (e.target.closest(".w-tok, .yt-gloss-tok, .yt-cue-btn")) return;
-        seekYtToCue(idx, true);
-      };
-
-      const jumpBtn = card.querySelector(".yt-jump-btn");
-      const loopBtn = card.querySelector(".yt-card-loop-btn");
-      if (jumpBtn) jumpBtn.onclick = e => { e.stopPropagation(); seekYtToCue(idx, true); };
-      if (loopBtn) {
-        loopBtn.onclick = e => {
+      const delBtn = card.querySelector(".news-del-btn");
+      if (delBtn) {
+        delBtn.onclick = e => {
           e.stopPropagation();
-          ytLoopCueIdx = ytLoopCueIdx === idx ? -1 : idx;
-          updateYtToggleButtonsUI();
-          ytCuesFeed.querySelectorAll(".yt-cue-card").forEach((cEl, i) => {
-            cEl.classList.toggle("looping", i === ytLoopCueIdx);
-            const lb = cEl.querySelector(".yt-card-loop-btn");
-            if (lb) lb.classList.toggle("active", i === ytLoopCueIdx);
-          });
-          if (ytLoopCueIdx >= 0) {
-            seekYtToCue(idx, true);
-            showToast(`🔁 تکرار جمله ${idx + 1} فعال شد`);
-          } else {
-            showToast("تکرار جمله خاموش شد");
-          }
+          state.news.userArticles = (state.news.userArticles || []).filter(x => x.id !== art.id);
+          saveState();
+          renderNewsHome();
+          showToast("خبر حذف شد");
         };
       }
 
-      frag.appendChild(card);
+      card.querySelectorAll(".card-lvl-btn").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          openNewsArticle(art, btn.dataset.lvl);
+        };
+      });
+      card.onclick = () => {
+        const defLvl = state.settings.level === "A2" ? "1" : (state.settings.level === "B2" ? "3" : "2");
+        openNewsArticle(art, defLvl);
+      };
+      newsListWrap.appendChild(card);
     });
-
-    ytCuesFeed.appendChild(frag);
-    updateYtToggleButtonsUI();
   }
 
-  function openYtStudio(id) {
-    const vid = state.ytStudio.library.find(x => x.id === id);
-    if (!vid) return;
+  function openNewsArticle(art, preferredLvl = "1") {
+    activeNewsArticle = art;
+    activeNewsLevel = String(preferredLvl || "1");
+    newsTranslationDisplayMode = "unified";
 
-    activeYtVideo = vid;
-    ytActiveCueIdx = vid.cues?.length ? 0 : -1;
-    ytLoopCueIdx = -1;
-    ytShowFa = true;
-    ytShowGloss = true;
-    ytAutoScroll = true;
-    ytToolsOpen = false;
-    ytUserScrollUntil = 0;
-
-    ytStudioTitle.textContent = vid.title;
-    ytOffsetVal.textContent = `${(vid.syncOffset || 0) >= 0 ? "+" : ""}${Number(vid.syncOffset || 0).toFixed(1)}s`;
-    updateYtWatchedBtn();
-    renderYtStudioHome();
-    renderYtCuesFeed();
-    renderYtSavedVocabBox();
-    renderYtSavedQuizBox();
-    ytCuesFeed.scrollTop = 0;
-
-    mountYouTubePlayer(vid.videoId);
-  }
-
-  // Fallback: Estimate timestamps proportionally by word count if user pasted plain text without timestamps
-  ytEstimateTsBtn.onclick = () => {
-    if (!activeYtVideo || !activeYtVideo.cues?.length) return;
-    let totalDur = 0;
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.getDuration === "function") {
-      try { totalDur = Number(ytPlayer.getDuration()) || 0; } catch (_) {}
-    }
-    if (totalDur < 10) {
-      // Fallback estimate ~2.4 words per second if player hasn't reported duration yet
-      const totalWords = activeYtVideo.cues.reduce((s, c) => s + Math.max(2, c.text.split(/\s+/).length), 0);
-      totalDur = Math.max(30, totalWords / 2.4);
-    }
-
-    const weights = activeYtVideo.cues.map(c => Math.max(3, c.text.split(/\s+/).length));
-    const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-    let cursor = 0;
-    activeYtVideo.cues.forEach((c, i) => {
-      const dur = (weights[i] / sumW) * totalDur;
-      c.start = Math.round(cursor * 10) / 10;
-      cursor += dur;
-      c.end = Math.round(cursor * 10) / 10;
-    });
-    saveState();
-    renderYtCuesFeed();
-    startYtPolling();
-    showToast("⏱ زمان‌بندی تقریبی ساخته شد! (اگر کمی جلو/عقب بود از دکمه‌های هماهنگی ±0.5s در ابزارها تنظیم کن)");
-  };
-
-  ytFixPasteTsBtn.onclick = () => { if (activeYtVideo) openYtAddForm(activeYtVideo); };
-
-  // Studio Controls
-  document.getElementById("ytBackToLibBtn").onclick = () => {
-    destroyYtPlayer();
-    activeYtVideo = null;
-    ytActiveCueIdx = -1;
-    ytLoopCueIdx = -1;
-    ytToolsOpen = false;
-    renderYtStudioHome();
-  };
-
-  ytToolsToggleBtn.onclick = () => { ytToolsOpen = !ytToolsOpen; updateYtToggleButtonsUI(); };
-  ytShowGlossBtn.onclick = () => { ytShowGloss = !ytShowGloss; updateYtToggleButtonsUI(); showToast(ytShowGloss ? "🔤 معنی زیر هر کلمه روشن شد" : "معنی زیر هر کلمه مخفی شد"); };
-  ytShowFaBtn.onclick = () => { ytShowFa = !ytShowFa; updateYtToggleButtonsUI(); };
-  ytAutoScrollBtn.onclick = () => { ytAutoScroll = !ytAutoScroll; ytUserScrollUntil = 0; updateYtToggleButtonsUI(); showToast(ytAutoScroll ? "📜 اسکرول خودکار روشن شد" : "اسکرول خودکار خاموش شد"); };
-  ytEditTranscriptBtn.onclick = () => { if (activeYtVideo) openYtAddForm(activeYtVideo); };
-
-  ytToggleWatchedBtn.onclick = () => {
-    if (!activeYtVideo) return;
-    state.ytStudio.watchedMap[activeYtVideo.id] = !state.ytStudio.watchedMap[activeYtVideo.id];
-    if (state.ytStudio.watchedMap[activeYtVideo.id]) bumpStreak();
-    saveState();
-    updateYtWatchedBtn();
-  };
-
-  ytLoopCueBtn.onclick = () => {
-    if (!activeYtVideo) return;
-    if (ytLoopCueIdx >= 0) {
-      ytLoopCueIdx = -1;
-      showToast("تکرار جمله خاموش شد");
+    newsListWrap.style.display = "none";
+    newsReaderCard.style.display = "flex";
+    newsReaderTitle.textContent = art.title;
+    newsReaderMeta.textContent = art.date || todayISO();
+    if (art.image) {
+      newsReaderHeroImg.src = art.image;
+      newsReaderHeroImg.style.display = "block";
     } else {
-      const target = ytActiveCueIdx >= 0 ? ytActiveCueIdx : 0;
-      ytLoopCueIdx = target;
-      seekYtToCue(target, true);
-      showToast(`🔁 تکرار جمله ${target + 1} فعال شد`);
+      newsReaderHeroImg.style.display = "none";
     }
-    renderYtCuesFeed();
-  };
-
-  document.getElementById("ytBack5Btn").onclick = () => {
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.getCurrentTime === "function") {
-      try { ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() - 5), true); } catch (_) {}
-    }
-  };
-  document.getElementById("ytFwd5Btn").onclick = () => {
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.getCurrentTime === "function") {
-      try { ytPlayer.seekTo(ytPlayer.getCurrentTime() + 5, true); } catch (_) {}
-    }
-  };
-  ytSpeedSelect.onchange = () => {
-    if (ytPlayer && ytPlayerReady && typeof ytPlayer.setPlaybackRate === "function") {
-      try { ytPlayer.setPlaybackRate(Number(ytSpeedSelect.value) || 1); } catch (_) {}
-    }
-  };
-
-  function adjustYtOffset(delta, reset = false) {
-    if (!activeYtVideo) return;
-    activeYtVideo.syncOffset = reset ? 0 : Math.round(((activeYtVideo.syncOffset || 0) + delta) * 10) / 10;
-    ytOffsetVal.textContent = `${activeYtVideo.syncOffset >= 0 ? "+" : ""}${activeYtVideo.syncOffset.toFixed(1)}s`;
-    saveState();
+    renderActiveNewsLevel();
+    document.getElementById("mainViews").scrollTop = 0;
   }
-  document.getElementById("ytOffsetMinusBtn").onclick = () => adjustYtOffset(-0.5);
-  document.getElementById("ytOffsetPlusBtn").onclick = () => adjustYtOffset(0.5);
-  document.getElementById("ytOffsetResetBtn").onclick = () => adjustYtOffset(0, true);
 
-  // Idiom-Aware Sentence + Word-by-Word Interlinear Gloss Translation (Gemini First -> Google Fallback)
-  async function runYtSmartTranslation() {
-    if (!activeYtVideo || ytTranslating) return;
-    const cues = activeYtVideo.cues || [];
-    if (!cues.length) { showToast("جمله‌ای برای ترجمه نیست"); return; }
+  async function ensureNewsLevelLoaded(lvl) {
+    if (!activeNewsArticle) return;
+    if (!activeNewsArticle.levels) activeNewsArticle.levels = {};
+    // Purge any corrupted bot-check cached level if somehow present
+    if (activeNewsArticle.levels[lvl]?.paragraphs?.some(p => isBotChallengeText(p))) {
+      delete activeNewsArticle.levels[lvl];
+    }
+    if (activeNewsArticle.levels[lvl]?.paragraphs?.length) return;
 
-    const id = activeYtVideo.id;
-    const hasGemini = getGeminiKeyList().length > 0;
-    const existing = state.ytStudio.translations[id];
-    const hasFullGloss = existing?.lines?.length === cues.length && Array.isArray(existing.glosses) && existing.glosses.some(g => g?.length);
-    if (hasFullGloss) {
-      ytShowFa = true;
-      ytShowGloss = true;
-      updateYtToggleButtonsUI();
-      showToast("✅ ترجمه هوشمند و کلمه‌به‌کلمه آماده است!");
+    newsReaderBody.innerHTML = `<div style="text-align:center; padding:18px;"><div class="spinner"></div><div id="nilLoadSt" class="muted-sm">در حال دریافت متن کامل Level ${lvl}...</div></div>`;
+
+    const targetUrl = activeNewsArticle.baseSlug
+      ? `https://www.newsinlevels.com/products/${activeNewsArticle.baseSlug}-level-${lvl}/`
+      : (activeNewsArticle.sourceUrl || "");
+
+    // 1. Try direct clean fetch (only accept if NOT blocked by Quick security check!)
+    if (targetUrl) {
+      try {
+        const md = await fetchTextWithTimeout(`https://r.jina.ai/${targetUrl}`, 9000);
+        const parsed = parseJinaArticleMarkdown(md);
+        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
+          if (parsed.title) { activeNewsArticle.title = parsed.title; newsReaderTitle.textContent = parsed.title; }
+          if (parsed.image && !activeNewsArticle.image) {
+            activeNewsArticle.image = parsed.image;
+            newsReaderHeroImg.src = parsed.image;
+            newsReaderHeroImg.style.display = "block";
+          }
+          activeNewsArticle.levels[lvl] = { paragraphs: parsed.paragraphs, difficultWords: parsed.difficultWords };
+          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
+          saveState();
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const htmlStr = await fetchViaCorsProxies(targetUrl);
+        const parsed = parseNilPostHtml(htmlStr);
+        if (parsed.paragraphs.length >= 2 && !parsed.paragraphs.some(isBotChallengeText)) {
+          activeNewsArticle.levels[lvl] = parsed;
+          activeNewsArticle.snippet = parsed.paragraphs[0].slice(0, 160);
+          saveState();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // 2. If another level of the SAME article is already loaded (e.g. user pasted text or already fetched Level 1), adapt with Gemini!
+    const anyExisting = activeNewsArticle.levels["2"] || activeNewsArticle.levels["1"] || activeNewsArticle.levels["3"];
+    if (anyExisting?.paragraphs?.length && getGeminiKeyList().length) {
+      try {
+        const st = document.getElementById("nilLoadSt");
+        if (st) st.textContent = `✨ در حال تبدیل خبر به سطح Level ${lvl}...`;
+        const lvlDesc = lvl === "1" ? "Level 1 (very simple A1/A2 English, short clear sentences)"
+          : lvl === "2" ? "Level 2 (intermediate B1 English)"
+          : "Level 3 (advanced B2/C1 journalistic English)";
+        const { text } = await callGeminiSmart({
+          prompt: `Rewrite this short news article into ${lvlDesc} in the exact style of News in Levels with 5 Difficult Words. Return ONLY valid JSON:
+{ "paragraphs": ["p1", "p2", "p3"], "difficultWords": [{ "word": "word", "def": "simple English definition" }] }
+Source:\n${anyExisting.paragraphs.join("\n\n")}`,
+          jsonMode: true,
+          temperature: 0.25
+        });
+        activeNewsArticle.levels[lvl] = parseJsonFlexible(text);
+        saveState();
+        return;
+      } catch (_) {}
+    }
+
+    // 3. Anti-Bot Bypass via Gemini Live Google Search Grounding (fetches the real news story for that URL/slug in ALL 3 levels at once!)
+    if (getGeminiKeyList().length && (targetUrl || activeNewsArticle.title)) {
+      try {
+        const st = document.getElementById("nilLoadSt");
+        if (st) st.textContent = "🛡️ سایت سپر ضدربات دارد — در حال دریافت متن واقعی خبر از طریق جست‌وجوی Gemini...";
+        const topicHint = activeNewsArticle.baseSlug ? titleFromSlug(activeNewsArticle.baseSlug) : activeNewsArticle.title;
+        const prompt = `A student pasted this News in Levels article URL: "${targetUrl || topicHint}" (topic: "${topicHint}").
+Use Google Search to look up the exact News in Levels article (or the exact real news event it covers).
+Then write ALL 3 levels (Level 1 = simple A2 English, Level 2 = intermediate B1 English, Level 3 = advanced B2/C1 English) in the exact News in Levels format (3 to 4 clear paragraphs per level, plus 4-6 Difficult Words per level).
+Return ONLY valid JSON (no extra prose):
+{
+  "title": "Clean English headline",
+  "date": "${todayISO()}",
+  "levels": {
+    "1": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
+    "2": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] },
+    "3": { "paragraphs": ["...", "...", "..."], "difficultWords": [{ "word": "...", "def": "simple English definition" }] }
+  }
+}`;
+        const { text } = await callGeminiSmart({ prompt, useGoogleSearch: true, temperature: 0.25 });
+        const parsed = parseJsonFlexible(text);
+        if (parsed.levels && (parsed.levels["1"] || parsed.levels["2"] || parsed.levels["3"])) {
+          if (parsed.title && !isBotChallengeText(parsed.title)) {
+            activeNewsArticle.title = parsed.title;
+            newsReaderTitle.textContent = parsed.title;
+          }
+          if (parsed.date) {
+            activeNewsArticle.date = parsed.date;
+            newsReaderMeta.textContent = parsed.date;
+          }
+          activeNewsArticle.levels = Object.assign(activeNewsArticle.levels, parsed.levels);
+          const firstP = activeNewsArticle.levels[lvl]?.paragraphs?.[0] || activeNewsArticle.levels["1"]?.paragraphs?.[0] || "";
+          if (firstP) activeNewsArticle.snippet = firstP.slice(0, 160);
+          saveState();
+          return;
+        }
+      } catch (err) {
+        newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
+          سایت News in Levels صفحه ضدربات (Security Check) نشان داد و خطای Gemini رخ داد: ${escapeHtml(err.message)}<br>
+          می‌توانی متن خبر را از سایت کپی کنی و در دکمه «🔗 افزودن خبر» داخل کادر <b>متن خبر</b> پیست کنی!
+        </div>`;
+        return;
+      }
+    }
+
+    newsReaderBody.innerHTML = `<div class="muted-sm" style="text-align:center; color:#fca5a5; line-height:1.8;">
+      سایت News in Levels سپر ضدربات نشان داد. برای خواندن خودکار از لینک، کلید رایگان Gemini API را در تنظیمات (⚙️) وارد کن یا متن خبر را مستقیم در «🔗 افزودن خبر» پیست کن.
+    </div>`;
+  }
+
+  function renderNewsBodyAndTranslation() {
+    if (!activeNewsArticle) return;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+
+    const diffSet = new Set((lvlData.difficultWords || []).map(d => String(d.word || "").toLowerCase()));
+    const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
+    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
+    const savedTrans = state.news.translations[tKey];
+
+    if (newsTranslationDisplayMode === "bilingual" && savedTrans?.paragraphs?.length) {
+      let biHtml = "";
+      lvlData.paragraphs.forEach((para, pi) => {
+        const enSents = splitIntoSentences(para);
+        const faSents = savedTrans.paragraphs[pi] || [];
+        biHtml += `<div class="bilingual-para">`;
+        enSents.forEach((es, si) => {
+          const fs = faSents[si] || "";
+          biHtml += `
+            <div class="bi-sent-block">
+              <div class="bi-sent-en">${buildTappableHtml(es, "news", tag, diffSet)}</div>
+              ${fs ? `<div class="bi-sent-fa">${escapeHtml(fs)}</div>` : ""}
+            </div>`;
+        });
+        biHtml += `</div>`;
+      });
+      newsReaderBody.innerHTML = biHtml;
+    } else {
+      newsReaderBody.innerHTML = lvlData.paragraphs
+        .map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`)
+        .join("");
+    }
+
+    if (savedTrans) {
+      newsFullFaBox.style.display = "block";
+      const unifiedHtml = savedTrans.paragraphs
+        ? savedTrans.paragraphs.map(faSents => `<p class="fa-trans-para">${escapeHtml((Array.isArray(faSents) ? faSents : [faSents]).join(" "))}</p>`).join("")
+        : `<div>${renderMd(savedTrans.rawText || savedTrans)}</div>`;
+
+      const modeToggleLabel = newsTranslationDisplayMode === "bilingual"
+        ? "📄 حالت متن یکپارچه فارسی"
+        : "🔀 بردن ترجمه زیر هر جمله انگلیسی";
+
+      newsFullFaBox.innerHTML = `
+        <div class="fa-trans-header">
+          <span style="font-weight:700; color:#fcd34d;">🌐 ترجمه دقیق خط‌به‌خط (Level ${activeNewsLevel})</span>
+          <div class="row gap-6">
+            ${savedTrans.paragraphs ? `<button class="mini-btn amber" id="toggleNewsBiModeBtn">${modeToggleLabel}</button>` : ""}
+            <button class="mini-btn" id="hideNewsTransBtn">✕</button>
+          </div>
+        </div>
+        ${savedTrans.titleFa ? `<div style="font-weight:700; color:#fde68a; margin-bottom:8px;">${escapeHtml(savedTrans.titleFa)}</div>` : ""}
+        ${newsTranslationDisplayMode === "bilingual"
+          ? `<div class="muted-xs" style="color:#a7f3d0;">✅ ترجمه فارسی هر جمله دقیقاً زیر جمله انگلیسی در کادر بالا نمایش داده شده است.</div>`
+          : unifiedHtml}
+      `;
+
+      const tgl = document.getElementById("toggleNewsBiModeBtn");
+      if (tgl) tgl.onclick = () => {
+        newsTranslationDisplayMode = newsTranslationDisplayMode === "bilingual" ? "unified" : "bilingual";
+        renderNewsBodyAndTranslation();
+      };
+      const hb = document.getElementById("hideNewsTransBtn");
+      if (hb) hb.onclick = () => {
+        newsTranslationDisplayMode = "unified";
+        newsFullFaBox.style.display = "none";
+        newsReaderBody.innerHTML = lvlData.paragraphs.map(p => `<p>${buildTappableHtml(p, "news", tag, diffSet)}</p>`).join("");
+      };
+    } else {
+      newsFullFaBox.style.display = "none";
+      newsFullFaBox.innerHTML = "";
+    }
+  }
+
+  async function renderActiveNewsLevel() {
+    if (!activeNewsArticle) return;
+    window.speechSynthesis?.cancel();
+    readNewsAloudBtn.textContent = "▶";
+    newsAudioStatus.textContent = `پخش صوتی خبر — Level ${activeNewsLevel}`;
+
+    document.querySelectorAll("#newsLevelSwitcher .lvl-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.lvl === activeNewsLevel);
+    });
+
+    await ensureNewsLevelLoaded(activeNewsLevel);
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+
+    renderNewsBodyAndTranslation();
+
+    const tag = `Lingua::NewsInLevels::L${activeNewsLevel}`;
+    const dWords = lvlData.difficultWords || [];
+    if (dWords.length) {
+      newsDifficultWordsWrap.style.display = "block";
+      newsDifficultWordsList.innerHTML = dWords.map((d, i) => `
+        <div class="extract-item">
+          <div class="extract-head">
+            <span class="extract-en">${escapeHtml(d.word)}</span>
+            <div class="row gap-6">
+              <button class="mini-btn" data-speak="${escapeHtml(d.word)}">🔊</button>
+              <button class="mini-btn green nil-diff-anki" data-i="${i}">➕ معنی و Anki</button>
+            </div>
+          </div>
+          ${d.def ? `<div class="muted-xs" style="direction:ltr; text-align:left;">${escapeHtml(d.def)}</div>` : ""}
+        </div>`).join("");
+
+      newsDifficultWordsList.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
+      newsDifficultWordsList.querySelectorAll(".nil-diff-anki").forEach(b => {
+        b.onclick = () => {
+          const dw = dWords[Number(b.dataset.i)];
+          const ctx = extractSentenceAroundWord((lvlData.paragraphs || []).join(" "), dw.word);
+          openWordSheet(dw.word, ctx, "news", tag);
+        };
+      });
+    } else {
+      newsDifficultWordsWrap.style.display = "none";
+    }
+
+    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
+    renderNewsQuiz(state.news.quizzes[tKey]);
+  }
+
+  document.querySelectorAll("#newsLevelSwitcher .lvl-btn").forEach(b => {
+    b.onclick = () => {
+      activeNewsLevel = b.dataset.lvl;
+      renderActiveNewsLevel();
+    };
+  });
+
+  document.getElementById("backToNewsListBtn").onclick = () => {
+    window.speechSynthesis?.cancel();
+    renderNewsHome();
+  };
+
+  readNewsAloudBtn.onclick = () => {
+    if (!activeNewsArticle) return;
+    if (window.speechSynthesis?.speaking) {
+      window.speechSynthesis.cancel();
+      readNewsAloudBtn.textContent = "▶";
+      newsAudioStatus.textContent = "پخش متوقف شد";
+      return;
+    }
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+    const text = `${activeNewsArticle.title}. ${lvlData.paragraphs.join(" ")}`;
+    readNewsAloudBtn.textContent = "⏸";
+    newsAudioStatus.textContent = `🔊 در حال خواندن Level ${activeNewsLevel}...`;
+    speakEnglish(text, Number(newsAudioSpeed.value) || 1, () => {
+      readNewsAloudBtn.textContent = "▶";
+      newsAudioStatus.textContent = `پایان پخش Level ${activeNewsLevel}`;
+    });
+  };
+
+  document.getElementById("translateNewsFullBtn").onclick = async () => {
+    if (!activeNewsArticle) return;
+    const tKey = `${activeNewsArticle.id}_L${activeNewsLevel}`;
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
+
+    if (state.news.translations[tKey]?.paragraphs && newsFullFaBox.style.display === "block") {
+      newsFullFaBox.style.display = "none";
+      newsTranslationDisplayMode = "unified";
+      renderNewsBodyAndTranslation();
       return;
     }
 
-    ytTranslating = true;
-    ytTranslateBtn.disabled = true;
-    ytQuickTrBtn.disabled = true;
+    newsFullFaBox.style.display = "block";
+    newsFullFaBox.innerHTML = `<div style="text-align:center;"><div class="spinner"></div>در حال ترجمه دقیق و خط‌به‌خط همه جملات خبر...</div>`;
 
-    const setTrLabel = txt => {
-      ytTranslateBtn.textContent = txt;
-      ytQuickTrBtn.textContent = txt;
-    };
+    const structuredParas = lvlData.paragraphs.map(p => splitIntoSentences(p));
 
     try {
-      const enTexts = cues.map(c => c.text);
-      const faOut = new Array(enTexts.length).fill("");
-      const glossOut = new Array(enTexts.length).fill(null);
-      let usedGemini = false;
+      let resultObj = null;
+      if (getGeminiKeyList().length) {
+        const prompt = `Translate this English news article into Persian STRICTLY SENTENCE-BY-SENTENCE (ترجمه دقیق جمله به جمله، وفادار به متن اصلی و در عین حال روان).
+STRICT RULES:
+1. DO NOT paraphrase, summarize, merge two sentences, or add extra ideas not in the English sentence.
+2. Preserve the EXACT number of paragraphs and the EXACT number of sentences inside each paragraph.
+3. Keep Persian natural so sentences read smoothly together as one cohesive paragraph while matching each English sentence 1-to-1.
+4. Return ONLY valid JSON:
+{ "titleFa": "ترجمه دقیق عنوان", "paragraphs": [["ترجمه جمله ۱ پاراگراف ۱", "ترجمه جمله ۲ پاراگراف ۱"]] }
 
-      if (hasGemini) {
-        try {
-          const BATCH = 10;
-          for (let i = 0; i < enTexts.length; i += BATCH) {
-            const slice = enTexts.slice(i, i + BATCH);
-            setTrLabel(`🧠 ترجمه کلمه‌به‌کلمه ${Math.min(i + BATCH, enTexts.length)} از ${enTexts.length}...`);
-            const prompt = `Translate EVERY SINGLE English spoken caption line below from "${activeYtVideo.title}" into natural Persian AND break each sentence into clean word/phrase gloss chunks (for an interactive language-learning app).
+Title: "${activeNewsArticle.title}"
+Structured English Paragraphs:
+${JSON.stringify(structuredParas, null, 2)}`;
 
-CRITICAL RULES:
-1. Return ONLY valid JSON: { "items": [ { "fa": "...", "chunks": [ { "en": "...", "fa": "..." } ] } ] } with EXACTLY ${slice.length} items matching the input order 1-to-1!
-2. In "fa": give the natural, idiom-aware Persian translation of the full sentence (NEVER translate idioms literally!).
-3. In "chunks": cover EVERY word of the English sentence in order. Group phrasal verbs, idioms, and tight phrases into ONE chunk (e.g. {"en":"carry out","fa":"اجرا کردن"}, {"en":"used to","fa":"قبلاً عادت داشتیم"}, {"en":"hardware prices","fa":"قیمت سخت‌افزار"}). For tiny pure grammar glue words (like "a", "the", "of", "to", "is"), set "fa": "" so the UI stays clean and readable; for all meaningful words/phrases, give a super-short 1-2 word Persian gloss!
-
-Input (${slice.length} lines):
-${JSON.stringify(slice)}`;
-
-            const { text: raw } = await callGeminiSmart({
-              prompt,
-              jsonMode: true,
-              temperature: 0.18,
-              preferFast: true
-            });
-            const parsed = JSON.parse(cleanJsonText(raw));
-            const arr = Array.isArray(parsed.items) ? parsed.items : [];
-            if (arr.length !== slice.length) throw new Error("Mismatch");
-            for (let j = 0; j < slice.length; j++) {
-              faOut[i + j] = String(arr[j]?.fa || "—").trim();
-              glossOut[i + j] = Array.isArray(arr[j]?.chunks) ? arr[j].chunks : null;
-            }
-            // Progressive save & render so user sees cards light up live batch-by-batch!
-            state.ytStudio.translations[id] = { engine: "gemini", lines: faOut.slice(), glosses: glossOut.slice() };
-            saveState();
-            renderYtCuesFeed();
-          }
-          usedGemini = faOut.some(Boolean);
-        } catch (_) {
-          if (!faOut.some(Boolean)) { faOut.fill(""); glossOut.fill(null); }
-          else usedGemini = true;
+        const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.15 });
+        const parsed = parseJsonFlexible(text);
+        if (Array.isArray(parsed.paragraphs) && parsed.paragraphs.length === structuredParas.length) {
+          resultObj = { titleFa: parsed.titleFa || "", paragraphs: parsed.paragraphs };
         }
       }
 
-      if (!usedGemini) {
-        for (let i = 0; i < enTexts.length; i += 4) {
-          const batch = enTexts.slice(i, i + 4);
-          setTrLabel(`⏳ ترجمه ${Math.min(i + 4, enTexts.length)} از ${enTexts.length}...`);
-          const res = await Promise.all(batch.map(s => lookupSentence(s).catch(() => "")));
-          batch.forEach((_, j) => { faOut[i + j] = res[j] || "—"; });
+      if (!resultObj) {
+        const titleFa = await lookupSentence(activeNewsArticle.title).catch(() => "");
+        const faParas = [];
+        for (const sents of structuredParas) {
+          const faSents = [];
+          for (const s of sents) faSents.push(await lookupSentence(s).catch(() => ""));
+          faParas.push(faSents);
         }
-        state.ytStudio.translations[id] = { engine: "google", lines: faOut, glosses: glossOut };
-        saveState();
-        renderYtCuesFeed();
+        resultObj = { titleFa, paragraphs: faParas };
       }
 
-      ytShowFa = true;
-      ytShowGloss = true;
-      updateYtToggleButtonsUI();
-      bumpStreak();
-      showToast(usedGemini ? "✅ ترجمه هوشمند + معنی زیر هر کلمه آماده شد!" : "✅ ترجمه خط‌به‌خط آماده شد!");
-    } catch (err) {
-      showToast(`❌ خطا در ترجمه: ${err.message}`);
-    } finally {
-      ytTranslating = false;
-      ytTranslateBtn.disabled = false;
-      ytQuickTrBtn.disabled = false;
-      ytTranslateBtn.textContent = "🧠 ترجمه هوشمند";
-      ytQuickTrBtn.textContent = "🧠 ترجمه هوشمند + معنی زیر هر کلمه (مثل اپ زبان)";
-    }
-  }
-
-  ytTranslateBtn.onclick = runYtSmartTranslation;
-  ytQuickTrBtn.onclick = runYtSmartTranslation;
-
-  // AI Key Idioms & Phrasal Verbs Extractor -> AnkiDroid
-  function renderYtSavedVocabBox() {
-    ytVocabOutputBox.innerHTML = "";
-    if (!activeYtVideo) return;
-    const list = state.ytStudio.vocabs[activeYtVideo.id];
-    if (!Array.isArray(list) || !list.length) return;
-
-    const tag = `Lingua::YouTube::${activeYtVideo.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
-    let html = `
-      <div class="ai-section-card">
-        <div class="row-between wrap gap-6" style="margin-bottom:8px;">
-          <h4 style="margin:0;">✨ اصطلاحات و لغات مهم این ویدیو (${list.length} مورد)</h4>
-          <button class="btn sm green" id="ytAddAllVocabBtn">➕ افزودن همه به Anki</button>
-        </div>
-        <div class="stack-list">`;
-
-    list.forEach((v, i) => {
-      html += `
-        <div class="extract-item">
-          <div class="extract-head">
-            <span class="extract-en">${escapeHtml(v.phrase)}</span>
-            <div class="row gap-6">
-              <button class="mini-btn yt-v-spk" data-i="${i}">🔊</button>
-              <button class="mini-btn green yt-v-add" data-i="${i}">➕ Anki</button>
-            </div>
-          </div>
-          <div class="extract-fa">${escapeHtml(v.meaningFa)}</div>
-          ${v.example ? `<div class="extract-ex">${escapeHtml(v.example)}</div>` : ""}
-          ${v.exampleFa ? `<div class="extract-ex-fa">${escapeHtml(v.exampleFa)}</div>` : ""}
-        </div>`;
-    });
-    html += `</div></div>`;
-    ytVocabOutputBox.innerHTML = html;
-
-    ytVocabOutputBox.querySelectorAll(".yt-v-spk").forEach(b => {
-      b.onclick = () => speakEnglish(list[Number(b.dataset.i)].phrase);
-    });
-    ytVocabOutputBox.querySelectorAll(".yt-v-add").forEach(b => {
-      b.onclick = () => {
-        const v = list[Number(b.dataset.i)];
-        addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "video", tag });
-        showToast(`✅ «${v.phrase}» به Anki اضافه شد!`);
-      };
-    });
-    document.getElementById("ytAddAllVocabBtn").onclick = () => {
-      let added = 0;
-      list.forEach(v => {
-        if (addCardToAnki({ front: v.phrase, back: v.meaningFa, example: v.example, exampleFa: v.exampleFa, source: "video", tag })) added++;
-      });
-      showToast(`✅ ${added} اصطلاح ویدیو با مثال فارسی به AnkiDroid اضافه شد!`);
-    };
-  }
-
-  ytExtractVocabBtn.onclick = async () => {
-    if (!activeYtVideo) return;
-    if (!getGeminiKeyList().length) { showToast("کلید رایگان Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const fullText = (activeYtVideo.cues || []).map(c => c.text).join(" ");
-    if (!fullText.trim()) return;
-
-    const vid = activeYtVideo;
-    ytVocabOutputBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div class="muted-xs" id="ytVocSt">در حال استخراج افعال عبارتی و اصطلاحات مهم ویدیو...</div></div>`;
-
-    try {
-      const prompt = `You are an expert American English teacher for a Persian learner (level: ${state.settings.level || "A2"}).
-Extract 8 to 12 of the most useful phrasal verbs, idioms, spoken expressions, and key tech/cinema terms from this YouTube video transcript ("${vid.title}").
-PRIORITIZE multi-word phrasal verbs and idioms first!
-For EACH item provide:
-- "phrase": English expression or word
-- "meaningFa": concise, accurate Persian meaning in this video context
-- "example": natural English sentence from the transcript
-- "exampleFa": fluent Persian translation of that example sentence
-
-Return ONLY valid JSON:
-{ "vocab": [ { "phrase": "...", "meaningFa": "...", "example": "...", "exampleFa": "..." } ] }
-
-Transcript:
-${fullText.slice(0, 13000)}`;
-
-      const { text: raw } = await callGeminiSmart({
-        prompt,
-        jsonMode: true,
-        temperature: 0.2,
-        onStatus: s => { const el = document.getElementById("ytVocSt"); if (el) el.textContent = s; }
-      });
-      const parsed = JSON.parse(cleanJsonText(raw));
-      if (!Array.isArray(parsed.vocab) || !parsed.vocab.length) throw new Error("اصطلاحی استخراج نشد");
-      state.ytStudio.vocabs[vid.id] = parsed.vocab;
+      state.news.translations[tKey] = resultObj;
       saveState();
-      renderYtSavedVocabBox();
-      showToast(`✨ ${parsed.vocab.length} اصطلاح مهم استخراج شد!`);
+      bumpStreak();
+      renderNewsBodyAndTranslation();
+      showToast("✅ ترجمه دقیق خط‌به‌خط خبر آماده شد!");
     } catch (err) {
-      ytVocabOutputBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+      newsFullFaBox.innerHTML = `<div style="color:#fca5a5;">❌ خطا در ترجمه: ${escapeHtml(err.message)}</div>`;
     }
   };
 
-  // AI Video Comprehension & Idiom Quiz
-  function renderYtSavedQuizBox() {
-    ytQuizOutputBox.innerHTML = "";
-    if (!activeYtVideo) return;
-    const qData = state.ytStudio.quizzes[activeYtVideo.id];
+  function renderNewsQuiz(qData) {
+    newsAiLessonBox.innerHTML = "";
     if (!qData?.questions?.length) return;
-
-    let html = `<div class="ai-section-card"><h4>🎯 آزمون درک مطلب این ویدیو</h4>`;
-    qData.questions.forEach((q, qi) => {
-      html += `<div class="quiz-q-box" data-yqi="${qi}">
-        <div class="quiz-q-txt">${qi + 1}. ${escapeHtml(q.q)}</div>
-        <div class="stack-list">
-          ${(q.options || []).map((opt, oi) => `<button class="quiz-opt-btn" data-yqi="${qi}" data-yoi="${oi}">${escapeHtml(opt)}</button>`).join("")}
-        </div>
-        <div class="muted-xs yt-q-exp" style="display:none; color:#fde68a; margin-top:6px;">💡 ${escapeHtml(q.expFa || "")}</div>
+    newsAiLessonBox.innerHTML = `
+      <div class="ai-section-card">
+        <h4>🎯 آزمون درک مطلب این خبر (Level ${activeNewsLevel})</h4>
+        ${qData.questions.map((q, qi) => `
+          <div class="mini-q-card" data-ans="${q.correctIndex}">
+            <div style="font-weight:700; font-size:13px;">${qi + 1}. ${escapeHtml(q.question)}</div>
+            ${(q.options || []).map((o, oi) => `<div class="mini-q-opt" data-oi="${oi}">${escapeHtml(o)}</div>`).join("")}
+            <div class="muted-xs nil-q-exp" style="display:none; color:#fde68a; margin-top:4px;">💡 ${escapeHtml(q.explanationFa || "")}</div>
+          </div>`).join("")}
       </div>`;
-    });
-    html += `</div>`;
-    ytQuizOutputBox.innerHTML = html;
-
-    ytQuizOutputBox.querySelectorAll(".quiz-opt-btn").forEach(btn => {
-      btn.onclick = () => {
-        const qi = Number(btn.dataset.yqi);
-        const oi = Number(btn.dataset.yoi);
-        const q = qData.questions[qi];
-        const box = btn.closest(".quiz-q-box");
-        box.querySelectorAll(".quiz-opt-btn").forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === q.answerIdx) b.classList.add("correct");
-          else if (idx === oi) b.classList.add("wrong");
+    newsAiLessonBox.querySelectorAll(".mini-q-opt").forEach(opt => {
+      opt.onclick = () => {
+        const card = opt.closest(".mini-q-card");
+        const correctIdx = Number(card.dataset.ans);
+        const picked = Number(opt.dataset.oi);
+        card.querySelectorAll(".mini-q-opt").forEach((el, idx) => {
+          el.classList.remove("correct", "wrong");
+          if (idx === correctIdx) el.classList.add("correct");
+          else if (idx === picked) el.classList.add("wrong");
         });
-        const exp = box.querySelector(".yt-q-exp");
+        const exp = card.querySelector(".nil-q-exp");
         if (exp) exp.style.display = "block";
-        bumpStreak();
       };
     });
   }
 
-  ytQuizBtn.onclick = async () => {
-    if (!activeYtVideo) return;
-    if (!getGeminiKeyList().length) { showToast("کلید رایگان Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
-    const fullText = (activeYtVideo.cues || []).map(c => c.text).join(" ");
-    if (!fullText.trim()) return;
+  document.getElementById("aiQuizNewsBtn").onclick = async () => {
+    if (!activeNewsArticle) return;
+    if (!getGeminiKeyList().length) { showToast("اول کلید Gemini API را در تنظیمات وارد کن"); openSettingsModal(); return; }
+    const lvlData = activeNewsArticle.levels?.[activeNewsLevel];
+    if (!lvlData?.paragraphs?.length) return;
 
-    const vid = activeYtVideo;
-    ytQuizOutputBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div><div class="muted-xs" id="ytQuizSt">در حال طراحی آزمون درک مطلب ویدیو...</div></div>`;
-
+    newsAiLessonBox.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال طراحی ۴ سوال درک مطلب...</div>`;
     try {
-      const prompt = `Create a 5-question multiple-choice listening comprehension & phrasal-verb/idiom quiz based strictly on this YouTube video transcript ("${vid.title}").
-Questions and options must be in clear English, and "expFa" must be a crisp 1-sentence Persian explanation.
-Return ONLY valid JSON:
-{
-  "questions": [
-    { "q": "Question?", "options": ["A", "B", "C", "D"], "answerIdx": 0, "expFa": "توضیح کوتاه فارسی" }
-  ]
-}
-
-Transcript:
-${fullText.slice(0, 13000)}`;
-
-      const { text: raw } = await callGeminiSmart({
-        prompt,
+      const { text } = await callGeminiSmart({
+        prompt: `Create 4 clear reading comprehension multiple-choice questions for this News in Levels (Level ${activeNewsLevel}) article. Return ONLY valid JSON:
+{ "questions": [{ "question": "Clear English question", "options": ["Opt A", "Opt B", "Opt C"], "correctIndex": 0, "explanationFa": "توضیح کوتاه فارسی" }] }
+Article:\n${activeNewsArticle.title}\n${lvlData.paragraphs.join("\n")}`,
         jsonMode: true,
-        temperature: 0.25,
-        onStatus: s => { const el = document.getElementById("ytQuizSt"); if (el) el.textContent = s; }
+        temperature: 0.25
       });
-      const parsed = JSON.parse(cleanJsonText(raw));
-      if (!Array.isArray(parsed.questions) || !parsed.questions.length) throw new Error("سوالی ساخته نشد");
-      state.ytStudio.quizzes[vid.id] = parsed;
+      const parsed = parseJsonFlexible(text);
+      state.news.quizzes[`${activeNewsArticle.id}_L${activeNewsLevel}`] = parsed;
       saveState();
-      renderYtSavedQuizBox();
-      showToast("🎯 آزمون درک مطلب ویدیو آماده شد!");
+      bumpStreak();
+      renderNewsQuiz(parsed);
     } catch (err) {
-      ytQuizOutputBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+      newsAiLessonBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
     }
+  };
+
+  document.getElementById("openDirectNilUrlBtn").onclick = () => {
+    openManualModal("🔗 افزودن خبر (لینک News in Levels یا متن خبر)", [
+      { id: "mNilUrl", label: "لینک خبر از newsinlevels.com (یا هر سایت خبری):", placeholder: "https://www.newsinlevels.com/products/...-level-1/" },
+      { id: "mNilPasteText", label: "یا متن انگلیسی خبر را مستقیم اینجا پیست کن (سریع‌تر و ۱۰۰٪ دقیق):", type: "textarea", placeholder: "(اختیاری) اگر متن را پیست کنی، بلافاصله باز می‌شود و با زدن Level 1/2/3 سطحش هم تغییر می‌کند..." }
+    ], vals => {
+      const url = (vals.mNilUrl || "").trim();
+      const pasted = (vals.mNilPasteText || "").trim();
+      if (!url && !pasted) { showToast("لینک خبر یا متن انگلیسی را وارد کن"); return false; }
+
+      if (!state.news.userArticles) state.news.userArticles = [];
+
+      if (pasted) {
+        const paras = pasted.split(/\n{2,}/).map(p => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+        const mSlug = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
+        const lvl = mSlug?.[2] || "1";
+        const title = mSlug ? titleFromSlug(mSlug[1]) : (paras[0] || "Custom News").slice(0, 75);
+        const customArt = {
+          id: "u_nil_" + Date.now(),
+          isUser: true,
+          baseSlug: mSlug ? mSlug[1].toLowerCase() : "",
+          sourceUrl: url,
+          title,
+          date: todayISO(),
+          image: "",
+          snippet: (paras[0] || "").slice(0, 155),
+          levels: { [lvl]: { paragraphs: paras, difficultWords: [] } }
+        };
+        state.news.userArticles.unshift(customArt);
+        saveState();
+        openNewsArticle(customArt, lvl);
+        return true;
+      }
+
+      // URL only
+      const m = url.match(/\/products\/([a-z0-9-]+?)(?:-level-([123]))?\/?(?:\?.*)?$/i);
+      const slug = m ? m[1].toLowerCase() : "";
+      const lvl = m?.[2] || "1";
+      let fallbackTitle = slug ? titleFromSlug(slug) : "";
+      if (!fallbackTitle) {
+        try {
+          const uObj = new URL(url);
+          const segs = uObj.pathname.split("/").filter(Boolean);
+          fallbackTitle = titleFromSlug(segs[segs.length - 1] || uObj.hostname);
+        } catch (_) {
+          fallbackTitle = "News Article";
+        }
+      }
+      const customArt = {
+        id: "u_nil_" + Date.now(),
+        isUser: true,
+        baseSlug: slug,
+        sourceUrl: url,
+        title: fallbackTitle,
+        date: todayISO(),
+        image: "",
+        snippet: "",
+        levels: {}
+      };
+      state.news.userArticles.unshift(customArt);
+      saveState();
+      openNewsArticle(customArt, lvl);
+      return true;
+    });
   };
 
   // =========================================================================
@@ -3777,7 +4680,7 @@ STRICT RULE: Return JSON {"translations": [...]} with EXACTLY ${slice.length} Pe
 Input (${slice.length} lines):
 ${JSON.stringify(slice)}`;
             const { text } = await callGeminiSmart({ prompt, jsonMode: true, temperature: 0.25 });
-            const parsed = JSON.parse(cleanJsonText(text));
+            const parsed = parseJsonFlexible(text);
             const arr = Array.isArray(parsed.translations) ? parsed.translations : [];
             for (let j = 0; j < slice.length; j++) faOut[start + j] = arr[j] || "";
           }
@@ -3876,7 +4779,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
         jsonMode: true,
         temperature: 0.3
       });
-      const parsed = JSON.parse(cleanJsonText(text));
+      const parsed = parseJsonFlexible(text);
       const tag = `Lingua::Songs::${currentSong.title.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
       state.songs.analyses[getSongKey(currentSong)] = parsed;
       saveState();
@@ -3884,6 +4787,148 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
       renderSongAnalysis(parsed, tag);
     } catch (err) {
       songAiAnalysisBox.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
+    }
+  };
+
+  // =========================================================================
+  // MODULE 4: MOVIES & TV SERIES (Pre-Watch + Dialogue Persian Translation)
+  // =========================================================================
+  const movieVideo = document.getElementById("movieVideo");
+  const movieVideoCard = document.getElementById("movieVideoCard");
+  const movieLiveSub = document.getElementById("movieLiveSub");
+  const moviePrepCard = document.getElementById("moviePrepCard");
+  const movieSubTitle = document.getElementById("movieSubTitle");
+  const movieSubStats = document.getElementById("movieSubStats");
+  const moviePrepOutput = document.getElementById("moviePrepOutput");
+  const movieScriptSearch = document.getElementById("movieScriptSearch");
+  const movieScriptList = document.getElementById("movieScriptList");
+
+  function parseSrt(raw) {
+    const blocks = String(raw || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split(/\n{2,}/);
+    const out = [];
+    const timeRe = /(\d{1,2}:\d{2}:\d{2}[,.]\d{3}|\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{3}|\d{2}:\d{2}[,.]\d{3})/;
+    for (const blk of blocks) {
+      const lines = blk.trim().split("\n");
+      let tIdx = -1, m = null;
+      for (let i = 0; i < Math.min(3, lines.length); i++) { m = lines[i].match(timeRe); if (m) { tIdx = i; break; } }
+      if (!m) continue;
+      const body = lines.slice(tIdx + 1).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      if (body) out.push({ start: timeStrToSec(m[1]), end: timeStrToSec(m[2]), text: body });
+    }
+    return out;
+  }
+
+  function renderMovieScript(filter = "") {
+    movieScriptList.innerHTML = "";
+    const q = filter.trim().toLowerCase();
+    const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+    const slice = movieCues.filter(c => !q || c.text.toLowerCase().includes(q)).slice(0, 250);
+    const frag = document.createDocumentFragment();
+    for (const c of slice) {
+      const div = document.createElement("div");
+      div.className = "script-line";
+      div.innerHTML = `<span class="lyric-ts">${formatTime(c.start)}</span>${buildTappableHtml(c.text, "movies", tag)}`;
+      div.onclick = e => { if (!e.target.closest(".w-tok") && movieVideo.src) { movieVideo.currentTime = c.start; movieVideo.play().catch(() => {}); } };
+      frag.appendChild(div);
+    }
+    movieScriptList.appendChild(frag);
+  }
+
+  document.getElementById("moviePickSrtBtn").onclick = () => document.getElementById("movieSrtInput").click();
+  document.getElementById("movieSrtInput").onchange = e => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      movieFileName = f.name.replace(/\.[^.]+$/, "");
+      movieCues = parseSrt(reader.result);
+      currentMovieCueIdx = -1;
+      moviePrepCard.style.display = "flex";
+      movieSubTitle.textContent = movieFileName;
+      movieSubStats.textContent = `${movieCues.length} خط دیالوگ`;
+      moviePrepOutput.innerHTML = "";
+      renderMovieScript();
+      showToast(`📄 زیرنویس با ${movieCues.length} خط آماده شد!`);
+    };
+    reader.readAsText(f, "utf-8");
+  };
+  document.getElementById("moviePickVideoBtn").onclick = () => document.getElementById("movieVideoInput").click();
+  document.getElementById("movieVideoInput").onchange = e => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    movieVideo.src = URL.createObjectURL(f);
+    movieVideoCard.style.display = "flex";
+  };
+  movieVideo.ontimeupdate = () => {
+    if (!movieCues.length) return;
+    const t = movieVideo.currentTime || 0;
+    let found = -1;
+    for (let i = 0; i < movieCues.length; i++) { if (t >= movieCues[i].start && t <= movieCues[i].end) { found = i; break; } }
+    if (found !== currentMovieCueIdx) {
+      currentMovieCueIdx = found;
+      const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+      movieLiveSub.innerHTML = found >= 0 ? buildTappableHtml(movieCues[found].text, "movies", tag) : "";
+    }
+  };
+  movieScriptSearch.oninput = () => renderMovieScript(movieScriptSearch.value);
+
+  document.getElementById("genMoviePrepBtn").onclick = async () => {
+    if (!movieCues.length) { showToast("اول زیرنویس (.srt) را انتخاب کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("اول کلید API را در تنظیمات وارد کن"); openSettingsModal(); return; }
+    moviePrepOutput.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner"></div>در حال استخراج ۱۵ اصطلاح طلایی با ترجمه دیالوگ...</div>`;
+    try {
+      let compact = "";
+      const step = Math.max(1, Math.floor(movieCues.length / 450));
+      for (let i = 0; i < movieCues.length; i += step) {
+        compact += `[${formatTime(movieCues[i].start)}] ${movieCues[i].text}\n`;
+        if (compact.length > 36000) break;
+      }
+      const { text } = await callGeminiSmart({
+        prompt: `Extract 12-15 high-value everyday idioms, phrasal verbs, and tricky expressions from these subtitles ("${movieFileName}") for a ${state.settings.level} Persian learner BEFORE watching.
+Return ONLY valid JSON:
+{
+  "items": [
+    { "phrase": "...", "meaningFa": "معنی فارسی در بافت فیلم", "movieLine": "Exact dialogue line", "movieLineFa": "ترجمه روان فارسی همان دیالوگ", "time": "MM:SS" }
+  ]
+}
+Subtitles:\n${compact}`,
+        jsonMode: true,
+        temperature: 0.25
+      });
+      const items = parseJsonFlexible(text).items || [];
+      const tag = `Lingua::Movies::${movieFileName.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 22)}`;
+      moviePrepOutput.innerHTML = `<div class="ai-section-card">
+        <div class="row-between wrap gap-6"><h4>🎬 ${items.length} اصطلاح طلایی قبل از تماشا</h4><button class="mini-btn green" id="saveAllMovieItemsBtn">➕ همه در Anki</button></div>
+        ${items.map((it, i) => `
+          <div class="extract-item">
+            <div class="extract-head">
+              <span class="extract-en">${escapeHtml(it.phrase)}</span>
+              <div class="row gap-6">
+                <span class="muted-xs" style="direction:ltr;">${escapeHtml(it.time || "")}</span>
+                <button class="mini-btn" data-speak="${escapeHtml(it.phrase)}">🔊</button>
+                <button class="mini-btn green movie-save-it" data-i="${i}">➕ Anki</button>
+              </div>
+            </div>
+            <div class="extract-fa">${escapeHtml(it.meaningFa)}</div>
+            ${it.movieLine ? `<div class="extract-ex">${escapeHtml(it.movieLine)}</div>` : ""}
+            ${it.movieLineFa ? `<div class="extract-ex-fa">${escapeHtml(it.movieLineFa)}</div>` : ""}
+          </div>`).join("")}
+      </div>`;
+      moviePrepOutput.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakEnglish(b.dataset.speak); });
+      moviePrepOutput.querySelectorAll(".movie-save-it").forEach(b => {
+        b.onclick = () => {
+          const it = items[Number(b.dataset.i)];
+          addCardToAnki({ front: it.phrase, back: it.meaningFa, example: it.movieLine, exampleFa: it.movieLineFa, source: "movies", tag });
+          b.textContent = "✅ ذخیره شد";
+        };
+      });
+      document.getElementById("saveAllMovieItemsBtn").onclick = () => {
+        items.forEach(it => addCardToAnki({ front: it.phrase, back: it.meaningFa, example: it.movieLine, exampleFa: it.movieLineFa, source: "movies", tag }));
+        showToast(`✅ ${items.length} اصطلاح فیلم با ترجمه دیالوگ به Anki اضافه شد!`);
+      };
+      bumpStreak();
+    } catch (err) {
+      moviePrepOutput.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ ${escapeHtml(err.message)}</div>`;
     }
   };
 
@@ -3897,7 +4942,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
   function getFilteredAnkiCards() {
     const q = ankiSearchInput.value.trim().toLowerCase();
     return state.anki.filter(c => {
-      if (ankiFilterSrc !== "all") { if (ankiFilterSrc === "video") { if (c.source !== "video" && c.source !== "news" && c.source !== "podcast") return false; } else if (c.source !== ankiFilterSrc) return false; }
+      if (ankiFilterSrc !== "all" && c.source !== ankiFilterSrc) return false;
       if (q && !(c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q) || (c.tag || "").toLowerCase().includes(q))) return false;
       return true;
     });
@@ -4018,37 +5063,35 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
     }
   };
 
+
   // ====== Reusable Manual Modal ======
   const manualModal = document.getElementById("manualModal");
   let manualOnConfirm = null;
 
   function openManualModal(title, fields, onConfirm) {
     document.getElementById("manualModalTitle").textContent = title;
-    document.getElementById("manualModalBody").innerHTML = fields.map(f => `
-      <div class="setting-col">
-        <label>${escapeHtml(f.label)}</label>
-        ${f.type === "textarea"
-          ? `<textarea id="${f.id}" rows="6" placeholder="${escapeHtml(f.placeholder || "")}" style="direction:ltr;"></textarea>`
-          : `<input type="text" id="${f.id}" placeholder="${escapeHtml(f.placeholder || "")}" />`}
-      </div>`).join("");
-    manualOnConfirm = () => {
-      const vals = {};
-      fields.forEach(f => { vals[f.id] = document.getElementById(f.id)?.value || ""; });
-      if (onConfirm(vals) !== false) manualModal.classList.remove("open");
-    };
+    const body = document.getElementById("manualModalBody");
+    body.innerHTML = fields.map(f => {
+      const dir = f.ltr ? 'style="direction:ltr;"' : "";
+      if (f.textarea) {
+        return `<div class="setting-col"><label>${escapeHtml(f.label)}</label><textarea id="${f.id}" rows="5" ${dir} placeholder="${escapeHtml(f.placeholder || "")}">${escapeHtml(f.value || "")}</textarea></div>`;
+      }
+      return `<div class="setting-col"><label>${escapeHtml(f.label)}</label><input type="text" id="${f.id}" ${dir} placeholder="${escapeHtml(f.placeholder || "")}" value="${escapeHtml(f.value || "")}" /></div>`;
+    }).join("");
+    manualOnConfirm = onConfirm;
     manualModal.classList.add("open");
   }
+  function closeManualModal() { manualModal.classList.remove("open"); }
   document.getElementById("manualModalConfirmBtn").onclick = () => manualOnConfirm && manualOnConfirm();
-  document.getElementById("closeManualModalBtn").onclick = () => manualModal.classList.remove("open");
-  manualModal.onclick = e => { if (e.target === manualModal) manualModal.classList.remove("open"); };
+  document.getElementById("closeManualModalBtn").onclick = closeManualModal;
+  manualModal.onclick = e => { if (e.target === manualModal) closeManualModal(); };
 
   // ====== Settings, API Diagnostic Test & JSON Backup/Restore ======
   const settingsModal = document.getElementById("settingsModal");
 
   function openSettingsModal() {
     document.getElementById("optLevel").value = state.settings.level || "A2";
-    document.getElementById("optTacticsExamLock").checked = state.settings.tacticsExamLock !== false;
-    document.getElementById("optTacticsDailyLock").checked = Boolean(state.settings.tacticsDailyLock);
+    document.getElementById("optWeeklyGoal").value = state.settings.weeklyGoal || 4;
     document.getElementById("optGeminiKeys").value = state.settings.geminiKeys || "";
     settingsModal.classList.add("open");
   }
@@ -4058,10 +5101,9 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
 
   document.getElementById("saveSettingsBtn").onclick = () => {
     state.settings.level = document.getElementById("optLevel").value;
-    state.settings.tacticsExamLock = document.getElementById("optTacticsExamLock").checked;
-    state.settings.tacticsDailyLock = document.getElementById("optTacticsDailyLock").checked;
+    state.settings.weeklyGoal = Math.max(1, Math.min(7, Number(document.getElementById("optWeeklyGoal").value) || 4));
     state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
-    discoveredModelsCache.clear(); lastFastGemini = null;
+    discoveredModelsCache.clear();
     saveState();
     renderTacticsHeader();
     settingsModal.classList.remove("open");
@@ -4070,7 +5112,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
 
   document.getElementById("testApiBtn").onclick = async () => {
     state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
-    discoveredModelsCache.clear(); lastFastGemini = null;
+    discoveredModelsCache.clear();
     const box = document.getElementById("apiTestReportBox");
     const btn = document.getElementById("testApiBtn");
     box.style.display = "block";
@@ -4081,6 +5123,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
       const { model, keyTag } = await callGeminiSmart({
         prompt: "Reply OK only.",
         temperature: 0,
+        maxOutputTokens: 64,
         collectDiagnostics: true,
         onStatus: s => { box.innerHTML = `<span style="color:#93c5fd;">${escapeHtml(s)}</span>`; }
       });
@@ -4101,7 +5144,7 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v12_backup_${todayISO()}.json`;
+    a.download = `lingua_studio_v6_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("⬇ فایل پشتیبان دانلود شد");
@@ -4151,7 +5194,8 @@ Lyrics:\n${rawLyrics.slice(0, 12000)}`,
   function bootUI() {
     updateTopBadges();
     selectTacticsUnit(state.tactics.activeUnit || 1);
-    renderYtStudioHome();
+    renderGrammarHeader();
+    renderNewsHome();
     renderSongLibrary();
     if (state.songs.activeSongId) selectSongFromLibrary(state.songs.activeSongId, false);
     renderAnkiList();

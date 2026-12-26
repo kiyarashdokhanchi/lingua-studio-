@@ -897,7 +897,7 @@
         const c = document.createElement("canvas");
         c.width = w; c.height = h;
         c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.78));
+        resolve(c.toDataURL("image/jpeg", 0.74));
       };
       img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
       img.src = url;
@@ -1109,21 +1109,31 @@
     openWordSheet(w, ctx, src, tag);
   });
 
-  // ====== Multi-Key + Multimodal Free Gemini Engine ======
+  // ====== Multi-Key + Multimodal Free Gemini Engine (Fast: Timeout + Sticky Model + Zero Thinking Overhead) ======
   const GEMINI_DEFAULT_MODELS = [
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
     "gemini-flash-latest",
-    "gemini-flash-lite-latest",
-    "gemini-2.5-pro"
+    "gemini-flash-lite-latest"
   ];
   const discoveredModelsCache = new Map();
+  let lastWorkingGeminiRoute = null; // { key, epName, model }
 
   function getGeminiKeyList() {
     return String(state.settings.geminiKeys || "")
       .split(/[\r\n,;]+/)
       .map(s => s.trim())
       .filter(Boolean);
+  }
+
+  async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 30000) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+    } finally {
+      clearTimeout(tid);
+    }
   }
 
   function parseGoogleErrorMessage(status, rawText) {
@@ -1146,28 +1156,32 @@
   async function discoverModelsForAiStudio(key) {
     if (discoveredModelsCache.has(key)) return discoveredModelsCache.get(key);
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const res = await fetchJsonWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        {},
+        8000
+      );
       if (!res.ok) return GEMINI_DEFAULT_MODELS;
       const data = await res.json();
       const rawModels = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
         .map(m => String(m.name || "").replace(/^models\//, ""))
-        .filter(n => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm/i.test(n));
+        .filter(n => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm|pro/i.test(n));
       if (!rawModels.length) return GEMINI_DEFAULT_MODELS;
       const score = name => {
         let s = 0;
         if (/flash/i.test(name)) s += 100;
-        if (/2\.5-flash$/i.test(name)) s += 60;
-        if (/2\.5-flash-lite$/i.test(name)) s += 55;
-        if (/3[\.\d]*-flash/i.test(name)) s += 50;
-        if (/flash-latest$/i.test(name)) s += 45;
-        if (/pro/i.test(name)) s += 20;
-        if (/exp|preview|001/i.test(name)) s -= 15;
-        if (/1\.0|1\.5|2\.0/i.test(name)) s -= 40;
+        if (/2\.5-flash$/i.test(name)) s += 70;
+        if (/2\.5-flash-lite$/i.test(name)) s += 65;
+        if (/flash-latest$/i.test(name)) s += 55;
+        if (/flash-lite-latest$/i.test(name)) s += 50;
+        if (/3[\.\d]*-flash/i.test(name)) s += 45;
+        if (/exp|preview|001/i.test(name)) s -= 20;
+        if (/1\.0|1\.5|2\.0/i.test(name)) s -= 45;
         return s;
       };
       rawModels.sort((a, b) => score(b) - score(a));
-      const top = rawModels.slice(0, 6);
+      const top = rawModels.slice(0, 4);
       discoveredModelsCache.set(key, top);
       return top;
     } catch (_) {
@@ -1183,7 +1197,7 @@
     jsonMode = false,
     useGoogleSearch = false,
     temperature = 0.25,
-    maxOutputTokens = 16384,
+    maxOutputTokens = 8192,
     onStatus = null,
     collectDiagnostics = false
   }) {
@@ -1191,69 +1205,124 @@
     if (!keys.length) throw new Error("کلید API وارد نشده است (از تنظیمات ⚙️ وارد کن)");
 
     const payloadContents = contents || [{ role: "user", parts: parts || [{ text: prompt }] }];
+    const hasInlineMedia = payloadContents.some(c =>
+      Array.isArray(c.parts) && c.parts.some(p => Boolean(p.inlineData))
+    );
+    const reqTimeoutMs = hasInlineMedia ? 55000 : 30000;
     const attempts = [];
+
+    const buildUrlFor = (epName, key, model) =>
+      epName === "Vertex AI"
+        ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(key)}`
+        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+
+    async function trySingleRoute({ key, ki, epName, model }) {
+      const keyTag = `کلید ${ki + 1} (${epName})`;
+      if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
+
+      const makeBody = useZeroThinking => {
+        const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
+        if (maxOutputTokens) bodyObj.generationConfig.maxOutputTokens = maxOutputTokens;
+        if (useZeroThinking && /^gemini-2\.5-flash/i.test(model)) {
+          bodyObj.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        if (useGoogleSearch) {
+          bodyObj.tools = [{ google_search: {} }];
+        } else if (jsonMode) {
+          bodyObj.generationConfig.responseMimeType = "application/json";
+        }
+        if (systemInstruction) bodyObj.systemInstruction = { parts: [{ text: systemInstruction }] };
+        return bodyObj;
+      };
+
+      const wantZeroThink = /^gemini-2\.5-flash/i.test(model);
+      for (const tryZeroThink of (wantZeroThink ? [true, false] : [false])) {
+        try {
+          const res = await fetchJsonWithTimeout(
+            buildUrlFor(epName, key, model),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(makeBody(tryZeroThink))
+            },
+            reqTimeoutMs
+          );
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => "");
+            if (tryZeroThink && res.status === 400 && /thinking/i.test(errTxt)) {
+              continue;
+            }
+            const parsed = parseGoogleErrorMessage(res.status, errTxt);
+            attempts.push({ keyTag, model, ...parsed });
+            return { ok: false, abortEp: ["INVALID_KEY", "GEO_BLOCKED", "FORBIDDEN"].includes(parsed.code) };
+          }
+          const data = await res.json();
+          const cParts = data?.candidates?.[0]?.content?.parts || [];
+          const nonThought = cParts.filter(p => !p.thought && typeof p.text === "string").map(p => p.text).join("\n").trim();
+          const txt = nonThought || (cParts.find(p => typeof p.text === "string")?.text || "").trim();
+          if (!txt) {
+            attempts.push({ keyTag, model, code: "EMPTY", fa: "پاسخ خالی" });
+            return { ok: false, abortEp: false };
+          }
+          lastWorkingGeminiRoute = { key, epName, model };
+          return { ok: true, result: { text: txt, model, keyTag } };
+        } catch (e) {
+          const isTimeout = e && e.name === "AbortError";
+          attempts.push({
+            keyTag,
+            model,
+            code: isTimeout ? "TIMEOUT" : "NETWORK",
+            fa: isTimeout ? `پاسخ مدل بیش از ${Math.round(reqTimeoutMs / 1000)} ثانیه طول کشید (تایم‌اوت)` : "خطای شبکه (VPN/اینترنت را چک کن)"
+          });
+          return { ok: false, abortEp: !isTimeout };
+        }
+      }
+      return { ok: false, abortEp: false };
+    }
+
+    // Fast path: try sticky last working route FIRST!
+    const triedSet = new Set();
+    if (!collectDiagnostics && lastWorkingGeminiRoute && keys.includes(lastWorkingGeminiRoute.key)) {
+      const ki = keys.indexOf(lastWorkingGeminiRoute.key);
+      const rKey = `${ki}|${lastWorkingGeminiRoute.epName}|${lastWorkingGeminiRoute.model}`;
+      triedSet.add(rKey);
+      const fastTry = await trySingleRoute({
+        key: lastWorkingGeminiRoute.key,
+        ki,
+        epName: lastWorkingGeminiRoute.epName,
+        model: lastWorkingGeminiRoute.model
+      });
+      if (fastTry.ok) return fastTry.result;
+    }
 
     for (let ki = 0; ki < keys.length; ki++) {
       const key = keys[ki];
       const isAqKey = /^AQ\./.test(key);
       const endpoints = [{
         name: "AI Studio",
-        buildUrl: m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
         getModels: () => discoverModelsForAiStudio(key)
       }];
       if (isAqKey) {
         endpoints.push({
           name: "Vertex AI",
-          buildUrl: m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
           getModels: async () => ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
         });
       }
 
       for (const ep of endpoints) {
         const models = await ep.getModels();
-        let epAborted = false;
         for (const model of models) {
-          if (epAborted) break;
-          const keyTag = `کلید ${ki + 1} (${ep.name})`;
-          if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
-
-          const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
-          if (maxOutputTokens) bodyObj.generationConfig.maxOutputTokens = maxOutputTokens;
-          if (useGoogleSearch) {
-            bodyObj.tools = [{ google_search: {} }];
-          } else if (jsonMode) {
-            bodyObj.generationConfig.responseMimeType = "application/json";
-          }
-          if (systemInstruction) bodyObj.systemInstruction = { parts: [{ text: systemInstruction }] };
-
-          try {
-            const res = await fetch(ep.buildUrl(model), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(bodyObj)
-            });
-            if (!res.ok) {
-              const errTxt = await res.text().catch(() => "");
-              const parsed = parseGoogleErrorMessage(res.status, errTxt);
-              attempts.push({ keyTag, model, ...parsed });
-              if (["INVALID_KEY", "GEO_BLOCKED", "FORBIDDEN"].includes(parsed.code)) epAborted = true;
-              continue;
-            }
-            const data = await res.json();
-            const cParts = data?.candidates?.[0]?.content?.parts || [];
-            const nonThought = cParts.filter(p => !p.thought && typeof p.text === "string").map(p => p.text).join("\n").trim();
-            const txt = nonThought || (cParts.find(p => typeof p.text === "string")?.text || "").trim();
-            if (!txt) { attempts.push({ keyTag, model, code: "EMPTY", fa: "پاسخ خالی" }); continue; }
-            return { text: txt, model, keyTag };
-          } catch (_) {
-            attempts.push({ keyTag, model, code: "NETWORK", fa: "خطای شبکه (VPN/اینترنت را چک کن)" });
-            epAborted = true;
-          }
+          const rKey = `${ki}|${ep.name}|${model}`;
+          if (triedSet.has(rKey)) continue;
+          triedSet.add(rKey);
+          const r = await trySingleRoute({ key, ki, epName: ep.name, model });
+          if (r.ok) return r.result;
+          if (r.abortEp) break;
         }
       }
     }
 
-    const priority = ["GEO_BLOCKED", "QUOTA", "OVERLOADED", "FORBIDDEN", "INVALID_KEY", "NETWORK", "NOT_FOUND"];
+    const priority = ["GEO_BLOCKED", "QUOTA", "TIMEOUT", "OVERLOADED", "FORBIDDEN", "INVALID_KEY", "NETWORK", "NOT_FOUND"];
     let best = attempts[0] || { fa: "خطا در ارتباط با Gemini" };
     for (const p of priority) {
       const f = attempts.find(a => a.code === p);
@@ -2750,19 +2819,45 @@ Return ONLY valid JSON:
 
     try {
       const parts = [];
-      if (activeTrackBlob && activeTrackBlob.size < 14 * 1024 * 1024) {
+      const cachedTr = activeTrackId ? state.tactics.trackTranscripts?.[activeTrackId] : null;
+      const wantsTranscriptOnly = /متن کامل|دوزبانه/.test(msg);
+
+      // Instant 0-second reply if user asks for bilingual transcript and we already extracted it!
+      if (cachedTr && wantsTranscriptOnly && Array.isArray(cachedTr.segments) && cachedTr.segments.length) {
+        const formatted = cachedTr.segments.map(seg => {
+          const head = seg.title ? `**${seg.title}**\n` : "";
+          const body = (seg.lines || []).map(l => `${l.speaker ? l.speaker + ": " : ""}${l.en}\n(${l.fa})`).join("\n");
+          return head + body;
+        }).join("\n\n");
+        state.tactics.chats[key].push({ role: "assistant", text: formatted });
+        saveState();
+        renderUnitChat();
+        return;
+      }
+
+      const needsRawAudio = !cachedTr || /تله|اتصال|تلفظ|لهجه|تند|شنید/.test(msg);
+      if (needsRawAudio && activeTrackBlob && activeTrackBlob.size < 14 * 1024 * 1024) {
+        loader.textContent = "⏳ در حال ارسال فایل صوتی به استاد...";
         const b64 = await blobToBase64(activeTrackBlob);
         parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
       }
       const vol = state.tactics.volume;
       const uNum = state.tactics.activeUnit;
       const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || "";
+      const trContext = cachedTr
+        ? "\nCached audio transcript:\n" + (cachedTr.segments || []).map(s => (s.lines || []).map(l => `${l.speaker || ""}: ${l.en}`).join("\n")).join("\n").slice(0, 5000)
+        : "";
       parts.push({
-        text: `You are an encouraging Persian English Listening Coach for Tactics for Listening (${vol.toUpperCase()} Unit ${uNum}: ${uTitle}, level: ${state.settings.level || "A2"}).
+        text: `You are an encouraging Persian English Listening Coach for Tactics for Listening (${vol.toUpperCase()} Unit ${uNum}: ${uTitle}, level: ${state.settings.level || "A2"}).${trContext}
 Student question: "${msg}"
 Reply concisely in warm Persian, keeping English words/transcript snippets in English.`
       });
-      const { text } = await callGeminiSmart({ parts, temperature: 0.35 });
+      const { text } = await callGeminiSmart({
+        parts,
+        temperature: 0.35,
+        maxOutputTokens: 4096,
+        onStatus: s => { loader.textContent = s; }
+      });
       state.tactics.chats[key].push({ role: "assistant", text });
       if (state.tactics.chats[key].length > 24) state.tactics.chats[key] = state.tactics.chats[key].slice(-24);
       saveState();
@@ -3378,7 +3473,7 @@ Return ONLY valid JSON:
       const prompt = `You are a friendly Persian English grammar tutor teaching Basic Grammar in Use — Unit ${k}: ${uTitle}.
 Student asks: "${msg}"
 Reply concisely in warm Persian with crystal-clear English examples.`;
-      const { text } = await callGeminiSmart({ prompt, temperature: 0.35 });
+      const { text } = await callGeminiSmart({ prompt, temperature: 0.35, maxOutputTokens: 4096, onStatus: s => { loader.textContent = s; } });
       state.grammar.chats[k].push({ role: "assistant", text });
       if (state.grammar.chats[k].length > 24) state.grammar.chats[k] = state.grammar.chats[k].slice(-24);
       saveState();
@@ -5600,6 +5695,7 @@ Subtitles:\n${compact}`,
     state.settings.weeklyGoal = Math.max(1, Math.min(7, Number(document.getElementById("optWeeklyGoal").value) || 4));
     state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
     discoveredModelsCache.clear();
+    lastWorkingGeminiRoute = null;
     saveState();
     renderTacticsHeader();
     settingsModal.classList.remove("open");
@@ -5609,6 +5705,7 @@ Subtitles:\n${compact}`,
   document.getElementById("testApiBtn").onclick = async () => {
     state.settings.geminiKeys = document.getElementById("optGeminiKeys").value.trim();
     discoveredModelsCache.clear();
+    lastWorkingGeminiRoute = null;
     const box = document.getElementById("apiTestReportBox");
     const btn = document.getElementById("testApiBtn");
     box.style.display = "block";

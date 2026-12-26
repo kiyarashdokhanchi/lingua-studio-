@@ -1470,3 +1470,204 @@ input[type="text"], textarea, .form-select {
   gap: 8px;
 }
 .bank-mini-item.archived { opacity: 0.55; }
+
+
+/* ==========================================================================
+   Lingua Studio v7 — Interactive Audio Transcript, Back-Vocab & Full Grammar Tables
+   ========================================================================== */
+.transcript-panel {
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid #2b3c58;
+  border-radius: 11px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-seg-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #67e8f9;
+  padding: 4px 8px;
+  background: rgba(6, 182, 212, 0.12);
+  border-radius: 6px;
+  direction: ltr;
+  text-align: left;
+  margin-top: 4px;
+}
+.tr-line-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tr-line-en-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  direction: ltr;
+}
+.tr-line-en {
+  flex: 1;
+  direction: ltr;
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #f8fafc;
+  user-select: text;
+}
+.tr-speaker {
+  color: #93c5fd;
+  font-weight: 800;
+  margin-right: 4px;
+}
+.tr-line-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.tr-line-fa {
+  direction: rtl;
+  text-align: right;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #fde68a;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  user-select: text;
+}
+.tr-expr-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.tr-expr-row {
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tr-expr-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tr-expr-en {
+  direction: ltr;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ddd6fe;
+}
+.tr-expr-fa { font-size: 12px; color: #fde68a; }
+
+/* Grammar Full-Page Tables & Notes */
+.grammar-table-wrap {
+  overflow-x: auto;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #2d3f5e;
+  background: #080c14;
+}
+.grammar-table {
+  width: 100%;
+  border-collapse: collapse;
+  direction: ltr;
+  text-align: left;
+  font-size: 12.5px;
+}
+.grammar-table th {
+  background: rgba(139, 92, 246, 0.22);
+  color: #ede9fe;
+  padding: 6px 9px;
+  border-bottom: 1px solid #334666;
+  font-weight: 700;
+}
+.grammar-table td {
+  padding: 6px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+.grammar-table tr:last-child td { border-bottom: none; }
+
+.grammar-note-box {
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #cffafe;
+}
+
+/* Back-of-Book Extracted Vocab List */
+.bv-item {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.bv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bv-word {
+  direction: ltr;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #6ee7b7;
+}
+.bv-sent {
+  direction: ltr;
+  text-align: left;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+.bv-fa { font-size: 12px; color: #fde68a; }
+
+/* Zoom Lightbox Top Controls */
+.zoom-top-actions {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.zoom-top-actions .btn,
+.zoom-top-actions .icon-btn {
+  background: rgba(11, 15, 23, 0.88);
+}
+
+/* Clean LTR/RTL Chat Lines */
+.chat-en-line {
+  direction: ltr;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 7px;
+  padding: 5px 8px;
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #f8fafc;
+}

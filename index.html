@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lingua Studio v6 — کلاس تعاملی Tactics و Grammar in Use + تمرین هوشمند</title>
+  <title>Lingua Studio v7 — کلاس تعاملی Tactics و Grammar in Use + تمرین هوشمند</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=6" />
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body>
   <!-- Sticky Top App Bar -->
@@ -19,7 +19,7 @@
     <div class="top-right">
       <div class="app-logo">
         <span class="logo-dot">🎧</span>
-        <span class="logo-text">Lingua Studio</span><span class="ver-tag">v6</span>
+        <span class="logo-text">Lingua Studio</span><span class="ver-tag">v7</span>
       </div>
       <span class="pill streak" id="streakPill">🔥 0 روز</span>
     </div>
@@ -135,6 +135,20 @@
           <button class="btn green full" id="genTacticsPracticeBtn">⚡ ساخت تمرین‌های زمان‌بندی‌شده این یونیت</button>
           <button class="btn amber full" id="openUnitExamBtn">📝 آزمون همین یونیت</button>
         </div>
+
+        
+        <!-- Back-of-Book Unit Vocabulary Photo -> Automatic Spaced Practice -->
+        <details class="spoiler-box" id="backVocabDetails">
+          <summary>📚 کلمات پشت کتاب این یونیت (عکس ← تمرین زمان‌دار)</summary>
+          <div class="stack-list" style="margin-top:10px;">
+            <p class="muted-xs">از لیست کلمات این یونیت در آخر کتاب عکس بگیر تا استاد همه لغات و اصطلاحات همین یونیت را همراه با جمله انگلیسی و ترجمه فارسی استخراج کند و مستقیم بفرستد توی صف تمرین‌های زمان‌دار <b>Tactics</b>.</p>
+            <button class="btn sm purple full" id="uploadBackVocabBtn">📷 انتخاب / گرفتن عکس کلمات پشت کتاب</button>
+            <input type="file" id="backVocabPhotoInput" accept="image/*" multiple hidden />
+            <div class="photo-thumbs-strip" id="backVocabThumbs"></div>
+            <button class="btn green full" id="extractBackVocabBtn" style="display:none;">⚡ استخراج تمام کلمات این یونیت و ساخت تمرین زمان‌دار</button>
+            <div class="ai-output-box" id="backVocabResultBox"></div>
+          </div>
+        </details>
 
         <details class="spoiler-box" id="worksheetDetails">
           <summary>✏️ تصحیح Worksheet (عکس صفحه حل‌شده با مداد روی کتاب)</summary>
@@ -546,7 +560,8 @@
       <div class="sheet-alts" id="sheetAlts"></div>
       <div class="sheet-context" id="sheetContext"></div>
       <div class="sheet-context-fa" id="sheetContextFa" style="display:none;"></div>
-      <input type="text" id="sheetEditMeaning" placeholder="معنی فارسی کلمه (قابل ویرایش)..." />
+      <input type="text" id="sheetEditWord" style="direction:ltr;" placeholder="کلمه یا اصطلاح هدف (قابل ویرایش برای عبارات چندکلمه‌ای)..." />
+      <input type="text" id="sheetEditMeaning" placeholder="معنی فارسی کلمه/اصطلاح (قابل ویرایش)..." />
       <input type="text" id="sheetEditExampleFa" placeholder="ترجمه فارسی جمله مثال (خودکار پر می‌شود، قابل ویرایش)..." />
       <div class="action-grid-2">
         <button class="btn purple full" id="sheetSavePracticeBtn">🎯 افزودن به تمرین جمله</button>
@@ -575,7 +590,10 @@
   <!-- MODAL 2: Fullscreen Pinch/Tap Image Zoom Lightbox -->
   <div class="modal-backdrop" id="imageZoomModal" style="padding:8px;">
     <div class="zoom-lightbox">
-      <button class="icon-btn zoom-close-btn" id="closeImageZoomBtn">✕</button>
+      <div class="zoom-top-actions">
+        <button class="btn sm" id="rotateZoomImgBtn">🔄 چرخش ۹۰°</button>
+        <button class="icon-btn" id="closeImageZoomBtn">✕</button>
+      </div>
       <div class="zoom-img-scroll">
         <img id="zoomLightboxImg" alt="بزرگ‌نمایی صفحه کتاب" />
       </div>
@@ -587,7 +605,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="row-between">
-        <h3>⚙️ تنظیمات Lingua Studio v6</h3>
+        <h3>⚙️ تنظیمات Lingua Studio v7</h3>
         <button class="icon-btn" id="closeSettingsBtn">✕</button>
       </div>
 
@@ -646,6 +664,6 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

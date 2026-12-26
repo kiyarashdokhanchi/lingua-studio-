@@ -442,8 +442,9 @@
 
 
   // ====== Persistent State (localStorage, seamless migration from v5..v1) ======
-  const STORAGE_KEY = "lingua_studio_pwa_state_v6";
+  const STORAGE_KEY = "lingua_studio_pwa_state_v7";
   const LEGACY_KEYS = [
+    "lingua_studio_pwa_state_v6",
     "lingua_studio_pwa_state_v5",
     "lingua_studio_pwa_state_v4",
     "lingua_studio_pwa_state_v3",
@@ -475,6 +476,8 @@
       exams: {},
       vocabDb: JSON.parse(JSON.stringify(DEFAULT_VOCAB_DB)),
       classes: {},
+      trackTranscripts: {},
+      unitBackVocab: {},
       worksheetResults: {},
       chats: {},
       tracksMeta: {},
@@ -507,6 +510,9 @@
   let tacticsPhotoDataCache = new Map();
   let grammarPhotoDataCache = new Map();
   let worksheetTempDataUrl = "";
+  let backVocabTempDataUrls = [];
+  let tacticsTranscriptLoading = false;
+  let zoomRotationDeg = 0;
   let loopPointA = null;
   let loopPointB = null;
   let tacticsBuildingClass = false;
@@ -664,6 +670,21 @@
     return s.replace(/\n/g, "<br>");
   }
 
+  function renderSmartChatText(text, source, tag) {
+    const lines = String(text || "").split(/\r?\n/);
+    return lines.map(rawLine => {
+      const line = rawLine.trim();
+      if (!line) return "<br>";
+      const enLetters = (line.match(/[A-Za-z]/g) || []).length;
+      const faLetters = (line.match(/[\u0600-\u06FF]/g) || []).length;
+      if (enLetters >= 6 && enLetters > faLetters * 1.5) {
+        const clean = line.replace(/^[*•\-]+\s*/, "");
+        return `<div class="chat-en-line">${buildTappableHtml(clean, source, tag)}</div>`;
+      }
+      return `<div>${renderMd(line)}</div>`;
+    }).join("");
+  }
+
   const toastEl = document.getElementById("toast");
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -703,6 +724,8 @@
       };
       merged.tactics.vocabDb = mergeDefaultVocabDb(merged.tactics.vocabDb);
       if (!merged.tactics.classes) merged.tactics.classes = {};
+      if (!merged.tactics.trackTranscripts) merged.tactics.trackTranscripts = {};
+      if (!merged.tactics.unitBackVocab) merged.tactics.unitBackVocab = {};
       if (!merged.tactics.worksheetResults) merged.tactics.worksheetResults = {};
       if (!Array.isArray(merged.tactics.completedOrder)) merged.tactics.completedOrder = [];
       if (!merged.tactics.photosMeta) merged.tactics.photosMeta = {};
@@ -884,11 +907,22 @@
   // Fullscreen Image Lightbox
   const imageZoomModal = document.getElementById("imageZoomModal");
   const zoomLightboxImg = document.getElementById("zoomLightboxImg");
+  function applyZoomRotation() {
+    zoomLightboxImg.style.transform = zoomRotationDeg ? `rotate(${zoomRotationDeg}deg)` : "";
+    zoomLightboxImg.style.margin = (zoomRotationDeg % 180 !== 0) ? "60px auto" : "0";
+  }
   function openImageZoom(src) {
     if (!src) return;
+    zoomRotationDeg = 0;
+    applyZoomRotation();
     zoomLightboxImg.src = src;
     imageZoomModal.classList.add("open");
   }
+  document.getElementById("rotateZoomImgBtn").onclick = e => {
+    e.stopPropagation();
+    zoomRotationDeg = (zoomRotationDeg + 90) % 360;
+    applyZoomRotation();
+  };
   document.getElementById("closeImageZoomBtn").onclick = () => imageZoomModal.classList.remove("open");
   imageZoomModal.onclick = e => { if (e.target === imageZoomModal) imageZoomModal.classList.remove("open"); };
 
@@ -968,6 +1002,7 @@
   const sheetAlts = document.getElementById("sheetAlts");
   const sheetContext = document.getElementById("sheetContext");
   const sheetContextFa = document.getElementById("sheetContextFa");
+  const sheetEditWord = document.getElementById("sheetEditWord");
   const sheetEditMeaning = document.getElementById("sheetEditMeaning");
   const sheetEditExampleFa = document.getElementById("sheetEditExampleFa");
 
@@ -984,6 +1019,7 @@
     sheetContext.style.display = sheetCurrentContext ? "block" : "none";
     sheetContextFa.style.display = sheetCurrentContext ? "block" : "none";
     sheetContextFa.textContent = sheetCurrentContext ? "در حال ترجمه جمله مثال..." : "";
+    sheetEditWord.value = word;
     sheetEditMeaning.value = "";
     sheetEditExampleFa.value = "";
     wordSheetBackdrop.classList.add("open");
@@ -1011,16 +1047,17 @@
   function closeWordSheet() { wordSheetBackdrop.classList.remove("open"); }
   document.getElementById("closeWordSheetBtn").onclick = closeWordSheet;
   wordSheetBackdrop.onclick = e => { if (e.target === wordSheetBackdrop) closeWordSheet(); };
-  document.getElementById("sheetSpeakBtn").onclick = () => speakEnglish(sheetCurrentWord, 0.88);
+  document.getElementById("sheetSpeakBtn").onclick = () => speakEnglish((sheetEditWord.value || sheetCurrentWord).trim(), 0.88);
 
   document.getElementById("sheetSaveAnkiBtn").onclick = () => {
+    const targetPhrase = (sheetEditWord.value || sheetCurrentWord || "").trim();
     const meaning = (sheetEditMeaning.value || sheetMeaning.textContent || "").trim();
-    if (!sheetCurrentWord || !meaning || meaning.startsWith("در حال") || meaning.startsWith("خطا")) {
+    if (!targetPhrase || !meaning || meaning.startsWith("در حال") || meaning.startsWith("خطا")) {
       showToast("اول معنی فارسی را وارد کن");
       return;
     }
     addCardToAnki({
-      front: sheetCurrentWord,
+      front: targetPhrase,
       back: meaning,
       example: sheetCurrentContext,
       exampleFa: sheetEditExampleFa.value.trim(),
@@ -1032,27 +1069,30 @@
   };
 
   document.getElementById("sheetSavePracticeBtn").onclick = () => {
+    const targetPhrase = (sheetEditWord.value || sheetCurrentWord || "").trim();
     const meaning = (sheetEditMeaning.value || sheetMeaning.textContent || "").trim();
     const sentFa = sheetEditExampleFa.value.trim() || meaning;
-    const sentEn = sheetCurrentContext || `Use "${sheetCurrentWord}" in a sentence.`;
-    if (!sheetCurrentWord || !meaning || meaning.startsWith("در حال")) {
+    const sentEn = sheetCurrentContext || `Use "${targetPhrase}" in a sentence.`;
+    if (!targetPhrase || !meaning || meaning.startsWith("در حال")) {
       showToast("صبر کن ترجمه لود شود");
       return;
     }
+    const uKey = sheetCurrentSource === "tactics" ? getUnitKey() : sheetCurrentSource;
     const added = addPracticeItem({
       deck: "tactics",
       kind: "vocab_sentence",
-      unitKey: sheetCurrentSource,
+      unitKey: uKey,
       unitLabel: sheetCurrentTag,
-      promptFa: `این جمله را (با تمرکز روی کلمه «${sheetCurrentWord}») به فارسی روان ترجمه کن:`,
+      promptFa: `این جمله را (با تمرکز روی «${targetPhrase}») به فارسی روان ترجمه کن:`,
       sentenceEn: sentEn,
-      targetWord: sheetCurrentWord,
+      targetWord: targetPhrase,
       referenceFa: sentFa,
-      tipFa: `معنی «${sheetCurrentWord}»: ${meaning}`
+      tipFa: `معنی «${targetPhrase}»: ${meaning}`
     });
     saveState();
     updateTopBadges();
-    showToast(added ? `🎯 «${sheetCurrentWord}» به تمرین‌های جمله‌ای اضافه شد!` : "این تمرین قبلاً اضافه شده است");
+    renderTacticsHeader();
+    showToast(added ? `🎯 «${targetPhrase}» به تمرین‌های زمان‌دار Tactics اضافه شد!` : "این تمرین قبلاً اضافه شده است");
     closeWordSheet();
   };
 
@@ -1063,7 +1103,7 @@
     const w = tok.dataset.w;
     const src = tok.dataset.src || "news";
     const tag = tok.dataset.tag || "Lingua::General";
-    const container = tok.closest(".lyric-en, .en-p, .script-text, .movie-live-sub, .en-reader-body, .ai-output-box");
+    const container = tok.closest(".tr-line-en, .step-item-line, .grammar-ex-en, .chat-en-line, .lyric-en, .en-p, .script-text, .movie-live-sub, .en-reader-body, .ai-output-box, .chat-msg");
     const fullTxt = container ? container.textContent : "";
     const ctx = extractSentenceAroundWord(fullTxt, w);
     openWordSheet(w, ctx, src, tag);
@@ -1419,7 +1459,11 @@
 
     renderTacticsHeader();
     await loadTacticsUnitMedia();
+    backVocabTempDataUrls = [];
+    document.getElementById("backVocabThumbs").innerHTML = "";
+    document.getElementById("extractBackVocabBtn").style.display = "none";
     renderTacticsClassStage();
+    renderBackVocabSavedResult();
     renderWorksheetSavedResult();
     renderUnitChat();
   }
@@ -1513,6 +1557,15 @@
       c.classList.toggle("active", list[idx]?.id === tr.id);
     });
     if (autoPlay) tacticsAudio.play().catch(() => {});
+    const wrap = document.getElementById("tacTranscriptWrap");
+    const cls = state.tactics.classes[getUnitKey()];
+    if (wrap && cls?.transcriptOpen) {
+      const vol = state.tactics.volume;
+      const uNum = state.tactics.activeUnit;
+      const hasTr = Boolean(state.tactics.trackTranscripts?.[tr.id]);
+      wrap.innerHTML = hasTr ? renderTrackTranscriptHtml(tr.id, `Tactics_${vol.toUpperCase()}_U${uNum}`) : "";
+      if (hasTr) renderTacticsClassStage();
+    }
   }
 
   async function deleteUnitTrack(trackId) {
@@ -1651,7 +1704,7 @@
     tacticsBuildingClass = true;
     const btn = document.getElementById("buildTacticsClassBtn");
     btn.disabled = true;
-    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="tacBuildSt" class="muted-xs" style="color:#c4b5fd;">در حال خواندن تمام صفحات یونیت و چیدن کلاس درس مرحله‌به‌مرحله...</div></div>`;
+    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="tacBuildSt" class="muted-xs" style="color:#c4b5fd;">در حال خواندن تمام صفحات و جدا کردن تک‌تک Taskها و Listeningها همراه با تدریس کامل...</div></div>`;
 
     try {
       const parts = [];
@@ -1674,43 +1727,57 @@
       const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || `Unit ${uNum}`;
 
       parts.push({
-        text: `You are a friendly, expert Persian English teacher creating a step-by-step interactive classroom for "Tactics for Listening (${vol.toUpperCase()} - Unit ${uNum}: ${uTitle})" based STRICTLY on the uploaded book page images above.
+        text: `You are a thorough, friendly Persian English teacher creating a step-by-step interactive classroom for "Tactics for Listening (${vol.toUpperCase()} - Unit ${uNum}: ${uTitle})" from the uploaded book pages (NOTE: some photos may be rotated 90 degrees — read them carefully in their natural upright orientation!).
 
 Uploaded MP3 Audio Tracks for this unit:
 ${trackListStr}
 
-GOAL:
-Break the unit into sequential interactive steps in exact page order!
-- Page 1: e.g., Step 1 "Getting Ready (Task 1 & Task 2)" (needsAudio: false, pageIndex: 0), Step 2 "Listening 1" (needsAudio: true, pageIndex: 0, suggestedTrackIndex: 0, audioTrackHint: exact CD icon like "CD2-2").
-- Continue through Page 2, 3, 4 (Listening 2, Listening 3, Pronunciation, Dictation, etc.).
-- Ignore Vocabulary Worksheet (user solves it with pencil).
+CRITICAL NON-NEGOTIABLE RULES — DO NOT VIOLATE THESE:
+1. **EVERY SINGLE TASK MUST BE ITS OWN SEPARATE STEP! NEVER MERGE Task 1 AND Task 2 INTO ONE STEP!**
+   For example, across a standard 4-page Tactics unit you MUST output separate steps like:
+   - Step 1: "Getting Ready — Task 1" (needsAudio: false)
+   - Step 2: "Getting Ready — Task 2" (needsAudio: false)
+   - Step 3: "Listening 1" (needsAudio: true, CDx-xx)
+   - Step 4: "Listening 2 — Task 1" (needsAudio: true, CDx-xx)
+   - Step 5: "Listening 2 — Task 2" (needsAudio: true, SAME CDx-xx trackIndex!)
+   - Step 6: "Listening 3 — Task 1" (needsAudio: true, CDx-xx)
+   - Step 7: "Listening 3 — Task 2" (needsAudio: true, SAME CDx-xx trackIndex!)
+   - Step 8: "Pronunciation — Task 1 (Pronunciation Help)" (needsAudio: true, CDx-xx)
+   - Step 9: "Pronunciation — Task 2" (needsAudio: true, CDx-xx)
+   - Step 10: "Dictation — Task 1" (needsAudio: true, CDx-xx)
+   (Only skip pair-speaking "Conversation / Over to You" or Vocabulary Worksheet. Include EVERY Task 1 and EVERY Task 2 on all 4 pages!)
 
-FOR EACH STEP return:
-- "title", "pageIndex" (0-based), "needsAudio" (bool), "audioTrackHint" (string), "suggestedTrackIndex" (0-based int or -1)
-- "teachFa": Warm, concise Persian mini-lesson (3-5 bullet lines) teaching key vocabulary/expressions BEFORE attempting this step
-- "instructionsFa": Clear Persian instruction on how to type answers neatly
-- "items": Array of short strings listing visible numbered prompts/items
-- "modelGuide": Short answer key for non-audio steps
+2. **TEACH EVERY SINGLE TASK THOROUGHLY BEFORE THE STUDENT ANSWERS (`teachFa`)!**
+   - For Getting Ready Task 1 & Task 2: thoroughly explain the core concept (e.g., how dates/ordinal numbers/prepositions/expressions work in American English), translate key words, and walk through the solved example (#1).
+   - For EVERY Listening Task 1 and Task 2: explain the key vocabulary in the options/statements BEFORE listening, and tell the student what to listen for.
+   - For Pronunciation: teach the ENTIRE "Pronunciation Help" box on the page with examples!
+   - For Dictation: explain the context and any spelling/number tips.
 
-Also extract "unitKeyVocab": 6-10 important words/expressions across these pages with example sentences and Persian translations.
+3. **MATCH AUDIO TRACKS ACCURATELY (`suggestedTrackIndex`)**:
+   - Read the exact CD track icon printed next to each Listening/Pronunciation/Dictation (e.g. "CD1-24", "CD1-25", "CD1-26", "CD1-27", "CD1-28", "CD1-29") and match it to the best 0-based index from the uploaded MP3 list. When Task 1 and Task 2 use the same audio track (e.g., "Listen again"), give BOTH steps the same `suggestedTrackIndex`.
+
+4. **LIST ALL NUMBERED ITEMS OF THAT SPECIFIC TASK ONLY (`items`)**:
+   - Do NOT mix Task 2 items into Task 1! Each step's `items` array must contain ONLY that single task's numbered questions/options.
+
+Also extract "unitKeyVocab": 8-12 key words/phrases seen across these pages with example sentences & Persian translations.
 
 Return ONLY valid JSON:
 {
   "steps": [
     {
-      "title": "Getting Ready — Task 1 & 2",
+      "title": "Getting Ready — Task 1",
       "pageIndex": 0,
       "needsAudio": false,
       "audioTrackHint": "",
       "suggestedTrackIndex": -1,
-      "teachFa": "...",
-      "instructionsFa": "...",
-      "items": ["..."],
-      "modelGuide": "..."
+      "teachFa": "تدریس کامل فارسی این بخش همراه با مثال و نکات کلیدی...",
+      "instructionsFa": "دستورالعمل واضح برای تایپ جواب‌های همین یک Task (مثلاً: 2. e, 3. a, ...)",
+      "items": ["1. 3/2/10 -> c (مثال)", "2. 6/11/99 -> ?", "3. 11/1/03 -> ?"],
+      "modelGuide": "کلید دقیق جواب همین یک Task"
     }
   ],
   "unitKeyVocab": [
-    { "word": "on top of", "sentenceEn": "The plant is on top of the bookcase.", "translationFa": "گلدان بالای قفسه کتاب است." }
+    { "word": "dental appointment", "sentenceEn": "I have a dental appointment on August 3rd.", "translationFa": "من سوم آگوست وقت دندانپزشکی دارم." }
   ]
 }`
       });
@@ -1738,7 +1805,7 @@ Return ONLY valid JSON:
       saveState();
       bumpStreak();
       renderTacticsClassStage();
-      showToast(`✅ کلاس درس با ${steps.length} مرحله تعاملی آماده شد!`);
+      showToast(`✅ کلاس درس با ${steps.length} مرحله جداگانه (تمام Taskها و Listeningها) آماده شد!`);
     } catch (err) {
       stage.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا در ساخت کلاس: ${escapeHtml(err.message)}</div>`;
       showToast(`❌ ${err.message}`);
@@ -1749,9 +1816,138 @@ Return ONLY valid JSON:
   }
   document.getElementById("buildTacticsClassBtn").onclick = buildTacticsInteractiveClass;
 
+  function renderTrackTranscriptHtml(trackId, uTag) {
+    const trData = trackId ? state.tactics.trackTranscripts?.[trackId] : null;
+    if (!trData) return "";
+    const segs = Array.isArray(trData.segments) ? trData.segments : [];
+    const exprs = Array.isArray(trData.expressions) ? trData.expressions : [];
+
+    let html = `<div class="transcript-panel" id="tacTranscriptPanel">`;
+    html += `<div class="row-between wrap gap-6">
+      <span style="font-size:12px; font-weight:800; color:#67e8f9;">📜 متن کامل دوزبانه این صوت</span>
+      <span class="muted-xs">💡 روی هر کلمه انگلیسی بزن ← افزودن به تمرین زمان‌دار</span>
+    </div>`;
+
+    segs.forEach((seg, si) => {
+      if (seg.title) html += `<div class="tr-seg-title">${escapeHtml(seg.title)}</div>`;
+      (seg.lines || []).forEach((ln, li) => {
+        const enTxt = String(ln.en || "").trim();
+        const faTxt = String(ln.fa || "").trim();
+        if (!enTxt) return;
+        html += `<div class="tr-line-card">
+          <div class="tr-line-en-row">
+            <div class="tr-line-en">${ln.speaker ? `<span class="tr-speaker">${escapeHtml(ln.speaker)}:</span>` : ""}${buildTappableHtml(enTxt, "tactics", uTag)}</div>
+            <div class="tr-line-actions">
+              <button class="mini-btn tr-speak-btn" data-en="${escapeHtml(enTxt)}" title="تلفظ خط">🔊</button>
+              <button class="mini-btn tr-dict-btn" data-en="${escapeHtml(enTxt)}" data-fa="${escapeHtml(faTxt)}" title="افزودن این جمله به دیکته زمان‌دار">🎙 +دیکته</button>
+            </div>
+          </div>
+          ${faTxt ? `<div class="tr-line-fa">${escapeHtml(faTxt)}</div>` : ""}
+        </div>`;
+      });
+    });
+
+    if (exprs.length) {
+      html += `<div class="tr-expr-strip">
+        <div class="muted-xs" style="color:#ddd6fe; font-weight:700;">✨ اصطلاحات و عبارات کلیدی همین صوت (یک لمس ← تمرین زمان‌دار):</div>`;
+      exprs.forEach((ex, ei) => {
+        html += `<div class="tr-expr-row">
+          <div class="tr-expr-info">
+            <div class="tr-expr-en">${escapeHtml(ex.phrase || "")}</div>
+            <div class="tr-expr-fa">${escapeHtml(ex.meaningFa || "")}</div>
+            ${ex.sentenceEn ? `<div class="muted-xs" style="direction:ltr; text-align:left; font-size:11px;">${escapeHtml(ex.sentenceEn)}</div>` : ""}
+          </div>
+          <button class="btn sm purple tr-add-expr-btn" data-ei="${ei}">🎯 +تمرین</button>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  async function fetchTrackBilingualTranscript(forceRefresh = false) {
+    if (tacticsTranscriptLoading) return;
+    if (!activeTrackId || !activeTrackBlob) {
+      showToast("اول یک فایل صوتی MP3 برای این بخش انتخاب کن");
+      return;
+    }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    if (!forceRefresh && state.tactics.trackTranscripts?.[activeTrackId]) {
+      renderTacticsClassStage();
+      return;
+    }
+
+    const wrap = document.getElementById("tacTranscriptWrap");
+    tacticsTranscriptLoading = true;
+    if (wrap) {
+      wrap.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="trLoadSt" class="muted-xs" style="color:#67e8f9;">در حال گوش دادن به کل فایل صوتی و ساخت متن کامل دوزبانه + استخراج اصطلاحات...</div></div>`;
+    }
+
+    try {
+      const b64 = await blobToBase64(activeTrackBlob);
+      const vol = state.tactics.volume;
+      const uNum = state.tactics.activeUnit;
+      const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || "";
+
+      const parts = [
+        { inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } },
+        {
+          text: `Listen carefully to the ENTIRE attached audio track from "Tactics for Listening (${vol.toUpperCase()} Unit ${uNum}: ${uTitle})".
+
+1. Transcribe EVERY single spoken conversation / item accurately line by line, with a natural, fluent Persian translation for each line.
+2. Extract 5 to 8 useful multi-word expressions, idioms, phrasal verbs, or key vocabulary heard in this audio track (each with meaningFa, the exact sentenceEn where it appears, and translationFa).
+
+Return ONLY valid JSON:
+{
+  "segments": [
+    {
+      "title": "Conversation 1",
+      "lines": [
+        { "speaker": "A", "en": "Is your birthday this month or next month, Luke?", "fa": "لوک، تولدت این ماهه یا ماه بعد؟" }
+      ]
+    }
+  ],
+  "expressions": [
+    {
+      "phrase": "have a barbecue",
+      "meaningFa": "مهمونی باربیکیو / کباب‌پزون گرفتن",
+      "sentenceEn": "I'm planning to have a barbecue.",
+      "translationFa": "قصد دارم یه مهمونی باربیکیو بگیرم."
+    }
+  ]
+}`
+        }
+      ];
+
+      const { text } = await callGeminiSmart({
+        parts,
+        jsonMode: true,
+        temperature: 0.15,
+        maxOutputTokens: 16384,
+        onStatus: s => { const el = document.getElementById("trLoadSt"); if (el) el.textContent = s; }
+      });
+
+      const parsed = parseJsonFlexible(text);
+      if (!parsed.segments?.length) throw new Error("متن صوت استخراج نشد — دوباره تلاش کن");
+      state.tactics.trackTranscripts[activeTrackId] = parsed;
+      saveState();
+      showToast("✅ متن دوزبانه کامل آماده شد — روی هر کلمه بزن تا به تمرین زمان‌دار برود!");
+    } catch (err) {
+      if (wrap) wrap.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا در استخراج متن صوت: ${escapeHtml(err.message)}</div>`;
+      showToast(`❌ ${err.message}`);
+    } finally {
+      tacticsTranscriptLoading = false;
+      renderTacticsClassStage();
+    }
+  }
+
   function renderTacticsClassStage() {
     const stage = document.getElementById("tacticsClassStage");
     const key = getUnitKey();
+    const vol = state.tactics.volume;
+    const uNum = state.tactics.activeUnit;
+    const uTag = `Tactics_${vol.toUpperCase()}_U${uNum}`;
     const cls = state.tactics.classes[key];
     const photos = state.tactics.photosMeta[key] || [];
     const tracks = state.tactics.tracksMeta[key] || [];
@@ -1759,7 +1955,7 @@ Return ONLY valid JSON:
     if (!cls || !cls.steps?.length) {
       stage.innerHTML = `
         <div class="muted-xs" style="text-align:center; padding:8px; line-height:1.8;">
-          عکس ۴ صفحه این یونیت + فایل‌های صوتی MP3 را بالا انتخاب کن و دکمه <b>«🚀 ساخت کلاس درس تعاملی»</b> را بزن تا استاد بخش‌به‌بخش (اول Getting Ready ← بعد Listening 1 و ۲ و ۳) با تو جلو برود.
+          عکس ۴ صفحه این یونیت + فایل‌های صوتی MP3 را بالا انتخاب کن و دکمه <b>«🚀 ساخت کلاس درس تعاملی»</b> را بزن تا استاد تمام Taskها و Listeningها را دونه به دونه تدریس و تصحیح کند.
         </div>`;
       return;
     }
@@ -1786,14 +1982,29 @@ Return ONLY valid JSON:
     const stepperHtml = cls.steps.map((st, i) => {
       const done = Boolean(cls.passedSteps?.[i]);
       return `<button class="step-pill ${i === idx ? "active" : ""} ${done ? "done" : ""}" data-sidx="${i}">
-        ${done ? "✅" : (st.needsAudio ? "🎧" : "📖")} ${i + 1}. ${escapeHtml((st.title || "").slice(0, 18))}
+        ${done ? "✅" : (st.needsAudio ? "🎧" : "📖")} ${i + 1}. ${escapeHtml((st.title || "").slice(0, 20))}
       </button>`;
     }).join("");
 
     const itemsHtml = Array.isArray(step.items) && step.items.length
       ? `<div class="step-items-box">
-          <div class="muted-xs" style="color:#93c5fd; font-weight:700;">موارد این بخش:</div>
-          ${step.items.map(it => `<div class="step-item-line">${escapeHtml(it)}</div>`).join("")}
+          <div class="muted-xs" style="color:#93c5fd; font-weight:700;">موارد این بخش (لمس هر کلمه انگلیسی ← معنی و تمرین):</div>
+          ${step.items.map(it => `<div class="step-item-line">${buildTappableHtml(it, "tactics", uTag)}</div>`).join("")}
+        </div>`
+      : "";
+
+    const hasTranscript = Boolean(activeTrackId && state.tactics.trackTranscripts?.[activeTrackId]);
+    const transcriptControlsHtml = (step.needsAudio || tracks.length)
+      ? `<div class="stack-list" style="gap:6px;">
+          <div class="row gap-6 wrap">
+            <button class="btn sm cyan" id="tacShowTranscriptBtn" style="flex:1; justify-content:center;">
+              ${hasTranscript ? "📜 نمایش / مخفی متن دوزبانه این صوت" : "📜 استخراج متن کامل دوزبانه این صوت (لمس کلمه ← تمرین)"}
+            </button>
+            ${hasTranscript ? `<button class="mini-btn" id="tacRegenTranscriptBtn" title="استخراج مجدد متن">🔄</button>` : ""}
+          </div>
+          <div id="tacTranscriptWrap" style="display:${cls.transcriptOpen && hasTranscript ? "block" : "none"};">
+            ${hasTranscript ? renderTrackTranscriptHtml(activeTrackId, uTag) : ""}
+          </div>
         </div>`
       : "";
 
@@ -1802,31 +2013,31 @@ Return ONLY valid JSON:
       <div class="class-step-card">
         <div class="row-between wrap gap-6">
           <strong style="font-size:14.5px; color:#f8fafc;">مرحله ${idx + 1} از ${cls.steps.length}: ${escapeHtml(step.title)}</strong>
-          ${step.needsAudio ? `<span class="tag-pill">🎧 لیسنینگ ${escapeHtml(step.audioTrackHint || "")}</span>` : `<span class="tag-pill purple-tag">📖 تمرین صفحه</span>`}
+          ${step.needsAudio ? `<span class="tag-pill">🎧 لیسنینگ ${escapeHtml(step.audioTrackHint || "")}</span>` : `<span class="tag-pill purple-tag">📖 Task تمرینی</span>`}
         </div>
 
         ${pageDataUrl ? `
           <div class="step-page-viewer" id="tacStepPageViewer">
             <img src="${pageDataUrl}" alt="صفحه ${pIdx + 1}" />
-            <span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی صفحه ${pIdx + 1}</span>
+            <span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی و چرخش صفحه ${pIdx + 1}</span>
           </div>` : ""}
 
         ${step.teachFa ? `
           <div class="teacher-teach-box">
-            <h4>👨‍🏫 تدریس و نکات قبل از حل:</h4>
+            <h4>👨‍🏫 تدریس کامل و نکات این بخش:</h4>
             <div>${renderMd(step.teachFa)}</div>
           </div>` : ""}
 
         ${step.needsAudio ? `
           <div class="muted-xs" style="background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.35); padding:8px 10px; border-radius:9px; color:#a5f3fc;">
-            🎧 <b>فایل صوتی این بخش (${escapeHtml(step.audioTrackHint || "پلیر پایین")})</b> را از پلیر پایین گوش بده و جواب‌ها را اینجا تایپ کن. موقع بررسی، استاد خودش فایل صوتی انتخاب‌شده را هم گوش می‌دهد و دقیق تصحیح می‌کند!
+            🎧 <b>فایل صوتی این بخش (${escapeHtml(step.audioTrackHint || "پلیر پایین")})</b> را گوش بده و فقط جواب‌های <b>همین بخش</b> را تایپ کن. هر وقت خواستی متن کامل دوزبانه را ببین و روی کلماتش بزن تا وارد تمرین‌های زمان‌دارت شوند!
           </div>` : ""}
 
         ${itemsHtml}
 
         <div class="setting-col" style="gap:5px;">
-          <label class="muted-xs" style="color:#fde68a; font-weight:700;">✍️ ${escapeHtml(step.instructionsFa || "جواب‌های این بخش را با شماره تایپ کن:")}</label>
-          <textarea id="tacStepAnswerInput" class="class-answer-input" placeholder="مثال:&#10;1. b&#10;2. a&#10;3. b&#10;4. a">${escapeHtml(savedAns)}</textarea>
+          <label class="muted-xs" style="color:#fde68a; font-weight:700;">✍️ ${escapeHtml(step.instructionsFa || "جواب‌های همین بخش را با شماره تایپ کن:")}</label>
+          <textarea id="tacStepAnswerInput" class="class-answer-input" placeholder="مثال:&#10;1. ...&#10;2. ...&#10;3. ...">${escapeHtml(savedAns)}</textarea>
         </div>
 
         <div class="row-between wrap gap-8">
@@ -1842,6 +2053,8 @@ Return ONLY valid JSON:
             <div>${renderMd(fb.feedbackFa || "")}</div>
             ${fb.listeningTipFa ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.2); font-size:12.5px;">👂 <b>نکته شنیداری:</b> ${renderMd(fb.listeningTipFa)}</div>` : ""}
           </div>` : ""}
+
+        ${transcriptControlsHtml}
       </div>`;
 
     stage.querySelectorAll("#tacStepper .step-pill").forEach(btn => {
@@ -1859,6 +2072,79 @@ Return ONLY valid JSON:
 
     const finBtn = document.getElementById("tacFinishUnitBtn");
     if (finBtn) finBtn.onclick = () => { markTacticsUnitDone(key, true); generateTacticsSpacedPractice(); };
+
+    // Wire Transcript button & inside buttons
+    const trBtn = document.getElementById("tacShowTranscriptBtn");
+    if (trBtn) {
+      trBtn.onclick = () => {
+        const wrap = document.getElementById("tacTranscriptWrap");
+        if (activeTrackId && state.tactics.trackTranscripts?.[activeTrackId]) {
+          cls.transcriptOpen = !cls.transcriptOpen;
+          if (wrap) wrap.style.display = cls.transcriptOpen ? "block" : "none";
+          saveState();
+        } else {
+          cls.transcriptOpen = true;
+          if (wrap) wrap.style.display = "block";
+          fetchTrackBilingualTranscript(false);
+        }
+      };
+    }
+    const regenTr = document.getElementById("tacRegenTranscriptBtn");
+    if (regenTr) {
+      regenTr.onclick = () => {
+        cls.transcriptOpen = true;
+        const wrap = document.getElementById("tacTranscriptWrap");
+        if (wrap) wrap.style.display = "block";
+        fetchTrackBilingualTranscript(true);
+      };
+    }
+
+    stage.querySelectorAll(".tr-speak-btn").forEach(b => {
+      b.onclick = () => speakEnglish(b.dataset.en || "", 0.9);
+    });
+    stage.querySelectorAll(".tr-dict-btn").forEach(b => {
+      b.onclick = () => {
+        const en = b.dataset.en || "";
+        const fa = b.dataset.fa || "";
+        const added = addPracticeItem({
+          deck: "tactics",
+          kind: "dictation",
+          unitKey: key,
+          unitLabel: uTag,
+          promptFa: "به صوت گوش بده و دقیقاً جمله‌ای که می‌شنوی را به انگلیسی تایپ کن:",
+          sentenceEn: en,
+          referenceEn: en,
+          referenceFa: fa,
+          tipFa: "استخراج‌شده از متن صوت کتاب"
+        });
+        saveState();
+        updateTopBadges();
+        renderTacticsHeader();
+        showToast(added ? "🎙 این جمله به صف دیکته زمان‌دار اضافه شد!" : "این جمله قبلاً اضافه شده است");
+      };
+    });
+    stage.querySelectorAll(".tr-add-expr-btn").forEach(b => {
+      b.onclick = () => {
+        const trData = state.tactics.trackTranscripts?.[activeTrackId];
+        const ex = trData?.expressions?.[Number(b.dataset.ei)];
+        if (!ex) return;
+        const added = addPracticeItem({
+          deck: "tactics",
+          kind: "vocab_sentence",
+          unitKey: key,
+          unitLabel: uTag,
+          promptFa: `این جمله را (با تمرکز روی اصطلاح «${ex.phrase}») به فارسی روان ترجمه کن:`,
+          sentenceEn: ex.sentenceEn || ex.phrase,
+          targetWord: ex.phrase,
+          referenceFa: ex.translationFa || ex.meaningFa,
+          tipFa: `معنی «${ex.phrase}»: ${ex.meaningFa}`
+        });
+        saveState();
+        updateTopBadges();
+        renderTacticsHeader();
+        showToast(added ? `🎯 اصطلاح «${ex.phrase}» به تمرین زمان‌دار اضافه شد!` : "قبلاً اضافه شده است");
+      };
+    });
   }
 
   async function evaluateTacticsStep(stepIdx, rawAnswer) {
@@ -1902,7 +2188,7 @@ ${answer}
 """
 
 INSTRUCTIONS:
-1. Check EVERY numbered answer carefully using the attached book page image${step.needsAudio ? " AND the attached MP3 audio track" : ""}.
+1. Grade ONLY the items belonging to THIS specific section ("${step.title}") — do NOT ask for or penalize missing answers from any other Task! Check EVERY numbered answer carefully using the attached book page image${step.needsAudio ? " AND the attached MP3 audio track" : ""}.
 2. Grade warmly in Persian: show ✅ for correct items and ❌ with the right answer & short reason for wrong items.
 3. Set "passed": true if at least 75% of answers are right.
 4. If audio is attached, include 1-2 short sentences in "listeningTipFa" pointing out fast speech/contractions/key words.
@@ -2046,6 +2332,167 @@ Return ONLY valid JSON:
     }
   }
   document.getElementById("genTacticsPracticeBtn").onclick = generateTacticsSpacedPractice;
+
+  // ====== Back-of-Book Unit Vocabulary Photo -> Spaced Practice Deck ======
+  document.getElementById("uploadBackVocabBtn").onclick = () => document.getElementById("backVocabPhotoInput").click();
+  document.getElementById("backVocabPhotoInput").onchange = async e => {
+    const files = Array.from(e.target.files || []).sort((a, b) => naturalSort(a.name, b.name));
+    e.target.value = "";
+    if (!files.length) return;
+    backVocabTempDataUrls = [];
+    const strip = document.getElementById("backVocabThumbs");
+    strip.innerHTML = "";
+    for (let i = 0; i < files.length; i++) {
+      try {
+        const dUrl = await compressImageFile(files[i], 1400);
+        backVocabTempDataUrls.push(dUrl);
+        const div = document.createElement("div");
+        div.className = "photo-thumb-item";
+        div.innerHTML = `<img src="${dUrl}" alt="لغات ${i + 1}" /><span class="photo-thumb-lbl">عکس ${i + 1}</span>`;
+        div.onclick = () => openImageZoom(dUrl);
+        strip.appendChild(div);
+      } catch (_) {}
+    }
+    document.getElementById("extractBackVocabBtn").style.display = backVocabTempDataUrls.length ? "inline-flex" : "none";
+    showToast(`📷 ${backVocabTempDataUrls.length} عکس آماده است — حالا دکمه استخراج کلمات را بزن!`);
+  };
+
+  function renderBackVocabSavedResult() {
+    const box = document.getElementById("backVocabResultBox");
+    const list = state.tactics.unitBackVocab?.[getUnitKey()] || [];
+    if (!list.length) { box.innerHTML = ""; return; }
+    const uTag = `Tactics_${state.tactics.volume.toUpperCase()}_U${state.tactics.activeUnit}`;
+    box.innerHTML = `
+      <div class="row-between wrap gap-6" style="margin-bottom:6px;">
+        <span style="font-size:12.5px; font-weight:700; color:#6ee7b7;">✅ ${list.length} لغت/اصطلاح از پشت کتاب استخراج و وارد تمرین‌های زمان‌دار شدند:</span>
+        <button class="mini-btn" id="reAddBackVocabBtn">➕ افزودن مجدد همه به تمرین</button>
+      </div>
+      <div class="stack-list" style="gap:6px;">
+        ${list.map((v, i) => `
+          <div class="bv-item">
+            <div class="bv-head">
+              <span class="bv-word">${escapeHtml(v.word || "")}</span>
+              <div class="row gap-6">
+                <button class="mini-btn bv-speak-btn" data-w="${escapeHtml(v.word || "")}">🔊 کلمه</button>
+                <button class="mini-btn bv-speak-sent-btn" data-s="${escapeHtml(v.sentenceEn || "")}">🔊 جمله</button>
+              </div>
+            </div>
+            <div style="font-size:12.5px; color:#93c5fd;">${escapeHtml(v.meaningFa || "")}</div>
+            <div class="bv-sent">${buildTappableHtml(v.sentenceEn || "", "tactics", uTag)}</div>
+            <div class="bv-fa">${escapeHtml(v.referenceFa || "")}</div>
+          </div>`).join("")}
+      </div>`;
+    box.querySelectorAll(".bv-speak-btn").forEach(b => { b.onclick = () => speakEnglish(b.dataset.w, 0.85); });
+    box.querySelectorAll(".bv-speak-sent-btn").forEach(b => { b.onclick = () => speakEnglish(b.dataset.s, 0.9); });
+    const reBtn = document.getElementById("reAddBackVocabBtn");
+    if (reBtn) {
+      reBtn.onclick = () => {
+        const key = getUnitKey();
+        const uLabel = `Tactics ${state.tactics.volume.toUpperCase()} U${state.tactics.activeUnit} (پشت کتاب)`;
+        let n = 0;
+        for (const v of list) {
+          if (addPracticeItem({
+            deck: "tactics",
+            kind: "vocab_sentence",
+            unitKey: key,
+            unitLabel: uLabel,
+            promptFa: `این جمله را (با تمرکز روی «${v.word}») به فارسی روان ترجمه کن:`,
+            sentenceEn: v.sentenceEn,
+            targetWord: v.word,
+            referenceFa: v.referenceFa,
+            tipFa: `معنی «${v.word}»: ${v.meaningFa}`
+          })) n++;
+        }
+        saveState();
+        updateTopBadges();
+        renderTacticsHeader();
+        showToast(n ? `🎯 ${n} تمرین اضافه شد!` : "همه این کلمات قبلاً در صف تمرین هستند");
+      };
+    }
+  }
+
+  document.getElementById("extractBackVocabBtn").onclick = async () => {
+    if (!backVocabTempDataUrls.length) { showToast("اول عکس لیست کلمات پشت کتاب را انتخاب کن"); return; }
+    if (!getGeminiKeyList().length) { showToast("کلید API را در تنظیمات ⚙️ وارد کن"); openSettingsModal(); return; }
+    const key = getUnitKey();
+    const vol = state.tactics.volume;
+    const uNum = state.tactics.activeUnit;
+    const uTitle = TACTICS_SYLLABUS[vol]?.[uNum - 1] || `Unit ${uNum}`;
+    const uLabel = `Tactics ${vol.toUpperCase()} U${uNum} (پشت کتاب)`;
+
+    const btn = document.getElementById("extractBackVocabBtn");
+    const box = document.getElementById("backVocabResultBox");
+    btn.disabled = true;
+    box.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="bvLoadSt" class="muted-xs" style="color:#ddd6fe;">در حال خواندن تک‌تک کلمات Unit ${uNum} از عکس پشت کتاب و ساخت جملات تمرینی...</div></div>`;
+
+    try {
+      const parts = backVocabTempDataUrls.map(d => dataUrlToInlinePart(d)).filter(Boolean);
+      parts.push({
+        text: `Look at the attached photo(s) of the Vocabulary List / Index from the back of "Tactics for Listening (${vol.toUpperCase()})".
+NOTE: The photo may contain multiple units — extract EVERY SINGLE word and expression listed specifically under **Unit ${uNum} (${uTitle})**! (If the photo shows only a single list without unit numbers, extract EVERY word/phrase visible in the photo.)
+
+DO NOT SKIP ANY WORD OR PHRASE FROM UNIT ${uNum}!
+For EACH word/phrase, generate:
+- "word": exact English word or phrase from the list
+- "meaningFa": concise, accurate Persian meaning
+- "sentenceEn": a natural, practical everyday English sentence (7-14 words, level ${state.settings.level || "A2"}) that clearly uses that exact word/phrase
+- "referenceFa": natural, fluent Persian translation of "sentenceEn"
+
+Return ONLY valid JSON:
+{
+  "words": [
+    {
+      "word": "birthday",
+      "meaningFa": "تولد",
+      "sentenceEn": "My sister's birthday is on June eleventh.",
+      "referenceFa": "تولد خواهرم یازدهم ژوئن است."
+    }
+  ]
+}`
+      });
+
+      const { text } = await callGeminiSmart({
+        parts,
+        jsonMode: true,
+        temperature: 0.2,
+        maxOutputTokens: 16384,
+        onStatus: s => { const el = document.getElementById("bvLoadSt"); if (el) el.textContent = s; }
+      });
+
+      const parsed = parseJsonFlexible(text);
+      const words = Array.isArray(parsed.words) ? parsed.words : (Array.isArray(parsed.items) ? parsed.items : []);
+      if (!words.length) throw new Error("کلمه‌ای برای این یونیت در عکس پیدا نشد — مطمئن شو شماره یونیت درست انتخاب شده");
+
+      state.tactics.unitBackVocab[key] = words;
+      let added = 0;
+      for (const v of words) {
+        if (!v.word || !v.sentenceEn) continue;
+        if (addPracticeItem({
+          deck: "tactics",
+          kind: "vocab_sentence",
+          unitKey: key,
+          unitLabel: uLabel,
+          promptFa: `این جمله را (با تمرکز روی «${v.word}») به فارسی روان ترجمه کن:`,
+          sentenceEn: v.sentenceEn,
+          targetWord: v.word,
+          referenceFa: v.referenceFa || v.meaningFa || "",
+          tipFa: `معنی «${v.word}»: ${v.meaningFa || ""}`
+        })) added++;
+      }
+
+      saveState();
+      bumpStreak();
+      updateTopBadges();
+      renderTacticsHeader();
+      renderBackVocabSavedResult();
+      showToast(`✅ ${words.length} لغت پشت کتاب استخراج و ${added} تمرین زمان‌دار ساخته شد!`);
+    } catch (err) {
+      box.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
+      showToast(`❌ ${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  };
 
   // Pencil-Solved Vocabulary Worksheet Checker
   document.getElementById("uploadWorksheetBtn").onclick = () => document.getElementById("worksheetPhotoInput").click();
@@ -2278,7 +2725,8 @@ Return ONLY valid JSON:
       feed.innerHTML = `<div class="chat-msg assistant">سلام! استاد خصوصی این یونیت Tactics هستم. هر جمله‌ای توی صوت نامفهوم بود یا سوالی از صفحه کتاب داشتی همین‌جا بپرس.</div>`;
       return;
     }
-    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderMd(m.text)}</div>`).join("");
+    const uTag = `Tactics_${state.tactics.volume.toUpperCase()}_U${state.tactics.activeUnit}`;
+    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderSmartChatText(m.text, "tactics", uTag)}</div>`).join("");
     feed.scrollTop = feed.scrollHeight;
   }
 
@@ -2498,7 +2946,7 @@ Reply concisely in warm Persian, keeping English words/transcript snippets in En
     grammarBuildingClass = true;
     const btn = document.getElementById("buildGrammarClassBtn");
     btn.disabled = true;
-    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="graBuildSt" class="muted-xs" style="color:#ddd6fe;">در حال خواندن ۲ صفحه یونیت ${uNum} (${escapeHtml(uTitle)}) و آماده‌سازی تدریس + تمرین‌های تعاملی...</div></div>`;
+    stage.innerHTML = `<div class="ai-section-card" style="text-align:center;"><div class="spinner" style="margin:6px auto;"></div><div id="graBuildSt" class="muted-xs" style="color:#ddd6fe;">در حال خواندن کامل کل صفحه درس یونیت ${uNum} (تمام بخش‌ها، جدول‌ها و نکات) + تمام Exercises...</div></div>`;
 
     try {
       const parts = [];
@@ -2513,32 +2961,55 @@ Reply concisely in warm Persian, keeping English words/transcript snippets in En
       }
 
       parts.push({
-        text: `You are an expert, warm Persian English grammar teacher teaching "Basic Grammar in Use — Unit ${uNum}: ${uTitle}".
-${photos.length ? "Read BOTH the lesson explanation page (Sections A, B, C...) AND the Exercises page (" + uNum + ".1, " + uNum + ".2, ...) from the attached screenshots." : "No screenshot attached, so teach Unit " + uNum + " (" + uTitle + ") thoroughly and create 4 standard Murphy-style interactive exercise blocks."}
+        text: `You are an expert, thorough Persian English grammar teacher teaching "Basic Grammar in Use — Unit ${uNum}: ${uTitle}".
+${photos.length ? "Carefully read BOTH the ENTIRE left-hand lesson explanation page (ALL sections A, B, C, D..., EVERY table, EVERY speech bubble, EVERY 'We say...' / 'Compare' / 'Note' box, and ALL example sentences) AND EVERY exercise on the right-hand Exercises page (" + uNum + ".1, " + uNum + ".2, ...)." : "No screenshot attached, so teach Unit " + uNum + " (" + uTitle + ") completely like Murphy's full lesson page and create 5 thorough interactive exercises."}
 
-BUILD TWO PARTS:
-1) "lessonSections": Break down each teaching section (A, B, C...) in clear Persian with rules, tables/short forms, 2-3 English examples with Persian translations, and a "persianTrapFa".
-2) "exercises": Extract EVERY exercise section from the Exercises page in order (e.g., "${uNum}.1", "${uNum}.2", "${uNum}.3"...). Include "code", "title", "pageIndex", "needsImage", "instructionsFa", "items" (array of every numbered prompt), and "answerKey".
+CRITICAL REQUIREMENTS:
+1. **TEACH 100% OF THE ENTIRE LESSON PAGE (`lessonSections`) — DO NOT SUMMARIZE OR SKIP ANYTHING!**
+   - Cover EVERY lettered section on the lesson page (Section A, Section B, Section C, Section D, etc.).
+   - If a section has a grammar table (Affirmative / Negative / Short forms / Questions / Spelling / Word Order), include it inside "tables" with exact headers & rows!
+   - Include ALL key example sentences and dialogue speech bubbles from that section in "examples" with natural Persian translations.
+   - Include EVERY special note or rule printed on the page (like "We say it's hot/warm/cold...", "that's = that is / there's = there is / here's = here is", exceptions, etc.) in "specialNotesFa".
+   - Add a clear "persianTrapFa" for each section explaining the mistake Persian speakers typically make.
+
+2. **EXTRACT EVERY SINGLE EXERCISE AS ITS OWN SEPARATE STEP (`exercises`)!**
+   - Extract ${uNum}.1, ${uNum}.2, ${uNum}.3, ${uNum}.4, ${uNum}.5, ${uNum}.6 (every exercise printed on the page) in order. NEVER skip or merge two exercises!
 
 Return ONLY valid JSON:
 {
+  "lessonOverviewFa": "یک خلاصه ۲ خطی از هدف کل این یونیت به فارسی",
   "lessonSections": [
     {
-      "heading": "بخش A — کاربرد و مثال‌ها",
-      "explainFa": "...",
-      "examples": [{ "en": "...", "fa": "..." }],
-      "persianTrapFa": "..."
+      "heading": "بخش A — معرفی و کاربرد اصلی",
+      "explainFa": "توضیح کامل، روان و جامع تمام نکات این بخش به فارسی...",
+      "tables": [
+        {
+          "title": "جدول Affirmative & Negative (شکل کامل و کوتاه)",
+          "headers": ["Subject", "Affirmative (Short)", "Negative (Short)"],
+          "rows": [
+            ["I", "am (I'm)", "am not (I'm not)"],
+            ["he / she / it", "is (he's)", "is not (he's not / he isn't)"]
+          ]
+        }
+      ],
+      "examples": [
+        { "en": "I'm tired, but I'm not hungry.", "fa": "خسته‌ام، ولی گرسنه نیستم." }
+      ],
+      "specialNotesFa": [
+        "برای آب‌وهوا، دما و تاریکی همیشه از It is استفاده می‌کنیم (مثلاً It's sunny today)."
+      ],
+      "persianTrapFa": "اشتباه رایج فارسی‌زبان‌ها..."
     }
   ],
   "exercises": [
     {
       "code": "${uNum}.1",
-      "title": "...",
+      "title": "${uNum}.1 Write the short form...",
       "pageIndex": 1,
       "needsImage": false,
-      "instructionsFa": "...",
-      "items": ["1. ... (مثال)", "2. ..."],
-      "answerKey": "..."
+      "instructionsFa": "جواب ۲ تا ۶ را با شماره تایپ کن...",
+      "items": ["1. she is -> she's (مثال)", "2. they are -> ..."],
+      "answerKey": "2. they're, ..."
     }
   ]
 }`
@@ -2558,6 +3029,7 @@ Return ONLY valid JSON:
       if (!lessonSections.length && !exercises.length) throw new Error("محتوای درس استخراج نشد — دوباره تلاش کن");
 
       state.grammar.classes[k] = {
+        lessonOverviewFa: String(parsed.lessonOverviewFa || ""),
         lessonSections,
         exercises,
         stepIdx: 0,
@@ -2569,7 +3041,7 @@ Return ONLY valid JSON:
       saveState();
       bumpStreak();
       renderGrammarClassStage();
-      showToast(`✅ تدریس + ${exercises.length} بخش تمرینی یونیت ${uNum} آماده شد!`);
+      showToast(`✅ تدریس کامل کل صفحه (${lessonSections.length} بخش) + ${exercises.length} تمرین آماده شد!`);
     } catch (err) {
       stage.innerHTML = `<div class="ai-section-card" style="color:#fca5a5;">❌ خطا: ${escapeHtml(err.message)}</div>`;
       showToast(`❌ ${err.message}`);
@@ -2604,30 +3076,53 @@ Return ONLY valid JSON:
 
     if (idx === 0) {
       const p0Url = photos[0] ? grammarPhotoDataCache.get(photos[0].id) : "";
-      const secsHtml = (cls.lessonSections || []).map(sec => `
+      const gTag = `Grammar_U${k}`;
+      const secsHtml = (cls.lessonSections || []).map(sec => {
+        const tablesHtml = (Array.isArray(sec.tables) ? sec.tables : []).map(tb => `
+          <div style="margin-top:4px;">
+            ${tb.title ? `<div class="muted-xs" style="color:#c4b5fd; font-weight:700; margin-bottom:4px;">📊 ${escapeHtml(tb.title)}</div>` : ""}
+            <div class="grammar-table-wrap">
+              <table class="grammar-table">
+                ${Array.isArray(tb.headers) && tb.headers.length ? `<thead><tr>${tb.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>` : ""}
+                <tbody>
+                  ${(Array.isArray(tb.rows) ? tb.rows : []).map(row => `<tr>${(Array.isArray(row) ? row : [row]).map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`).join("");
+
+        const notesHtml = (Array.isArray(sec.specialNotesFa) && sec.specialNotesFa.length)
+          ? `<div class="grammar-note-box">📌 <b>نکات و کادرهای صفحه:</b><br>${sec.specialNotesFa.map(n => `• ${renderMd(n)}`).join("<br>")}</div>`
+          : "";
+
+        return `
         <div class="grammar-sec-card">
           <div class="grammar-sec-head">${escapeHtml(sec.heading || "")}</div>
-          <div style="font-size:13px; line-height:1.85; color:#e2e8f0;">${renderMd(sec.explainFa || "")}</div>
+          <div style="font-size:13px; line-height:1.9; color:#e2e8f0;">${renderMd(sec.explainFa || "")}</div>
+          ${tablesHtml}
           ${Array.isArray(sec.examples) && sec.examples.length ? `
             <div class="grammar-ex-list">
               ${sec.examples.map(ex => `
                 <div class="grammar-ex-item">
-                  <div class="row-between">
-                    <span class="grammar-ex-en">${escapeHtml(ex.en || "")}</span>
+                  <div class="row-between gap-6">
+                    <span class="grammar-ex-en">${buildTappableHtml(ex.en || "", "tactics", gTag)}</span>
                     <button class="mini-btn gra-speak-ex" data-en="${escapeHtml(ex.en || "")}">🔊</button>
                   </div>
                   <span class="grammar-ex-fa">${escapeHtml(ex.fa || "")}</span>
                 </div>`).join("")}
             </div>` : ""}
-          ${sec.persianTrapFa ? `<div style="font-size:12px; color:#fde68a; background:rgba(245,158,11,0.1); padding:6px 9px; border-radius:7px; margin-top:4px;">⚠️ <b>نکته مهم:</b> ${renderMd(sec.persianTrapFa)}</div>` : ""}
-        </div>`).join("");
+          ${notesHtml}
+          ${sec.persianTrapFa ? `<div style="font-size:12px; color:#fde68a; background:rgba(245,158,11,0.1); padding:6px 9px; border-radius:7px; margin-top:4px;">⚠️ <b>تله رایج فارسی‌زبان‌ها:</b> ${renderMd(sec.persianTrapFa)}</div>` : ""}
+        </div>`;
+      }).join("");
 
       stage.innerHTML = `
         <div class="class-stepper" id="graStepper">${stepperHtml}</div>
         <div class="class-step-card">
-          ${p0Url ? `<div class="step-page-viewer" id="graLessonImgViewer"><img src="${p0Url}" alt="صفحه درس" /><span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی صفحه درس</span></div>` : ""}
+          ${p0Url ? `<div class="step-page-viewer" id="graLessonImgViewer"><img src="${p0Url}" alt="صفحه درس" /><span class="step-zoom-badge">🔍 لمس برای بزرگ‌نمایی و چرخش صفحه درس</span></div>` : ""}
+          ${cls.lessonOverviewFa ? `<div class="teacher-teach-box"><h4>📘 هدف کل این یونیت:</h4><div>${renderMd(cls.lessonOverviewFa)}</div></div>` : ""}
           ${secsHtml}
-          ${cls.exercises?.length ? `<button class="btn primary full" id="graStartExBtn" style="padding:11px;">✍️ فهمیدم! شروع تمرین اول (${escapeHtml(cls.exercises[0].code || "1.1")}) ←</button>` : ""}
+          ${cls.exercises?.length ? `<button class="btn primary full" id="graStartExBtn" style="padding:11px;">✍️ کل صفحه درس را یاد گرفتم! شروع تمرین اول (${escapeHtml(cls.exercises[0].code || "1.1")}) ←</button>` : ""}
         </div>`;
 
       const v0 = document.getElementById("graLessonImgViewer");
@@ -2855,7 +3350,8 @@ Return ONLY valid JSON:
       feed.innerHTML = `<div class="chat-msg assistant">سلام! هر جای قوانین این یونیت گرامر برات مبهم بود یا مثال بیشتری خواستی همین‌جا بپرس تا خیلی ساده توضیح بدم.</div>`;
       return;
     }
-    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderMd(m.text)}</div>`).join("");
+    const gTag = `Grammar_U${getGrammarKey()}`;
+    feed.innerHTML = hist.map(m => `<div class="chat-msg ${m.role}">${renderSmartChatText(m.text, "tactics", gTag)}</div>`).join("");
     feed.scrollTop = feed.scrollHeight;
   }
 
@@ -5144,7 +5640,7 @@ Subtitles:\n${compact}`,
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lingua_studio_v6_backup_${todayISO()}.json`;
+    a.download = `lingua_studio_v7_backup_${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("⬇ فایل پشتیبان دانلود شد");

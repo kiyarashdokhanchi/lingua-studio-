@@ -1109,11 +1109,11 @@
     openWordSheet(w, ctx, src, tag);
   });
 
-  // ====== Multi-Key + Multimodal Free Gemini Engine (Fast: Timeout + Sticky Model + Zero Thinking Overhead) ======
+  // ====== Multi-Key + Multimodal Free Gemini Engine (Fast + Auto-Retry on 503 + Smart Thinking Budget) ======
   const GEMINI_DEFAULT_MODELS = [
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
     "gemini-flash-latest",
+    "gemini-2.5-flash-lite",
     "gemini-flash-lite-latest"
   ];
   const discoveredModelsCache = new Map();
@@ -1124,6 +1124,10 @@
       .split(/[\r\n,;]+/)
       .map(s => s.trim())
       .filter(Boolean);
+  }
+
+  function sleepMs(ms) {
+    return new Promise(r => setTimeout(r, ms));
   }
 
   async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 30000) {
@@ -1171,17 +1175,18 @@
       const score = name => {
         let s = 0;
         if (/flash/i.test(name)) s += 100;
-        if (/2\.5-flash$/i.test(name)) s += 70;
-        if (/2\.5-flash-lite$/i.test(name)) s += 65;
-        if (/flash-latest$/i.test(name)) s += 55;
-        if (/flash-lite-latest$/i.test(name)) s += 50;
-        if (/3[\.\d]*-flash/i.test(name)) s += 45;
+        if (/2\.5-flash$/i.test(name)) s += 80;
+        if (/flash-latest$/i.test(name)) s += 68;
+        if (/3[\.\d]*-flash/i.test(name)) s += 62;
+        if (/2\.5-flash-lite$/i.test(name)) s += 55;
+        if (/flash-lite-latest$/i.test(name)) s += 45;
+        if (/lite/i.test(name)) s -= 10;
         if (/exp|preview|001/i.test(name)) s -= 20;
         if (/1\.0|1\.5|2\.0/i.test(name)) s -= 45;
         return s;
       };
       rawModels.sort((a, b) => score(b) - score(a));
-      const top = rawModels.slice(0, 4);
+      const top = rawModels.slice(0, 5);
       discoveredModelsCache.set(key, top);
       return top;
     } catch (_) {
@@ -1198,6 +1203,8 @@
     useGoogleSearch = false,
     temperature = 0.25,
     maxOutputTokens = 8192,
+    thinkingBudget = 0,
+    preferAccurate = false,
     onStatus = null,
     collectDiagnostics = false
   }) {
@@ -1208,7 +1215,7 @@
     const hasInlineMedia = payloadContents.some(c =>
       Array.isArray(c.parts) && c.parts.some(p => Boolean(p.inlineData))
     );
-    const reqTimeoutMs = hasInlineMedia ? 55000 : 30000;
+    const reqTimeoutMs = hasInlineMedia ? 60000 : 30000;
     const attempts = [];
 
     const buildUrlFor = (epName, key, model) =>
@@ -1220,11 +1227,11 @@
       const keyTag = `کلید ${ki + 1} (${epName})`;
       if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
 
-      const makeBody = useZeroThinking => {
+      const makeBody = useThinkCfg => {
         const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
         if (maxOutputTokens) bodyObj.generationConfig.maxOutputTokens = maxOutputTokens;
-        if (useZeroThinking && /^gemini-2\.5-flash/i.test(model)) {
-          bodyObj.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        if (useThinkCfg && /^gemini-2\.5-flash/i.test(model)) {
+          bodyObj.generationConfig.thinkingConfig = { thinkingBudget: Number(thinkingBudget) || 0 };
         }
         if (useGoogleSearch) {
           bodyObj.tools = [{ google_search: {} }];
@@ -1235,24 +1242,33 @@
         return bodyObj;
       };
 
-      const wantZeroThink = /^gemini-2\.5-flash/i.test(model);
-      for (const tryZeroThink of (wantZeroThink ? [true, false] : [false])) {
+      const wantThinkCfg = /^gemini-2\.5-flash/i.test(model);
+      let useThinkCfg = wantThinkCfg;
+
+      // Up to 2 tries on transient 503/OVERLOADED with a short 1.6s backoff
+      for (let attemptIdx = 0; attemptIdx < 2; attemptIdx++) {
         try {
           const res = await fetchJsonWithTimeout(
             buildUrlFor(epName, key, model),
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(makeBody(tryZeroThink))
+              body: JSON.stringify(makeBody(useThinkCfg))
             },
             reqTimeoutMs
           );
           if (!res.ok) {
             const errTxt = await res.text().catch(() => "");
-            if (tryZeroThink && res.status === 400 && /thinking/i.test(errTxt)) {
+            if (useThinkCfg && res.status === 400 && /thinking/i.test(errTxt)) {
+              useThinkCfg = false;
               continue;
             }
             const parsed = parseGoogleErrorMessage(res.status, errTxt);
+            if (parsed.code === "OVERLOADED" && attemptIdx === 0) {
+              if (onStatus) onStatus(`سرور ${model} لحظه‌ای شلوغ بود — تلاش مجدد...`);
+              await sleepMs(1600);
+              continue;
+            }
             attempts.push({ keyTag, model, ...parsed });
             return { ok: false, abortEp: ["INVALID_KEY", "GEO_BLOCKED", "FORBIDDEN"].includes(parsed.code) };
           }
@@ -1264,7 +1280,9 @@
             attempts.push({ keyTag, model, code: "EMPTY", fa: "پاسخ خالی" });
             return { ok: false, abortEp: false };
           }
-          lastWorkingGeminiRoute = { key, epName, model };
+          if (!preferAccurate || !/lite/i.test(model)) {
+            lastWorkingGeminiRoute = { key, epName, model };
+          }
           return { ok: true, result: { text: txt, model, keyTag } };
         } catch (e) {
           const isTimeout = e && e.name === "AbortError";
@@ -1280,9 +1298,14 @@
       return { ok: false, abortEp: false };
     }
 
-    // Fast path: try sticky last working route FIRST!
+    // Fast path: try sticky last working route FIRST (skip lite sticky route when preferAccurate is true!)
     const triedSet = new Set();
-    if (!collectDiagnostics && lastWorkingGeminiRoute && keys.includes(lastWorkingGeminiRoute.key)) {
+    if (
+      !collectDiagnostics &&
+      lastWorkingGeminiRoute &&
+      keys.includes(lastWorkingGeminiRoute.key) &&
+      (!preferAccurate || !/lite/i.test(lastWorkingGeminiRoute.model))
+    ) {
       const ki = keys.indexOf(lastWorkingGeminiRoute.key);
       const rKey = `${ki}|${lastWorkingGeminiRoute.epName}|${lastWorkingGeminiRoute.model}`;
       triedSet.add(rKey);
@@ -1842,7 +1865,7 @@ Return ONLY valid JSON:
       "teachFa": "تدریس کامل فارسی این بخش همراه با مثال و نکات کلیدی...",
       "instructionsFa": "دستورالعمل واضح برای تایپ جواب‌های همین یک Task (مثلاً: 2. e, 3. a, ...)",
       "items": ["1. 3/2/10 -> c (مثال)", "2. 6/11/99 -> ?", "3. 11/1/03 -> ?"],
-      "modelGuide": "کلید دقیق جواب همین یک Task"
+      "modelGuide": "فقط برای بخش‌های بدون صوت (needsAudio=false) کلید جواب بنویس؛ برای بخش‌های صوتی حتماً رشته خالی بگذار!"
     }
   ],
   "unitKeyVocab": [
@@ -1992,8 +2015,10 @@ Return ONLY valid JSON:
       const { text } = await callGeminiSmart({
         parts,
         jsonMode: true,
-        temperature: 0.15,
+        temperature: 0.1,
         maxOutputTokens: 16384,
+        thinkingBudget: 256,
+        preferAccurate: true,
         onStatus: s => { const el = document.getElementById("trLoadSt"); if (el) el.textContent = s; }
       });
 
@@ -2225,14 +2250,32 @@ Return ONLY valid JSON:
     const key = getUnitKey();
     const cls = state.tactics.classes[key];
     const step = cls.steps[stepIdx];
+    if (!cls.answers) cls.answers = {};
+    cls.answers[stepIdx] = answer;
+    saveState();
+
     const photos = state.tactics.photosMeta[key] || [];
     const pIdx = Math.max(0, Math.min(photos.length - 1, Number(step.pageIndex) || 0));
     const pageMeta = photos[pIdx];
     const pageDataUrl = pageMeta ? (tacticsPhotoDataCache.get(pageMeta.id) || await idbGet(`photo_${pageMeta.id}`)) : "";
 
+    // Ensure the right audio blob is loaded from IndexedDB before grading a Listening step!
+    let audioBlobForGrade = activeTrackBlob;
+    if (step.needsAudio && !audioBlobForGrade) {
+      const tracks = state.tactics.tracksMeta[key] || [];
+      const selectedId = tacticsStepTrackSelect.value || tracks[Number(step.suggestedTrackIndex)]?.id || tracks[0]?.id;
+      if (selectedId) {
+        audioBlobForGrade = await idbGet(`audio_${selectedId}`);
+        if (audioBlobForGrade) {
+          activeTrackId = selectedId;
+          activeTrackBlob = audioBlobForGrade;
+        }
+      }
+    }
+
     tacticsGradingStep = true;
     const btn = document.getElementById("tacCheckStepBtn");
-    if (btn) { btn.disabled = true; btn.textContent = step.needsAudio ? "🎧 استاد در حال شنیدن صوت و تصحیح..." : "⏳ در حال بررسی..."; }
+    if (btn) { btn.disabled = true; btn.textContent = step.needsAudio ? "🎧 استاد در حال شنیدن دقیق صوت..." : "⏳ در حال بررسی..."; }
 
     try {
       const parts = [];
@@ -2240,34 +2283,59 @@ Return ONLY valid JSON:
         const imgP = dataUrlToInlinePart(pageDataUrl);
         if (imgP) parts.push(imgP);
       }
-      if (step.needsAudio && activeTrackBlob && activeTrackBlob.size < 16 * 1024 * 1024) {
-        const b64 = await blobToBase64(activeTrackBlob);
-        parts.push({ inlineData: { mimeType: activeTrackBlob.type || "audio/mpeg", data: b64 } });
+
+      const hasAudio = Boolean(step.needsAudio && audioBlobForGrade && audioBlobForGrade.size < 16 * 1024 * 1024);
+      if (hasAudio) {
+        const b64 = await blobToBase64(audioBlobForGrade);
+        parts.push({ inlineData: { mimeType: audioBlobForGrade.type || "audio/mpeg", data: b64 } });
       }
 
+      const cachedTr = activeTrackId ? state.tactics.trackTranscripts?.[activeTrackId] : null;
+      const cachedTrNote = (hasAudio && cachedTr?.segments?.length)
+        ? "\nCached transcript (verify against audio):\n" + cachedTr.segments.map(s => (s.lines || []).map(l => l.en).join(" ")).join("\n").slice(0, 3000)
+        : "";
+
+      // CRITICAL: NEVER pass guessed modelGuide on audio steps so Gemini ALWAYS trusts the real MP3!
+      const refLine = !step.needsAudio && step.modelGuide
+        ? `Reference Guide (verify against page image): ${step.modelGuide}`
+        : `CRITICAL: Determine the TRUE answers ONLY by carefully listening to the attached MP3 audio and inspecting the book page image!`;
+
       parts.push({
-        text: `You are an encouraging Persian English teacher grading a student's typed answers for Tactics for Listening.
+        text: `You are a highly accurate, fair, encouraging Persian English teacher grading a student's answers for "Tactics for Listening".
 Current Section: "${step.title}"
 Section Items: ${JSON.stringify(step.items || [])}
-Reference Guide: ${step.modelGuide || "(use the attached page image and audio track)"}
+${refLine}${cachedTrNote}
 
 Student's Typed Answers:
 """
 ${answer}
 """
 
-INSTRUCTIONS:
-1. Grade ONLY the items belonging to THIS specific section ("${step.title}") — do NOT ask for or penalize missing answers from any other Task! Check EVERY numbered answer carefully using the attached book page image${step.needsAudio ? " AND the attached MP3 audio track" : ""}.
-2. Grade warmly in Persian: show ✅ for correct items and ❌ with the right answer & short reason for wrong items.
-3. Set "passed": true if at least 75% of answers are right.
-4. If audio is attached, include 1-2 short sentences in "listeningTipFa" pointing out fast speech/contractions/key words.
-5. Also return "extractedSentences": 1-2 useful short spoken sentences from this audio/exercise for future dictation practice.
+STRICT ACCURACY & GRADING RULES (FOLLOW EVERY SINGLE ONE!):
+1. **LISTEN & VERIFY FIRST ("verifiedAnswers")**:
+   - ${hasAudio ? "Listen carefully to the ENTIRE attached MP3 audio from 0:00 to the end! Pay extreme attention to exact numbers/ordinals (e.g., 2nd vs 7th vs 11th, 3rd vs 11th vs 30th, 13th vs 30th, 14th vs 40th, 6th vs 5th), dates, times, True/False facts, and multiple-choice details." : "Inspect the attached book page image carefully (note: the photo may be rotated 90 degrees)."}
+   - First fill "verifiedAnswers" with the exact TRUE answer for each numbered item in THIS section ONLY.
+2. **PRE-SOLVED BOOK EXAMPLES (VERY IMPORTANT!)**:
+   - Look closely at the book image: in Tactics for Listening, Item #1 is very often ALREADY circled, checked, or filled in as a printed example!
+   - If Item #1 is already solved/circled as an example in the book AND the student skipped #1 (starting from #2), **DO NOT mark #1 as ❌ or missing!** Simply label #1 as "ℹ️ (مثال حل‌شده در کتاب)" and calculate the score strictly out of the remaining unsolved items!
+   - If the student DID type #1 as well, grade it normally.
+3. **FAIRNESS & MATH CONSISTENCY**:
+   - Grade ONLY items belonging to "${step.title}" — never ask for another Task.
+   - Accept reasonable formatting variations (e.g. "2nd" / "second" / "2", "August 3" / "8/3" / "Aug 3rd", "yes"/"y", "T"/"true", minor spelling/spacing differences).
+   - Double-check that your "scoreText" (e.g., "3 از 3 درست") matches the EXACT count of ✅ vs ❌ in "feedbackFa"! Never say "3 از 3 درست" while showing a ❌!
+   - Set "passed": true if >= 75% of graded items are correct.
+4. Include 1-2 short sentences in "listeningTipFa" pointing out real pronunciation/connected-speech cues heard in the audio (or "" if non-audio).
+5. Include 1-2 useful spoken sentences from this audio/task in "extractedSentences".
 
 Return ONLY valid JSON:
 {
+  "verifiedAnswers": [
+    { "num": "1", "isBookExample": true, "heardOrSeen": "6th (circled as example)", "correctAnswer": "6th" },
+    { "num": "2", "isBookExample": false, "heardOrSeen": "what speaker actually said", "correctAnswer": "exact answer" }
+  ],
   "passed": true,
-  "scoreText": "4 از 4 درست",
-  "feedbackFa": "...",
+  "scoreText": "3 از 3 درست",
+  "feedbackFa": "گزارش دقیق شماره‌به‌شماره به فارسی با ✅ و ❌",
   "listeningTipFa": "...",
   "extractedSentences": [
     { "sentenceEn": "...", "translationFa": "..." }
@@ -2275,12 +2343,19 @@ Return ONLY valid JSON:
 }`
       });
 
-      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.15, maxOutputTokens: 8192 });
+      const { text } = await callGeminiSmart({
+        parts,
+        jsonMode: true,
+        temperature: 0.1,
+        maxOutputTokens: 8192,
+        thinkingBudget: 512,
+        preferAccurate: true,
+        onStatus: s => { if (btn) btn.textContent = s; }
+      });
+
       const res = parseJsonFlexible(text);
-      if (!cls.answers) cls.answers = {};
       if (!cls.feedbacks) cls.feedbacks = {};
       if (!cls.passedSteps) cls.passedSteps = {};
-      cls.answers[stepIdx] = answer;
       cls.feedbacks[stepIdx] = {
         passed: Boolean(res.passed),
         scoreText: String(res.scoreText || ""),
@@ -3320,7 +3395,7 @@ ${answer}
 """
 
 RULES:
-1. Accept ALL grammatically valid equivalents (e.g., "he's not" AND "he isn't", valid personal true sentences for open-ended exercises).
+1. Accept ALL grammatically valid equivalents (e.g., "he's not" AND "he isn't", valid personal true sentences for open-ended exercises). Also NEVER mark Item #1 as ❌ if it is already printed as a solved example in the book and the student started from #2!
 2. For picture exercises, inspect the attached screenshot to verify each numbered picture!
 3. Give crisp item-by-item feedback in warm Persian (✅ / ❌ + reason). Set "passed": true if >= 75% correct.
 4. List real grammar mistakes in "mistakeNotes".
@@ -3329,7 +3404,15 @@ Return ONLY valid JSON:
 { "passed": true, "scoreText": "5 از 5 درست", "feedbackFa": "...", "mistakeNotes": [] }`
       });
 
-      const { text } = await callGeminiSmart({ parts, jsonMode: true, temperature: 0.15, maxOutputTokens: 8192 });
+      const { text } = await callGeminiSmart({
+        parts,
+        jsonMode: true,
+        temperature: 0.1,
+        maxOutputTokens: 8192,
+        thinkingBudget: 512,
+        preferAccurate: true,
+        onStatus: s => { if (btn) btn.textContent = s; }
+      });
       const res = parseJsonFlexible(text);
       if (!cls.answers) cls.answers = {};
       if (!cls.feedbacks) cls.feedbacks = {};

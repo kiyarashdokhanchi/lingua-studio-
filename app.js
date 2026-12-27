@@ -1109,11 +1109,11 @@
     openWordSheet(w, ctx, src, tag);
   });
 
-  // ====== Multi-Key + Multimodal Free Gemini Engine (Fast + Auto-Retry on 503 + Smart Thinking Budget) ======
+  // ====== Multi-Key + Multimodal Free Gemini Engine (v7.2: Fast Failover + Universal thinkingBudget + Smart Timeouts) ======
   const GEMINI_DEFAULT_MODELS = [
     "gemini-2.5-flash",
-    "gemini-flash-latest",
     "gemini-2.5-flash-lite",
+    "gemini-flash-latest",
     "gemini-flash-lite-latest"
   ];
   const discoveredModelsCache = new Map();
@@ -1130,7 +1130,7 @@
     return new Promise(r => setTimeout(r, ms));
   }
 
-  async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 30000) {
+  async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 20000) {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
@@ -1163,30 +1163,29 @@
       const res = await fetchJsonWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
         {},
-        8000
+        7000
       );
       if (!res.ok) return GEMINI_DEFAULT_MODELS;
       const data = await res.json();
       const rawModels = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
         .map(m => String(m.name || "").replace(/^models\//, ""))
-        .filter(n => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm|pro/i.test(n));
+        .filter(n => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|image|robotics|computer-use|aqa|bison|learnlm|pro|thinking/i.test(n));
       if (!rawModels.length) return GEMINI_DEFAULT_MODELS;
       const score = name => {
         let s = 0;
         if (/flash/i.test(name)) s += 100;
-        if (/2\.5-flash$/i.test(name)) s += 80;
-        if (/flash-latest$/i.test(name)) s += 68;
-        if (/3[\.\d]*-flash/i.test(name)) s += 62;
-        if (/2\.5-flash-lite$/i.test(name)) s += 55;
-        if (/flash-lite-latest$/i.test(name)) s += 45;
-        if (/lite/i.test(name)) s -= 10;
-        if (/exp|preview|001/i.test(name)) s -= 20;
-        if (/1\.0|1\.5|2\.0/i.test(name)) s -= 45;
+        if (/^gemini-2\.5-flash$/i.test(name)) s += 90;
+        if (/^gemini-2\.5-flash-lite$/i.test(name)) s += 82;
+        if (/^gemini-flash-latest$/i.test(name)) s += 55;
+        if (/^gemini-flash-lite-latest$/i.test(name)) s += 50;
+        if (/3[\.\d]*-flash/i.test(name)) s += 45;
+        if (/exp|preview|001/i.test(name)) s -= 40;
+        if (/1\.0|1\.5|2\.0/i.test(name)) s -= 50;
         return s;
       };
       rawModels.sort((a, b) => score(b) - score(a));
-      const top = rawModels.slice(0, 5);
+      const top = rawModels.slice(0, 4);
       discoveredModelsCache.set(key, top);
       return top;
     } catch (_) {
@@ -1212,11 +1211,17 @@
     if (!keys.length) throw new Error("کلید API وارد نشده است (از تنظیمات ⚙️ وارد کن)");
 
     const payloadContents = contents || [{ role: "user", parts: parts || [{ text: prompt }] }];
-    const hasInlineMedia = payloadContents.some(c =>
-      Array.isArray(c.parts) && c.parts.some(p => Boolean(p.inlineData))
-    );
-    const reqTimeoutMs = hasInlineMedia ? 60000 : 30000;
+    let hasAudio = false, hasImage = false;
+    for (const c of payloadContents) {
+      for (const p of (c.parts || [])) {
+        const mt = p?.inlineData?.mimeType || "";
+        if (mt.startsWith("audio/")) hasAudio = true;
+        else if (mt.startsWith("image/")) hasImage = true;
+      }
+    }
+    const reqTimeoutMs = hasAudio ? 45000 : (hasImage ? 25000 : 18000);
     const attempts = [];
+    let firstOverloadedRoute = null;
 
     const buildUrlFor = (epName, key, model) =>
       epName === "Vertex AI"
@@ -1227,10 +1232,11 @@
       const keyTag = `کلید ${ki + 1} (${epName})`;
       if (onStatus) onStatus(`در حال ارتباط با ${model} — ${keyTag}...`);
 
+      const supportsThinkCfg = /2\.5-flash|flash-latest|3[\.\d]*-flash/i.test(model);
       const makeBody = useThinkCfg => {
         const bodyObj = { contents: payloadContents, generationConfig: { temperature } };
         if (maxOutputTokens) bodyObj.generationConfig.maxOutputTokens = maxOutputTokens;
-        if (useThinkCfg && /^gemini-2\.5-flash/i.test(model)) {
+        if (useThinkCfg && supportsThinkCfg) {
           bodyObj.generationConfig.thinkingConfig = { thinkingBudget: Number(thinkingBudget) || 0 };
         }
         if (useGoogleSearch) {
@@ -1242,11 +1248,7 @@
         return bodyObj;
       };
 
-      const wantThinkCfg = /^gemini-2\.5-flash/i.test(model);
-      let useThinkCfg = wantThinkCfg;
-
-      // Up to 2 tries on transient 503/OVERLOADED with a short 1.6s backoff
-      for (let attemptIdx = 0; attemptIdx < 2; attemptIdx++) {
+      for (const useThinkCfg of (supportsThinkCfg ? [true, false] : [false])) {
         try {
           const res = await fetchJsonWithTimeout(
             buildUrlFor(epName, key, model),
@@ -1260,14 +1262,11 @@
           if (!res.ok) {
             const errTxt = await res.text().catch(() => "");
             if (useThinkCfg && res.status === 400 && /thinking/i.test(errTxt)) {
-              useThinkCfg = false;
               continue;
             }
             const parsed = parseGoogleErrorMessage(res.status, errTxt);
-            if (parsed.code === "OVERLOADED" && attemptIdx === 0) {
-              if (onStatus) onStatus(`سرور ${model} لحظه‌ای شلوغ بود — تلاش مجدد...`);
-              await sleepMs(1600);
-              continue;
+            if (parsed.code === "OVERLOADED" && !firstOverloadedRoute) {
+              firstOverloadedRoute = { key, ki, epName, model };
             }
             attempts.push({ keyTag, model, ...parsed });
             return { ok: false, abortEp: ["INVALID_KEY", "GEO_BLOCKED", "FORBIDDEN"].includes(parsed.code) };
@@ -1290,7 +1289,7 @@
             keyTag,
             model,
             code: isTimeout ? "TIMEOUT" : "NETWORK",
-            fa: isTimeout ? `پاسخ مدل بیش از ${Math.round(reqTimeoutMs / 1000)} ثانیه طول کشید (تایم‌اوت)` : "خطای شبکه (VPN/اینترنت را چک کن)"
+            fa: isTimeout ? `پاسخ مدل بیش از ${Math.round(reqTimeoutMs / 1000)} ثانیه طول کشید` : "خطای شبکه (VPN/اینترنت را چک کن)"
           });
           return { ok: false, abortEp: !isTimeout };
         }
@@ -1298,7 +1297,7 @@
       return { ok: false, abortEp: false };
     }
 
-    // Fast path: try sticky last working route FIRST (skip lite sticky route when preferAccurate is true!)
+    // Fast path: try sticky last working route FIRST
     const triedSet = new Set();
     if (
       !collectDiagnostics &&
@@ -1343,6 +1342,14 @@
           if (r.abortEp) break;
         }
       }
+    }
+
+    // One quick final retry if any model was transiently 503 OVERLOADED
+    if (!collectDiagnostics && firstOverloadedRoute) {
+      if (onStatus) onStatus(`تلاش مجدد با ${firstOverloadedRoute.model}...`);
+      await sleepMs(1200);
+      const retryRes = await trySingleRoute(firstOverloadedRoute);
+      if (retryRes.ok) return retryRes.result;
     }
 
     const priority = ["GEO_BLOCKED", "QUOTA", "TIMEOUT", "OVERLOADED", "FORBIDDEN", "INVALID_KEY", "NETWORK", "NOT_FOUND"];
@@ -2347,9 +2354,9 @@ Return ONLY valid JSON:
         parts,
         jsonMode: true,
         temperature: 0.1,
-        maxOutputTokens: 8192,
-        thinkingBudget: 512,
-        preferAccurate: true,
+        maxOutputTokens: 2048,
+        thinkingBudget: 0,
+        preferAccurate: false,
         onStatus: s => { if (btn) btn.textContent = s; }
       });
 
@@ -3369,9 +3376,16 @@ Return ONLY valid JSON:
     const k = getGrammarKey();
     const cls = state.grammar.classes[k];
     const ex = cls.exercises[stepIdx - 1];
+    if (!cls.answers) cls.answers = {};
+    cls.answers[stepIdx] = answer;
+    saveState();
+
+    const shouldAttachImg = Boolean(ex.needsImage || !(Array.isArray(ex.items) && ex.items.length));
     const photos = state.grammar.photosMeta[k] || [];
     const pIdx = Math.max(0, Math.min(photos.length - 1, Number(ex.pageIndex ?? (photos.length > 1 ? 1 : 0))));
-    const exImgUrl = photos[pIdx] ? (grammarPhotoDataCache.get(photos[pIdx].id) || await idbGet(`gphoto_${photos[pIdx].id}`)) : "";
+    const exImgUrl = (shouldAttachImg && photos[pIdx])
+      ? (grammarPhotoDataCache.get(photos[pIdx].id) || await idbGet(`gphoto_${photos[pIdx].id}`))
+      : "";
 
     grammarGradingStep = true;
     const btn = document.getElementById("graCheckExBtn");
@@ -3408,8 +3422,8 @@ Return ONLY valid JSON:
         parts,
         jsonMode: true,
         temperature: 0.1,
-        maxOutputTokens: 8192,
-        thinkingBudget: 512,
+        maxOutputTokens: 3072,
+        thinkingBudget: 256,
         preferAccurate: true,
         onStatus: s => { if (btn) btn.textContent = s; }
       });
